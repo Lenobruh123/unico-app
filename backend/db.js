@@ -1,9 +1,25 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createClient } from '@supabase/supabase-js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DB_FILE = path.join(__dirname, 'unico-data.json');
+const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim();
+const SUPABASE_KEY = String(
+  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_KEY || ''
+).trim();
+const SUPABASE_TABLE = String(process.env.SUPABASE_STATE_TABLE || 'unico_state').trim() || 'unico_state';
+const SUPABASE_ROW_ID = String(process.env.SUPABASE_STATE_ID || 'main').trim() || 'main';
+export const SUPABASE_BUCKET = String(process.env.SUPABASE_STORAGE_BUCKET || 'unico-uploads').trim() || 'unico-uploads';
+
+export const supabase = SUPABASE_URL && SUPABASE_KEY
+  ? createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } })
+  : null;
+
+export function isSupabaseEnabled() {
+  return Boolean(supabase);
+}
 
 export const UNVERIFIED_ORDER_LIMIT = 200000;
 export const KNOSPAY_FEE_RATE = 0.02;
@@ -1540,6 +1556,27 @@ export function readDb() {
   }
 }
 
+function normalizeDbPayload(parsed) {
+  const fallback = structuredClone(SEED_DATA);
+  if (!parsed || typeof parsed !== 'object') return fallback;
+  const listings = (Array.isArray(parsed.listings) ? parsed.listings : fallback.listings).map((item) => ({
+    ...item,
+    stock: item.type === '2hand' ? (typeof item.stock === 'number' ? item.stock : 1) : (item.stock ?? null)
+  }));
+  const orders = (Array.isArray(parsed.orders) ? parsed.orders : []).map((ord) => ({
+    ...ord,
+    reviewedItemIds: Array.isArray(ord.reviewedItemIds) ? ord.reviewedItemIds : [],
+    statusHistory: Array.isArray(ord.statusHistory) ? ord.statusHistory : []
+  }));
+  return {
+    users: Array.isArray(parsed.users) ? parsed.users : fallback.users,
+    listings,
+    orders,
+    messages: Array.isArray(parsed.messages) ? parsed.messages : fallback.messages,
+    reviews: Array.isArray(parsed.reviews) ? parsed.reviews : fallback.reviews
+  };
+}
+
 export function writeDb(data) {
   fs.writeFileSync(DB_FILE, JSON.stringify(data, null, 2), 'utf8');
 }
@@ -1548,4 +1585,51 @@ export function resetDb() {
   const fresh = structuredClone(SEED_DATA);
   writeDb(fresh);
   return fresh;
+}
+
+async function writeSupabaseState(data) {
+  const normalized = normalizeDbPayload(data);
+  const { error } = await supabase
+    .from(SUPABASE_TABLE)
+    .upsert(
+      { id: SUPABASE_ROW_ID, payload: normalized, updated_at: new Date().toISOString() },
+      { onConflict: 'id' }
+    );
+  if (error) {
+    throw new Error(`Lỗi ghi dữ liệu lên Supabase (${SUPABASE_TABLE}): ${error.message}`);
+  }
+  return normalized;
+}
+
+export async function readDbAsync() {
+  if (!supabase) return readDb();
+  const { data, error } = await supabase
+    .from(SUPABASE_TABLE)
+    .select('payload')
+    .eq('id', SUPABASE_ROW_ID)
+    .maybeSingle();
+  if (error) {
+    throw new Error(`Lỗi đọc dữ liệu từ Supabase (${SUPABASE_TABLE}): ${error.message}`);
+  }
+  if (!data || !data.payload) {
+    return writeSupabaseState(structuredClone(SEED_DATA));
+  }
+  return normalizeDbPayload(data.payload);
+}
+
+export async function writeDbAsync(data) {
+  if (!supabase) {
+    writeDb(data);
+    return normalizeDbPayload(data);
+  }
+  return writeSupabaseState(data);
+}
+
+export async function resetDbAsync() {
+  const fresh = structuredClone(SEED_DATA);
+  if (!supabase) {
+    writeDb(fresh);
+    return fresh;
+  }
+  return writeSupabaseState(fresh);
 }

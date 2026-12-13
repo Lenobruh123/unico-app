@@ -11,7 +11,17 @@ function cloneSeed() {
   return JSON.parse(JSON.stringify(SEED_DATA));
 }
 
+const API_BASE_URL = String(import.meta.env?.VITE_API_URL || '').trim().replace(/\/+$/, '');
+
+function resolveApiUrl(url) {
+  if (!API_BASE_URL || typeof url !== 'string' || !url.startsWith('/')) return url;
+  return `${API_BASE_URL}${url}`;
+}
+
 function normalizeAssetUrl(url) {
+  if (typeof url === 'string' && url.startsWith('/uploads/')) {
+    return API_BASE_URL ? `${API_BASE_URL}${url}` : url;
+  }
   if (typeof url === 'string' && url.startsWith('/products/')) {
     return `.${url}`;
   }
@@ -125,9 +135,10 @@ function isNetworkFallbackError(err) {
 }
 
 async function requestJson(url, options = {}) {
+  const targetUrl = resolveApiUrl(url);
   let res;
   try {
-    res = await fetch(url, options);
+    res = await fetch(targetUrl, options);
   } catch {
     const netErr = new Error('Không thể kết nối máy chủ API.');
     netErr.isNetworkOrStatic = true;
