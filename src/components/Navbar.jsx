@@ -58,8 +58,8 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenOrders }) {
             />
           </button>
           <span className="inline-flex items-center gap-1.5 font-mono text-[11px] sm:text-xs text-muted">
-            <span className={`h-1.5 w-1.5 rounded-full ${backendOnline ? 'bg-positive' : 'bg-warning'}`} />
-            <span className="hidden sm:inline">{backendOnline ? 'API' : 'Offline'}</span>
+            <span className={`h-1.5 w-1.5 rounded-full ${backendOnline ? 'bg-positive' : 'bg-accent'}`} />
+            <span className="hidden sm:inline">{backendOnline ? 'API' : 'Demo'}</span>
           </span>
         </div>
 
