@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniCo — Chợ Học Sinh &amp; Sinh Viên | Đồ 2hand, DIY &amp; Dịch Vụ</title>
+
+  <!-- Google Fonts: Be Vietnam Pro (Body/UI) & Bricolage Grotesque (Display/Prices) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Bricolage+Grotesque:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'system-ui', '-apple-system', 'sans-serif'],
+            display: ['"Bricolage Grotesque"', '"Be Vietnam Pro"', 'sans-serif']
+          },
+          colors: {
+            unico: {
+              bg: '#EFEDEF',
+              red: '#CD0000',
+              redDark: '#B80000',
+              redDeep: '#9E0000',
+              ink: '#141418',
+              muted: '#4A4A52',
+              surface: '#FFFFFF'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =====================================================================
+       BASE TYPOGRAPHY & COLOR SYSTEM (ZERO INTER, HIGH CONTRAST)
+       ===================================================================== */
+    :root {
+      --unico-bg: #EFEDEF;
+      --unico-red: #CD0000;
+      --unico-red-dark: #B80000;
+      --unico-red-deep: #9E0000;
+      --unico-ink: #141418;
+      --unico-muted: #4A4A52;
+      --unico-white: #FFFFFF;
+      accent-color: #CD0000;
+      caret-color: #CD0000;
+    }
+
+    ::selection {
+      background-color: #CD0000;
+      color: #FFFFFF;
+    }
+
+    :focus-visible {
+      outline: 2px solid #CD0000;
+      outline-offset: 2px;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background-color: var(--unico-bg);
+      color: var(--unico-ink);
+      overflow-x: clip;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Bricolage Grotesque', 'Be Vietnam Pro', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+
+    h1, h2, h3 {
+      text-wrap: balance;
+      letter-spacing: -0.02em;
+    }
+
+    .scroll-section {
+      scroll-margin-top: 88px;
+    }
+
+    /* =====================================================================
+       PREMOTIO FROSTED GLASS TOP NAVBAR
+       ===================================================================== */
+    .premotio-header {
+      background: rgba(20, 20, 24, 0.86);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(239, 237, 239, 0.12);
+    }
+
+    .premotio-nav-link {
+      font-size: 14px;
+      font-weight: 500;
+      color: #EFEDEF;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      transition: background-color 0.22s ease, color 0.22s ease;
+      white-space: nowrap;
+    }
+
+    .premotio-nav-link:hover {
+      background-color: rgba(239, 237, 239, 0.12);
+      color: #FFFFFF;
+    }
+
+    .premotio-nav-link.active {
+      background-color: #CD0000;
+      color: #FFFFFF;
+      font-weight: 600;
+    }
+
+    /* Exact Premotio Hover Arrow-Swap CTA ("Đăng bán →" -> "→ Đăng bán") */
+    .premotio-cta {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 40px;
+      padding: 0 20px;
+      border-radius: 9999px;
+      background-color: #EFEDEF;
+      color: #141418;
+      font-size: 14px;
+      font-weight: 700;
+      overflow: hidden;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+                  color 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .premotio-cta:hover,
+    .premotio-cta:focus-visible {
+      background-color: #CD0000;
+      color: #FFFFFF;
+      outline: none;
+    }
+
+    .premotio-cta-inner {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .premotio-arrow-left {
+      position: absolute;
+      left: 0;
+      display: inline-flex;
+      align-items: center;
+      opacity: 0;
+      transform: translateX(-12px);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .premotio-cta-label {
+      display: block;
+      text-box: trim-both cap alphabetic;
+      transform: translateX(0);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .premotio-arrow-right {
+      display: inline-flex;
+      align-items: center;
+      opacity: 1;
+      transform: translateX(0);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .premotio-cta:hover .premotio-arrow-left,
+    .premotio-cta:focus-visible .premotio-arrow-left {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .premotio-cta:hover .premotio-cta-label,
+    .premotio-cta:focus-visible .premotio-cta-label {
+      transform: translateX(22px);
+    }
+
+    .premotio-cta:hover .premotio-arrow-right,
+    .premotio-cta:focus-visible .premotio-arrow-right {
+      opacity: 0;
+      transform: translateX(12px);
+    }
+
+    /* =====================================================================
+       SURFACES, GRADIENTS & PRODUCT CARD HOVER BAR
+       ===================================================================== */
+    .bg-unico-crimson {
+      background: linear-gradient(135deg, #B80000 0%, #9E0000 100%);
+    }
+
+    .product-card {
+      position: relative;
+      background-color: #FFFFFF;
+      border: 1px solid #DEDCE0;
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .product-card:hover {
+      border-color: #CD0000;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(20, 20, 24, 0.08);
+      z-index: 10;
+    }
+
+    .product-card .similar-bar {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(4px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .product-card:hover .similar-bar {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* Line clamp helpers */
+    .line-clamp-2 {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .text-pretty {
+      text-wrap: pretty;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- =====================================================================
+       1. TOP STICKY PREMOTIO-STYLE NAVIGATION BAR
+       ===================================================================== -->
+  <header class="premotio-header sticky top-0 z-40 w-full">
+    <div class="max-w-[1200px] mx-auto px-4 h-[68px] flex items-center justify-between gap-3">
+
+      <!-- Left: Pure Wordmark SVG "UniCo" ONLY (No extra square icon box) -->
+      <a href="#top" onclick="resetAllFilters(event)" aria-label="Trang chủ UniCo" class="shrink-0 flex items-center">
+        <svg viewBox="0 0 132 36" width="118" height="32" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="UniCo">
+          <!-- U -->
+          <path d="M5 7.5V20.5C5 25.8 8.7 29.5 14.5 29.5C20.3 29.5 24 25.8 24 20.5V7.5H19V20.2C19 23.1 17.3 24.9 14.5 24.9C11.7 24.9 10 23.1 10 20.2V7.5H5Z" fill="#EFEDEF"/>
+          <!-- n -->
+          <path d="M29.5 13.5H34.2V16.1C35.5 14.2 37.6 13.1 40.3 13.1C44.7 13.1 47.5 15.9 47.5 20.4V29H42.6V21.1C42.6 18.7 41.2 17.3 39 17.3C36.6 17.3 34.5 18.8 34.5 21.6V29H29.5V13.5Z" fill="#EFEDEF"/>
+          <!-- i stem (no round dot) -->
+          <rect x="53.5" y="13.5" width="5" height="15.5" rx="1.6" fill="#EFEDEF"/>
+          <!-- 4-point sparkle star above i (#CD0000) -->
+          <path d="M56 2.2C56.5 5.4 57.6 6.5 60.8 7C57.6 7.5 56.5 8.6 56 11.8C55.5 8.6 54.4 7.5 51.2 7C54.4 6.5 55.5 5.4 56 2.2Z" fill="#CD0000"/>
+          <!-- C -->
+          <path d="M84.4 23.1C82.7 24.5 80.5 25.2 78.1 25.2C73.4 25.2 70.1 22.1 70.1 18.3C70.1 14.4 73.4 11.4 78.1 11.4C80.5 11.4 82.6 12.1 84.2 13.5L87.5 10C85.1 7.8 81.8 6.7 77.9 6.7C70.2 6.7 64.9 11.7 64.9 18.3C64.9 24.9 70.2 29.9 77.9 29.9C81.9 29.9 85.3 28.7 87.7 26.4L84.4 23.1Z" fill="#EFEDEF"/>
+          <!-- Custom notched ring o -->
+          <path d="M107.6 11.3C104.7 10.6 101.6 11.1 99.1 12.7C95.3 15.1 93.7 19.7 95.3 23.9C96.9 28.1 101.1 30.6 105.6 30.2C110.7 29.7 114.6 25.8 115.2 20.8C115.3 19.8 114.5 19 113.5 19.1L111.5 19.3C110.7 19.4 110.1 20 109.9 20.8C109.4 23.3 107.2 25.1 104.5 25.1C101.5 25.1 99.2 22.8 99.2 19.9C99.2 17 101.5 14.7 104.5 14.7C105.6 14.7 106.7 15 107.5 15.6C108.2 16 109.1 15.8 109.5 15.1L110.3 13.6C110.8 12.7 110.2 11.6 109.2 11.4L107.6 11.3Z" fill="#EFEDEF"/>
+          <!-- Second 4-point sparkle star nestled in upper-right cutout of o (#CD0000) -->
+          <path d="M117.2 6.2C118 10.6 119.5 12.1 123.9 12.9C119.5 13.7 118 15.2 117.2 19.6C116.4 15.2 114.9 13.7 110.5 12.9C114.9 12.1 116.4 10.6 117.2 6.2Z" fill="#CD0000"/>
+        </svg>
+      </a>
+
+      <!-- Center: Single-row Premotio Navigation Links -->
+      <nav class="hidden lg:flex items-center gap-1" aria-label="Điều hướng chính">
+        <a href="#daily-discover" onclick="filterByNavTag('all', event)" id="nav-all" class="premotio-nav-link active">Khám phá</a>
+        <a href="#daily-discover" onclick="filterByNavTag('2hand', event)" id="nav-2hand" class="premotio-nav-link">Đồ 2hand</a>
+        <a href="#daily-discover" onclick="filterByNavTag('service', event)" id="nav-service" class="premotio-nav-link">Dịch vụ HSSV</a>
+        <a href="#daily-discover" onclick="filterByNavTag('diy', event)" id="nav-diy" class="premotio-nav-link">Góc DIY</a>
+        <a href="#unico-mall" onclick="setActiveNav('nav-mall')" id="nav-mall" class="premotio-nav-link">Gian hàng HSSV</a>
+      </nav>
+
+      <!-- High-Contrast Search Input -->
+      <div class="hidden md:flex items-center relative w-56 xl:w-64">
+        <svg class="w-4 h-4 text-[#D4D3DC] absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input
+          id="global-search-input"
+          type="text"
+          placeholder="Tìm sách, slide, 2hand..."
+          aria-label="Tìm kiếm sản phẩm và dịch vụ"
+          class="w-full rounded-full pl-9 pr-8 py-2 text-sm bg-[#26262D] text-[#FFFFFF] placeholder-[#D4D3DC] border border-[#4A4A55] focus:outline-none focus:border-[#CD0000] transition-colors"
+          oninput="handleSearchInput(this.value)"
+          onkeydown="handleSearchKeydown(event)"
+        />
+        <button
+          id="clear-search-btn"
+          type="button"
+          onclick="clearSearchInput()"
+          aria-label="Xóa từ khóa tìm kiếm"
+          class="hidden absolute right-2.5 w-5 h-5 rounded-full bg-white/15 hover:bg-white/25 text-[#FFFFFF] text-xs font-bold flex items-center justify-center"
+        >×</button>
+      </div>
+
+      <!-- Right Controls: Auth, Cart, Premotio Pill CTA, Mobile Menu -->
+      <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+        <button
+          id="header-auth-btn"
+          type="button"
+          onclick="openAuthModal()"
+          class="hidden sm:inline-flex items-center text-sm font-semibold text-[#FFFFFF] hover:text-[#EFEDEF] px-2 py-1.5 rounded-full hover:bg-white/10 transition-colors"
+        >
+          Đăng nhập
+        </button>
+
+        <button
+          type="button"
+          onclick="toggleCartDrawer(true)"
+          aria-label="Mở giỏ hàng"
+          class="relative p-2 rounded-full text-[#FFFFFF] hover:bg-white/10 transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/>
+          </svg>
+          <span id="cart-badge" class="absolute -top-1 -right-1 min-w-[20px] h-[20px] px-1 rounded-full bg-[#CD0000] text-[#FFFFFF] text-xs font-bold flex items-center justify-center tabular-nums">0</span>
+        </button>
+
+        <!-- Exact Premotio Hover CTA -->
+        <button type="button" onclick="openSellModal()" class="premotio-cta">
+          <span class="premotio-cta-inner">
+            <span class="premotio-arrow-left" aria-hidden="true">→</span>
+            <span class="premotio-cta-label">Đăng bán</span>
+            <span class="premotio-arrow-right" aria-hidden="true">→</span>
+          </span>
+        </button>
+
+        <!-- Mobile Menu Toggle (< lg) -->
+        <button
+          type="button"
+          onclick="toggleMobileMenu()"
+          aria-label="Mở menu điều hướng"
+          class="lg:hidden p-2 rounded-full text-[#FFFFFF] hover:bg-white/10 transition-colors"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile Dropdown Menu & Search -->
+    <div id="mobile-menu" class="hidden lg:hidden border-t border-white/10 bg-[#141418] px-4 py-4 space-y-3">
+      <div class="relative flex items-center">
+        <svg class="w-4 h-4 text-[#D4D3DC] absolute left-3.5 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>
+        </svg>
+        <input
+          id="mobile-search-input"
+          type="text"
+          placeholder="Tìm sách, slide, 2hand..."
+          aria-label="Tìm kiếm trên di động"
+          class="w-full rounded-full pl-9 pr-4 py-2 text-sm bg-[#26262D] text-[#FFFFFF] placeholder-[#D4D3DC] border border-[#4A4A55] focus:outline-none focus:border-[#CD0000]"
+          oninput="handleSearchInput(this.value)"
+          onkeydown="handleSearchKeydown(event)"
+        />
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <a href="#daily-discover" onclick="filterByNavTag('all', event); toggleMobileMenu(false);" class="premotio-nav-link active">Khám phá</a>
+        <a href="#daily-discover" onclick="filterByNavTag('2hand', event); toggleMobileMenu(false);" class="premotio-nav-link">Đồ 2hand</a>
+        <a href="#daily-discover" onclick="filterByNavTag('service', event); toggleMobileMenu(false);" class="premotio-nav-link">Dịch vụ HSSV</a>
+        <a href="#daily-discover" onclick="filterByNavTag('diy', event); toggleMobileMenu(false);" class="premotio-nav-link">Góc DIY</a>
+        <a href="#unico-mall" onclick="toggleMobileMenu(false);" class="premotio-nav-link">Gian hàng HSSV</a>
+      </div>
+      <div class="pt-2 border-t border-white/10 sm:hidden">
+        <button type="button" onclick="openAuthModal(); toggleMobileMenu(false);" class="text-sm font-semibold text-[#FFFFFF] py-1">
+          Đăng nhập tài khoản HSSV →
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       MAIN MARKETPLACE CONTENT
+       ===================================================================== -->
+  <main id="top" class="flex-1 pb-12">
+
+    <!-- ===================================================================
+         SECTION 1 & 2: HERO CAROUSEL + 2 PROMO BANNERS + QUICK UTILITIES
+         (Flat white section block — ZERO nested cards)
+         =================================================================== -->
+    <section class="bg-[#FFFFFF] border-b border-[#DEDCE0]">
+      <div class="max-w-[1200px] mx-auto px-4 pt-5 pb-4">
+
+        <!-- Hero Grid: 2/3 Carousel + 1/3 Stacked Promos -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+
+          <!-- Left 8 cols: Multi-Slide Carousel -->
+          <div
+            id="hero-carousel"
+            class="lg:col-span-8 relative h-[270px] sm:h-[296px] overflow-hidden bg-[#141418]"
+            onmouseenter="pauseCarousel()"
+            onmouseleave="resumeCarousel()"
+          >
+            <!-- Slide 1 -->
+            <div class="hero-slide absolute inset-0 transition-opacity duration-500 opacity-100 bg-unico-crimson text-[#FFFFFF] p-6 sm:p-8 flex items-center justify-between gap-4">
+              <div class="max-w-[66%] z-10">
+                <span class="inline-block px-3 py-1 bg-[#FFFFFF] text-[#9E0000] text-xs font-bold uppercase tracking-wider mb-3">
+                  ✦ UNICO CAMPUS &amp; SCHOOL FEST
+                </span>
+                <h1 class="text-2xl sm:text-3xl font-extrabold leading-tight text-[#FFFFFF] mb-2">
+                  Chợ Học Sinh &amp; Sinh Viên Toàn Quốc
+                </h1>
+                <p class="text-sm text-[#FFFFFF] leading-6 mb-4 line-clamp-2">
+                  Mua bán sách ôn thi THPT, giáo trình đại học, đồ 2hand chất lượng và dịch vụ thiết kế slide chuẩn học đường.
+                </p>
+                <a href="#daily-discover" class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#FFFFFF] text-[#141418] text-sm font-bold hover:bg-[#EFEDEF] transition-colors">
+                  Khám phá ngay →
+                </a>
+              </div>
+              <div class="hidden sm:flex w-[32%] justify-center">
+                <img
+                  src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=480&q=80"
+                  alt="Cộng đồng học sinh sinh viên UniCo"
+                  onerror="handleImgError(this, 'UniCo HSSV')"
+                  class="w-44 h-44 object-cover border-2 border-[#FFFFFF]"
+                />
+              </div>
+            </div>
+
+            <!-- Slide 2 -->
+            <div class="hero-slide absolute inset-0 transition-opacity duration-500 opacity-0 pointer-events-none bg-[#18181D] text-[#FFFFFF] p-6 sm:p-8 flex items-center justify-between gap-4">
+              <div class="max-w-[66%] z-10">
+                <span class="inline-block px-3 py-1 bg-[#CD0000] text-[#FFFFFF] text-xs font-bold uppercase tracking-wider mb-3">
+                  FREESHIP CỔNG TRƯỜNG &amp; KTX
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight text-[#FFFFFF] mb-2">
+                  Giao Nhận Trực Tiếp 0Đ Tại Trường THPT &amp; Đại Học
+                </h2>
+                <p class="text-sm text-[#FFFFFF] leading-6 mb-4 line-clamp-2">
+                  Xác thực thẻ học sinh, sinh viên để hẹn giao đồ ngay tại cổng trường, thư viện hoặc khu ký túc xá an toàn.
+                </p>
+                <button type="button" onclick="filterByNavTag('2hand', event)" class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#FFFFFF] text-[#141418] text-sm font-bold hover:bg-[#EFEDEF] transition-colors">
+                  Săn đồ 2hand ngay →
+                </button>
+              </div>
+              <div class="hidden sm:flex w-[32%] justify-center">
+                <img
+                  src="https://images.unsplash.com/photo-1517694712202-14dd9538aa97?auto=format&fit=crop&w=480&q=80"
+                  alt="Laptop và đồ công nghệ 2hand"
+                  onerror="handleImgError(this, 'Đồ 2hand')"
+                  class="w-44 h-44 object-cover border-2 border-[#FFFFFF]"
+                />
+              </div>
+            </div>
+
+            <!-- Slide 3 -->
+            <div class="hero-slide absolute inset-0 transition-opacity duration-500 opacity-0 pointer-events-none bg-unico-crimson text-[#FFFFFF] p-6 sm:p-8 flex items-center justify-between gap-4">
+              <div class="max-w-[66%] z-10">
+                <span class="inline-block px-3 py-1 bg-[#FFFFFF] text-[#9E0000] text-xs font-bold uppercase tracking-wider mb-3">
+                  DỊCH VỤ SÁNG TẠO HSSV
+                </span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold leading-tight text-[#FFFFFF] mb-2">
+                  Thiết Kế Slide, Chụp Ảnh Kỷ Yếu &amp; Dựng Video CLB
+                </h2>
+                <p class="text-sm text-[#FFFFFF] leading-6 mb-4 line-clamp-2">
+                  Đặt lịch trực tiếp với các bạn học sinh, sinh viên tài năng về đồ họa, nhiếp ảnh và truyền thông với mức giá học đường.
+                </p>
+                <button type="button" onclick="filterByNavTag('service', event)" class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#FFFFFF] text-[#141418] text-sm font-bold hover:bg-[#EFEDEF] transition-colors">
+                  Xem dịch vụ HSSV →
+                </button>
+              </div>
+              <div class="hidden sm:flex w-[32%] justify-center">
+                <img
+                  src="https://images.unsplash.com/photo-1542744173-8e7e53415bb0?auto=format&fit=crop&w=480&q=80"
+                  alt="Dịch vụ thiết kế slide học đường"
+                  onerror="handleImgError(this, 'Dịch vụ HSSV')"
+                  class="w-44 h-44 object-cover border-2 border-[#FFFFFF]"
+                />
+              </div>
+            </div>
+
+            <!-- Carousel Prev/Next Controls -->
+            <button
+              type="button"
+              onclick="stepCarousel(-1)"
+              aria-label="Banner trước"
+              class="absolute left-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/55 hover:bg-black/80 text-[#FFFFFF] flex items-center justify-center text-lg font-bold transition-colors"
+            >‹</button>
+            <button
+              type="button"
+              onclick="stepCarousel(1)"
+              aria-label="Banner tiếp theo"
+              class="absolute right-3 top-1/2 -translate-y-1/2 z-20 w-9 h-9 rounded-full bg-black/55 hover:bg-black/80 text-[#FFFFFF] flex items-center justify-center text-lg font-bold transition-colors"
+            >›</button>
+
+            <!-- Carousel Dots -->
+            <div class="absolute bottom-3 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2">
+              <button type="button" onclick="goToSlide(0)" aria-label="Chuyển tới slide 1" class="hero-dot w-6 h-2.5 rounded-full bg-[#FFFFFF] transition-all"></button>
+              <button type="button" onclick="goToSlide(1)" aria-label="Chuyển tới slide 2" class=
