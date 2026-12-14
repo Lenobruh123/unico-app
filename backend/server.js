@@ -1,24 +1,39 @@
-import cors from 'cors';
 import express from 'express';
-import multer from 'multer';
+import cors from 'cors';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import {
   DEMO_USERS,
   KNOSPAY_FEE_RATE,
-  SUPABASE_BUCKET,
+  LISTING_IMAGES_BUCKET,
+  SEED_DATA,
+  STUDENT_CARDS_BUCKET,
   UNVERIFIED_ORDER_LIMIT,
+  createOrdersRelational,
+  deleteListingRelational,
+  insertListingRelational,
+  insertMessageRelational,
+  insertReviewRelational,
   isSupabaseEnabled,
-  readDbAsync,
-  resetDbAsync,
-  supabase,
-  writeDbAsync
+  readRelationalDb,
+  recordStudentVerification,
+  resetRelationalDb,
+  toUuid,
+  updateListingRelational,
+  updateOrderRelational
 } from './db.js';
+import {
+  UPLOAD_DIR,
+  clearAllUploadedFiles,
+  persistListingImage,
+  persistStudentCardImage,
+  removeListingImage,
+  upload
+} from './storage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const UPLOAD_DIR = path.join(__dirname, 'uploads');
-fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+const LOCAL_DB_FILE = path.join(__dirname, 'unico-data.json');
 
 const app = express();
 const PORT = process.env.PORT || 4000;
@@ -28,102 +43,51 @@ app.use(express.json());
 app.use('/uploads', express.static(UPLOAD_DIR));
 app.use('/products', express.static(path.join(__dirname, '..', 'public', 'products')));
 
-const storage = multer.memoryStorage();
-const ALLOWED_IMAGE_MIME = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
-
-const upload = multer({
-  storage,
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    if (ALLOWED_IMAGE_MIME.includes(file.mimetype)) return cb(null, true);
-    const err = new Error('Chỉ chấp nhận tệp ảnh JPG, PNG, WEBP hoặc GIF.');
-    err.statusCode = 400;
-    return cb(err);
+function readLocalFallbackDb() {
+  if (!fs.existsSync(LOCAL_DB_FILE)) {
+    fs.writeFileSync(LOCAL_DB_FILE, JSON.stringify(SEED_DATA, null, 2), 'utf8');
   }
-});
-
-async function persistUploadedImage(file, folder = 'listings') {
-  if (!file || !file.buffer) return '';
-  const ext = path.extname(file.originalname || '').toLowerCase();
-  const safeExt = ['.png', '.jpg', '.jpeg', '.webp', '.gif'].includes(ext) ? ext : '.jpg';
-  const fileName = `${Date.now()}-${Math.round(Math.random() * 1e6)}${safeExt}`;
-
-  if (isSupabaseEnabled() && supabase) {
-    const objectPath = `${folder}/${fileName}`;
-    const { error } = await supabase.storage
-      .from(SUPABASE_BUCKET)
-      .upload(objectPath, file.buffer, {
-        contentType: file.mimetype || 'image/jpeg',
-        upsert: false
-      });
-    if (error) {
-      const uploadErr = new Error(`Lỗi tải ảnh lên Supabase Storage (${SUPABASE_BUCKET}): ${error.message}`);
-      uploadErr.statusCode = 500;
-      throw uploadErr;
-    }
-    const { data } = supabase.storage.from(SUPABASE_BUCKET).getPublicUrl(objectPath);
-    return data?.publicUrl || '';
-  }
-
-  const fullPath = path.join(UPLOAD_DIR, fileName);
-  fs.writeFileSync(fullPath, file.buffer);
-  return `/uploads/${fileName}`;
+  const parsed = JSON.parse(fs.readFileSync(LOCAL_DB_FILE, 'utf8'));
+  return {
+    users: Array.isArray(parsed.users) ? parsed.users : [...DEMO_USERS],
+    listings: Array.isArray(parsed.listings) ? parsed.listings : [],
+    orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+    messages: Array.isArray(parsed.messages) ? parsed.messages : [],
+    reviews: Array.isArray(parsed.reviews) ? parsed.reviews : []
+  };
 }
 
-async function removeUploadedFile(fileOrUrl) {
-  if (!fileOrUrl || typeof fileOrUrl !== 'string') return;
-  try {
-    if (fileOrUrl.startsWith('/uploads/')) {
-      const fileName = path.basename(fileOrUrl);
-      const targetPath = path.resolve(UPLOAD_DIR, fileName);
-      const resolvedDir = path.resolve(UPLOAD_DIR);
-      if (targetPath.startsWith(resolvedDir + path.sep) && fs.existsSync(targetPath)) {
-        fs.unlinkSync(targetPath);
-      }
-      return;
-    }
-    if (isSupabaseEnabled() && supabase && fileOrUrl.includes(`/storage/v1/object/public/${SUPABASE_BUCKET}/`)) {
-      const marker = `/storage/v1/object/public/${SUPABASE_BUCKET}/`;
-      const rawKey = decodeURIComponent(fileOrUrl.split(marker)[1] || '').split('?')[0];
-      if (rawKey) {
-        await supabase.storage.from(SUPABASE_BUCKET).remove([rawKey]);
-      }
-    }
-  } catch {
-    // Bỏ qua lỗi dọn tệp tạm để không ảnh hưởng luồng chính
-  }
+function writeLocalFallbackDb(data) {
+  fs.writeFileSync(LOCAL_DB_FILE, JSON.stringify(data, null, 2), 'utf8');
 }
 
-async function clearAllUploadedFiles() {
-  try {
-    if (fs.existsSync(UPLOAD_DIR)) {
-      for (const entry of fs.readdirSync(UPLOAD_DIR)) {
-        const fullPath = path.join(UPLOAD_DIR, entry);
-        if (fs.statSync(fullPath).isFile()) {
-          fs.unlinkSync(fullPath);
-        }
-      }
-    }
-    if (isSupabaseEnabled() && supabase) {
-      for (const folder of ['listings', 'cards']) {
-        const { data: files } = await supabase.storage.from(SUPABASE_BUCKET).list(folder, { limit: 500 });
-        if (Array.isArray(files) && files.length > 0) {
-          const paths = files.filter((f) => f.name).map((f) => `${folder}/${f.name}`);
-          if (paths.length > 0) {
-            await supabase.storage.from(SUPABASE_BUCKET).remove(paths);
-          }
-        }
-      }
-    }
-  } catch {
-    // Bỏ qua lỗi dọn dẹp bộ nhớ lưu trữ
+async function loadState() {
+  if (isSupabaseEnabled()) {
+    return readRelationalDb();
   }
+  return readLocalFallbackDb();
+}
+
+function resolveUserById(users, rawId) {
+  const id = String(rawId || '').trim();
+  if (!id) return null;
+  const asUuid = toUuid('user', id);
+  return users.find((u) => u.id === id || u.id === asUuid) || null;
+}
+
+function isSameUserId(a, b) {
+  if (!a || !b) return false;
+  const sa = String(a).trim();
+  const sb = String(b).trim();
+  if (sa === sb) return true;
+  return toUuid('user', sa) === toUuid('user', sb);
 }
 
 function getActorFromReq(req, db) {
-  const actorId = String(req.headers['x-user-id'] || req.body?.actorId || req.body?.sellerId || '').trim();
-  const user = actorId ? db.users.find((u) => u.id === actorId) : null;
-  return { actorId, user };
+  const rawActorId = String(req.headers['x-user-id'] || req.body?.actorId || req.body?.sellerId || '').trim();
+  const user = resolveUserById(db.users, rawActorId);
+  const actorId = user?.id || (rawActorId ? toUuid('user', rawActorId) : '');
+  return { actorId, rawActorId, user };
 }
 
 function buildVietQrUrl({ amount, orderCode, bankId = 'MB', accountNo = '0987654321', accountName = 'UNICO MARKETPLACE' }) {
@@ -169,15 +133,30 @@ function enrichListings(listings, reviews) {
     const avgRating = reviewCount
       ? Number((itemReviews.reduce((s, r) => s + Number(r.rating || 5), 0) / reviewCount).toFixed(1))
       : 0;
-    return { ...item, reviewCount, avgRating };
+    const { _uuid: _hiddenUuid, ...publicItem } = item;
+    return { ...publicItem, reviewCount, avgRating };
   });
 }
+
+app.get('/', (_req, res) => {
+  res.json({
+    ok: true,
+    service: 'unico-backend',
+    message: 'UniCo Marketplace API đang hoạt động.',
+    storageMode: isSupabaseEnabled() ? 'supabase-relational' : 'local-json',
+    health: '/api/health'
+  });
+});
 
 app.get('/api/health', (_req, res) => {
   res.json({
     ok: true,
     service: 'unico-backend',
-    storageMode: isSupabaseEnabled() ? 'supabase' : 'local-json',
+    storageMode: isSupabaseEnabled() ? 'supabase-relational' : 'local-json',
+    buckets: {
+      listings: LISTING_IMAGES_BUCKET,
+      studentCards: STUDENT_CARDS_BUCKET
+    },
     unverifiedOrderLimit: UNVERIFIED_ORDER_LIMIT,
     knosPayFeeRate: KNOSPAY_FEE_RATE,
     demoUsers: DEMO_USERS,
@@ -188,7 +167,13 @@ app.get('/api/health', (_req, res) => {
 app.post('/api/demo/reset', async (_req, res, next) => {
   try {
     await clearAllUploadedFiles();
-    const fresh = await resetDbAsync();
+    let fresh;
+    if (isSupabaseEnabled()) {
+      fresh = await resetRelationalDb();
+    } else {
+      fresh = JSON.parse(JSON.stringify(SEED_DATA));
+      writeLocalFallbackDb(fresh);
+    }
     res.json({
       ok: true,
       message: 'Đã khôi phục toàn bộ dữ liệu mẫu UniCo sạch sẽ cho buổi demo.',
@@ -207,7 +192,7 @@ app.post('/api/demo/reset', async (_req, res, next) => {
 app.get('/api/listings', async (req, res, next) => {
   try {
     const { type = 'all', q = '', category = '', sort = 'newest', school = 'all' } = req.query;
-    const db = await readDbAsync();
+    const db = await loadState();
     let items = enrichListings([...db.listings], db.reviews);
 
     if (type && type !== 'all') {
@@ -244,7 +229,7 @@ app.get('/api/listings', async (req, res, next) => {
 app.post('/api/listings', upload.single('imageFile'), async (req, res, next) => {
   try {
     const body = req.body || {};
-    const db = await readDbAsync();
+    const db = await loadState();
     const { actorId, user: actorUser } = getActorFromReq(req, db);
     const isVerified = actorUser ? Boolean(actorUser.verified) : (body.verifiedSeller === 'true' || body.verifiedSeller === true);
     if (!isVerified) {
@@ -262,8 +247,11 @@ app.post('/api/listings', upload.single('imageFile'), async (req, res, next) => 
     const type = ['2hand', 'service', 'diy'].includes(body.type) ? body.type : '2hand';
     const rawStock = Number(body.stock);
     const parsedStock = type === '2hand' ? (Number.isFinite(rawStock) && rawStock >= 1 ? Math.floor(rawStock) : 1) : null;
-    const uploadedUrl = req.file ? await persistUploadedImage(req.file, 'listings') : '';
+    const ownerFolder = actorUser?.id || actorId || 'anonymous';
+    const uploaded = req.file ? await persistListingImage(req.file, ownerFolder) : { url: '', path: null };
     const fallbackImg = '/products/prod-01.jpg';
+    const finalImageUrl = uploaded.url || String(body.imageUrl || '').trim() || fallbackImg;
+    const sellerUuid = actorUser?.id || actorId || toUuid('user', body.sellerId || 'unico-system-seller');
 
     const newListing = {
       id: `lst-${Date.now()}`,
@@ -276,19 +264,25 @@ app.post('/api/listings', upload.single('imageFile'), async (req, res, next) => 
       location: String(body.location || 'Giao tại cổng trường').trim(),
       condition: String(body.condition || (type === 'service' ? 'Nhận lịch linh hoạt' : type === 'diy' ? 'Làm thủ công mới 100%' : 'Mới 95%')).trim(),
       sellerName: String(body.sellerName || actorUser?.name || 'Thành viên UniCo').trim(),
-      sellerId: String(actorUser?.id || actorId || body.sellerId || 'u-local').trim(),
+      sellerId: sellerUuid,
       verifiedSeller: true,
       featured: false,
       sold: 0,
       stock: parsedStock,
-      image: uploadedUrl || String(body.imageUrl || '').trim() || fallbackImg,
-      description: String(payload.description || 'Tin đăng trực tiếp trên chợ học sinh sinh viên UniCo.').trim(),
+      image: finalImageUrl,
+      images: [{ url: finalImageUrl, path: uploaded.path }],
+      description: String(body.description || 'Tin đăng trực tiếp trên chợ học sinh sinh viên UniCo.').trim(),
       details: parseDetailsField(body, type),
       createdAt: new Date().toISOString()
     };
 
-    db.listings.unshift(newListing);
-    await writeDbAsync(db);
+    if (isSupabaseEnabled()) {
+      await insertListingRelational(newListing);
+    } else {
+      db.listings.unshift(newListing);
+      writeLocalFallbackDb(db);
+    }
+
     return res.status(201).json({ item: { ...newListing, reviewCount: 0, avgRating: 0 } });
   } catch (err) {
     next(err);
@@ -298,17 +292,18 @@ app.post('/api/listings', upload.single('imageFile'), async (req, res, next) => 
 app.patch('/api/listings/:id', upload.single('imageFile'), async (req, res, next) => {
   try {
     const { id } = req.params;
-    const db = await readDbAsync();
-    const idx = db.listings.findIndex((x) => x.id === id);
+    const db = await loadState();
+    const idx = db.listings.findIndex((x) => x.id === id || x._uuid === id);
     if (idx === -1) {
       return res.status(404).json({ error: 'Không tìm thấy tin đăng.' });
     }
 
+    const current = { ...db.listings[idx] };
     const { actorId, user: actorUser } = getActorFromReq(req, db);
     if (!actorId || !actorUser?.verified) {
       return res.status(403).json({ error: 'Bạn cần đăng nhập tài khoản HSSV đã xác thực để chỉnh sửa tin đăng.' });
     }
-    if (db.listings[idx].sellerId !== actorUser.id) {
+    if (!isSameUserId(current.sellerId, actorUser.id)) {
       return res.status(403).json({ error: 'Bạn chỉ được phép chỉnh sửa tin đăng do chính tài khoản mình tạo.' });
     }
 
@@ -321,30 +316,35 @@ app.patch('/api/listings/:id', upload.single('imageFile'), async (req, res, next
           if (!Number.isFinite(p) || p <= 0) {
             return res.status(400).json({ error: 'Giá bán phải lớn hơn 0đ.' });
           }
-          db.listings[idx][key] = p;
+          current[key] = p;
         } else if (key === 'type') {
           if (['2hand', 'service', 'diy'].includes(body[key])) {
-            db.listings[idx][key] = body[key];
+            current[key] = body[key];
           }
         } else {
-          db.listings[idx][key] = String(body[key]).trim();
+          current[key] = String(body[key]).trim();
         }
       }
     }
-    const previousImage = db.listings[idx].image;
+
+    const previousImage = current.image;
     if (req.file) {
-      db.listings[idx].image = await persistUploadedImage(req.file, 'listings');
+      const uploaded = await persistListingImage(req.file, actorUser.id);
+      current.image = uploaded.url;
+      current.images = [{ url: uploaded.url, path: uploaded.path }];
     }
-    if (db.listings[idx].type === '2hand') {
+
+    if (current.type === '2hand') {
       if (body.stock !== undefined && body.stock !== '') {
         const s = Number(body.stock);
-        db.listings[idx].stock = Number.isFinite(s) && s >= 0 ? Math.floor(s) : 1;
-      } else if (typeof db.listings[idx].stock !== 'number') {
-        db.listings[idx].stock = 1;
+        current.stock = Number.isFinite(s) && s >= 0 ? Math.floor(s) : 1;
+      } else if (typeof current.stock !== 'number') {
+        current.stock = 1;
       }
     } else {
-      db.listings[idx].stock = null;
+      current.stock = null;
     }
+
     if (body.details) {
       let parsedDetails = null;
       if (typeof body.details === 'object') {
@@ -357,14 +357,23 @@ app.patch('/api/listings/:id', upload.single('imageFile'), async (req, res, next
         }
       }
       if (parsedDetails && typeof parsedDetails === 'object') {
-        db.listings[idx].details = { ...(db.listings[idx].details || {}), ...parsedDetails };
+        current.details = { ...(current.details || {}), ...parsedDetails };
       }
     }
-    await writeDbAsync(db);
-    if (req.file && previousImage && previousImage !== db.listings[idx].image) {
-      await removeUploadedFile(previousImage);
+
+    if (isSupabaseEnabled()) {
+      await updateListingRelational(current, current);
+    } else {
+      db.listings[idx] = current;
+      writeLocalFallbackDb(db);
     }
-    return res.json({ item: db.listings[idx] });
+
+    if (req.file && previousImage && previousImage !== current.image) {
+      await removeListingImage(previousImage);
+    }
+
+    const { _uuid: _hiddenUuid, ...publicItem } = current;
+    return res.json({ item: publicItem });
   } catch (err) {
     next(err);
   }
@@ -373,8 +382,8 @@ app.patch('/api/listings/:id', upload.single('imageFile'), async (req, res, next
 app.delete('/api/listings/:id', async (req, res, next) => {
   try {
     const { id } = req.params;
-    const db = await readDbAsync();
-    const target = db.listings.find((x) => x.id === id);
+    const db = await loadState();
+    const target = db.listings.find((x) => x.id === id || x._uuid === id);
     if (!target) {
       return res.status(404).json({ error: 'Không tìm thấy tin đăng để xóa.' });
     }
@@ -382,13 +391,19 @@ app.delete('/api/listings/:id', async (req, res, next) => {
     if (!actorId || !actorUser?.verified) {
       return res.status(403).json({ error: 'Bạn cần tài khoản HSSV đã xác thực để xóa tin đăng.' });
     }
-    if (target.sellerId !== actorUser.id) {
+    if (!isSameUserId(target.sellerId, actorUser.id)) {
       return res.status(403).json({ error: 'Bạn chỉ được phép xóa tin đăng của chính mình.' });
     }
-    db.listings = db.listings.filter((x) => x.id !== id);
-    await writeDbAsync(db);
-    await removeUploadedFile(target.image);
-    return res.json({ deleted: true, id });
+
+    if (isSupabaseEnabled()) {
+      await deleteListingRelational(target);
+    } else {
+      db.listings = db.listings.filter((x) => x.id !== target.id);
+      writeLocalFallbackDb(db);
+    }
+
+    await removeListingImage(target.image);
+    return res.json({ deleted: true, id: target.id });
   } catch (err) {
     next(err);
   }
@@ -407,27 +422,43 @@ app.post('/api/auth/verify-student', upload.single('studentCardFile'), async (re
       return res.status(400).json({ error: 'Vui lòng nhập tên trường và email .edu hoặc SĐT/liên hệ.' });
     }
 
-    // TODO (Face-Matching Roadmap): Tích hợp đối chiếu khuôn mặt thật qua webcam (MediaDevices getUserMedia + face-api.js / liveness check)
-    // để so khớp khuôn mặt trực tiếp với ảnh chân dung trên thẻ học sinh/sinh viên (req.file) trước khi tự động duyệt verified = true.
     const isEduEmail = /\.edu(\.[a-z]{2})?$/i.test(contact) || contact.toLowerCase().endsWith('.edu.vn');
     const hasCardAndFace = Boolean(req.file) && faceMatched;
     const verified = isEduEmail || hasCardAndFace;
+    const verifiedMethod = isEduEmail ? 'edu_email' : (hasCardAndFace ? 'card_and_face_placeholder' : 'pending_review');
 
-    const cardImageUrl = req.file ? await persistUploadedImage(req.file, 'cards') : null;
-    const db = await readDbAsync();
-    const user = {
-      id: `u-${Date.now()}`,
-      name,
-      role,
-      school,
-      contact,
-      verifiedMethod: isEduEmail ? 'edu_email' : (hasCardAndFace ? 'card_and_face_placeholder' : 'pending_review'),
-      cardImageUrl,
-      verified,
-      createdAt: new Date().toISOString()
-    };
-    db.users.push(user);
-    await writeDbAsync(db);
+    const rawUserId = `u-${Date.now()}`;
+    const ownerUuid = toUuid('user', rawUserId);
+    const cardUpload = req.file ? await persistStudentCardImage(req.file, ownerUuid) : { path: null, localUrl: null };
+
+    let user;
+    if (isSupabaseEnabled()) {
+      user = await recordStudentVerification({
+        userId: ownerUuid,
+        name,
+        role,
+        school,
+        contact,
+        cardPath: cardUpload.path,
+        verified,
+        verifiedMethod
+      });
+    } else {
+      const db = await loadState();
+      user = {
+        id: rawUserId,
+        name,
+        role,
+        school,
+        contact,
+        verifiedMethod,
+        cardImageUrl: cardUpload.localUrl || cardUpload.path,
+        verified,
+        createdAt: new Date().toISOString()
+      };
+      db.users.push(user);
+      writeLocalFallbackDb(db);
+    }
 
     return res.json({
       user,
@@ -442,8 +473,9 @@ app.post('/api/auth/verify-student', upload.single('studentCardFile'), async (re
 
 app.get('/api/orders', async (_req, res, next) => {
   try {
-    const db = await readDbAsync();
-    res.json({ orders: db.orders });
+    const db = await loadState();
+    const orders = db.orders.map(({ _uuid: _hidden, ...o }) => o);
+    res.json({ orders });
   } catch (err) {
     next(err);
   }
@@ -468,10 +500,10 @@ app.post('/api/orders', async (req, res, next) => {
       return res.status(400).json({ error: 'Giỏ hàng đang trống.' });
     }
 
-    const db = await readDbAsync();
-    const actorUser = buyerId && buyerId !== 'guest' ? db.users.find((u) => u.id === buyerId) : null;
+    const db = await loadState();
+    const actorUser = buyerId && buyerId !== 'guest' ? resolveUserById(db.users, buyerId) : null;
     const effectiveBuyerVerified = actorUser ? Boolean(actorUser.verified) : Boolean(buyerVerified);
-    const effectiveBuyerId = actorUser?.id || String(buyerId || 'guest').trim() || 'guest';
+    const effectiveBuyerId = actorUser?.id || (buyerId && buyerId !== 'guest' ? toUuid('user', buyerId) : 'guest');
 
     const aggregatedQty = new Map();
     for (const cartItem of items) {
@@ -485,7 +517,7 @@ app.post('/api/orders', async (req, res, next) => {
 
     const verifiedItems = [];
     for (const [itemId, qty] of aggregatedQty.entries()) {
-      const found = db.listings.find((l) => l.id === itemId);
+      const found = db.listings.find((l) => l.id === itemId || l._uuid === itemId);
       if (!found) {
         return res.status(404).json({ error: `Tin đăng (${itemId}) không còn tồn tại trên hệ thống.` });
       }
@@ -500,11 +532,12 @@ app.post('/api/orders', async (req, res, next) => {
       }
       verifiedItems.push({
         id: found.id,
+        _uuid: found._uuid,
         title: found.title,
         type: found.type,
         price: Number(found.price),
         school: found.school,
-        sellerId: found.sellerId || 'u-local',
+        sellerId: found.sellerId || toUuid('user', 'unico-system-seller'),
         sellerName: found.sellerName,
         image: found.image,
         qty
@@ -528,15 +561,6 @@ app.post('/api/orders', async (req, res, next) => {
         : 0;
     const totalAmount = subtotal + knosPayFee;
     const orderCode = `UC${Math.floor(100000 + Math.random() * 900000)}`;
-
-    // Giữ chỗ tồn kho cho đồ 2hand; chỉ cộng sold khi đơn thực sự hoàn tất
-    for (const bought of verifiedItems) {
-      const found = db.listings.find((l) => l.id === bought.id);
-      if (found && found.type === '2hand') {
-        const avail = typeof found.stock === 'number' ? found.stock : 1;
-        found.stock = Math.max(0, avail - bought.qty);
-      }
-    }
 
     const sellerIds = Array.from(new Set(verifiedItems.map((i) => i.sellerId).filter(Boolean)));
     const qrAccountName = safePaymentMode === 'knospay_escrow' ? 'KNOSPAY ESCROW UNICO' : 'NGUOI BAN UNICO';
@@ -568,10 +592,11 @@ app.post('/api/orders', async (req, res, next) => {
     const initialStatus =
       safePaymentMode === 'direct' && effectiveMethod === 'Campus COD' ? 'confirmed_pickup' : 'awaiting_payment';
 
+    const publicItems = verifiedItems.map(({ _uuid: _hidden, ...rest }) => rest);
     const order = {
       id: `ord-${Date.now()}`,
       orderCode,
-      items: verifiedItems,
+      items: publicItems,
       sellerIds,
       subtotal,
       knosPayFee,
@@ -603,8 +628,20 @@ app.post('/api/orders', async (req, res, next) => {
       createdAt: new Date().toISOString()
     };
 
-    db.orders.unshift(order);
-    await writeDbAsync(db);
+    if (isSupabaseEnabled()) {
+      await createOrdersRelational(order, verifiedItems);
+    } else {
+      for (const bought of verifiedItems) {
+        const found = db.listings.find((l) => l.id === bought.id);
+        if (found && found.type === '2hand') {
+          const avail = typeof found.stock === 'number' ? found.stock : 1;
+          found.stock = Math.max(0, avail - bought.qty);
+        }
+      }
+      db.orders.unshift(order);
+      writeLocalFallbackDb(db);
+    }
+
     return res.status(201).json({ order });
   } catch (err) {
     next(err);
@@ -613,18 +650,19 @@ app.post('/api/orders', async (req, res, next) => {
 
 app.post('/api/orders/:id/confirm-payment', async (req, res, next) => {
   try {
-    const db = await readDbAsync();
-    const idx = db.orders.findIndex((o) => o.id === req.params.id);
+    const db = await loadState();
+    const idx = db.orders.findIndex((o) => o.id === req.params.id || o._uuid === req.params.id);
     if (idx === -1) return res.status(404).json({ error: 'Không tìm thấy đơn hàng.' });
 
-    const ord = db.orders[idx];
+    const ord = { ...db.orders[idx] };
     const { actorId } = getActorFromReq(req, db);
-    if (ord.buyerId && ord.buyerId !== 'guest' && actorId && actorId !== ord.buyerId) {
+    if (ord.buyerId && ord.buyerId !== 'guest' && actorId && !isSameUserId(actorId, ord.buyerId)) {
       return res.status(403).json({ error: 'Chỉ người mua của đơn hàng này mới có quyền xác nhận thanh toán.' });
     }
     if (ord.status !== 'awaiting_payment' && !(ord.paymentMode === 'direct' && ord.status === 'confirmed_pickup')) {
       return res.status(400).json({ error: 'Đơn hàng không ở trạng thái chờ thanh toán.' });
     }
+
     const now = new Date().toISOString();
     if (ord.paymentMode === 'knospay_escrow') {
       ord.status = 'escrow_holding';
@@ -634,15 +672,23 @@ app.post('/api/orders/:id/confirm-payment', async (req, res, next) => {
     }
     ord.paidAt = now;
     ord.updatedAt = now;
-    ord.statusHistory = Array.isArray(ord.statusHistory) ? ord.statusHistory : [];
+    ord.statusHistory = Array.isArray(ord.statusHistory) ? [...ord.statusHistory] : [];
     ord.statusHistory.push({
       status: ord.status,
       actorRole: 'buyer',
       at: now,
       note: ord.paymentMode === 'knospay_escrow' ? 'KnosPay đã nhận và giữ tiền trung gian' : 'Đã xác nhận thanh toán trực tiếp'
     });
-    await writeDbAsync(db);
-    return res.json({ order: ord });
+
+    if (isSupabaseEnabled()) {
+      await updateOrderRelational(ord);
+    } else {
+      db.orders[idx] = ord;
+      writeLocalFallbackDb(db);
+    }
+
+    const { _uuid: _hidden, ...publicOrder } = ord;
+    return res.json({ order: publicOrder });
   } catch (err) {
     next(err);
   }
@@ -656,14 +702,14 @@ app.patch('/api/orders/:id/status', async (req, res, next) => {
       return res.status(400).json({ error: 'Trạng thái đơn hàng không hợp lệ.' });
     }
 
-    const db = await readDbAsync();
-    const idx = db.orders.findIndex((o) => o.id === req.params.id);
+    const db = await loadState();
+    const idx = db.orders.findIndex((o) => o.id === req.params.id || o._uuid === req.params.id);
     if (idx === -1) return res.status(404).json({ error: 'Không tìm thấy đơn hàng.' });
 
-    const ord = db.orders[idx];
+    const ord = { ...db.orders[idx] };
     const { actorId } = getActorFromReq(req, db);
-    const isOrderSeller = Boolean(actorId && Array.isArray(ord.sellerIds) && ord.sellerIds.includes(actorId));
-    const isOrderBuyer = !ord.buyerId || ord.buyerId === 'guest' ? true : (actorId === ord.buyerId);
+    const isOrderSeller = Boolean(actorId && Array.isArray(ord.sellerIds) && ord.sellerIds.some((sid) => isSameUserId(sid, actorId)));
+    const isOrderBuyer = !ord.buyerId || ord.buyerId === 'guest' ? true : isSameUserId(actorId, ord.buyerId);
 
     if (ord.status === 'completed' || ord.status === 'cancelled') {
       return res.status(400).json({ error: 'Đơn hàng đã ở trạng thái kết thúc, không thể thay đổi thêm.' });
@@ -762,27 +808,27 @@ app.patch('/api/orders/:id/status', async (req, res, next) => {
     const now = new Date().toISOString();
     ord.status = status;
     ord.updatedAt = now;
-    ord.statusHistory = Array.isArray(ord.statusHistory) ? ord.statusHistory : [];
+    ord.statusHistory = Array.isArray(ord.statusHistory) ? [...ord.statusHistory] : [];
 
     if (ord.paymentMode === 'knospay_escrow') {
       if (status === 'escrow_holding') {
         ord.escrowStatus = 'holding';
-        if (!ord.paidAt) ord.paidAt = new Date().toISOString();
+        if (!ord.paidAt) ord.paidAt = now;
       } else if (status === 'delivered') {
-        ord.escrowStatus = 'holding_delivered';
+        ord.escrowStatus = 'delivered';
       } else if (status === 'completed') {
         ord.escrowStatus = 'released';
-        ord.releasedAt = new Date().toISOString();
+        ord.releasedAt = now;
         if (prevStatus === 'disputed' && actorRole === 'arbiter') {
           ord.disputeResolution = 'release_seller';
           ord.resolutionNote = String(resolutionNote || 'Trọng tài KnosPay xác nhận người bán bàn giao đạt yêu cầu và giải ngân.').trim();
         }
       } else if (status === 'disputed') {
-        ord.escrowStatus = 'frozen';
+        ord.escrowStatus = 'disputed';
         ord.disputeReason = String(disputeReason).trim();
-        ord.disputedAt = new Date().toISOString();
+        ord.disputedAt = now;
       } else if (status === 'cancelled') {
-        ord.escrowStatus = ord.paidAt ? 'refunded' : 'cancelled';
+        ord.escrowStatus = ord.paidAt ? 'refunded' : 'none';
         if (prevStatus === 'disputed' && actorRole === 'arbiter') {
           ord.disputeResolution = 'refund_buyer';
           ord.resolutionNote = String(resolutionNote || 'Trọng tài KnosPay chấp thuận khiếu nại và hoàn tiền về cho người mua.').trim();
@@ -792,17 +838,27 @@ app.patch('/api/orders/:id/status', async (req, res, next) => {
 
     if (status === 'completed' && !ord.soldCounted) {
       for (const bought of ord.items || []) {
-        const found = db.listings.find((l) => l.id === bought.id);
-        if (found) found.sold = (found.sold || 0) + (Number(bought.qty) || 1);
+        const found = db.listings.find((l) => l.id === bought.id || l._uuid === bought.id);
+        if (found) {
+          const nextSold = (found.sold || 0) + (Number(bought.qty) || 1);
+          found.sold = nextSold;
+          if (isSupabaseEnabled()) {
+            await updateListingRelational(found, { sold: nextSold });
+          }
+        }
       }
       ord.soldCounted = true;
     }
 
     if (status === 'cancelled' && !ord.stockRestored) {
       for (const bought of ord.items || []) {
-        const found = db.listings.find((l) => l.id === bought.id);
+        const found = db.listings.find((l) => l.id === bought.id || l._uuid === bought.id);
         if (found && found.type === '2hand') {
-          found.stock = (typeof found.stock === 'number' ? found.stock : 0) + (Number(bought.qty) || 1);
+          const nextStock = (typeof found.stock === 'number' ? found.stock : 0) + (Number(bought.qty) || 1);
+          found.stock = nextStock;
+          if (isSupabaseEnabled()) {
+            await updateListingRelational(found, { stock: nextStock });
+          }
         }
       }
       ord.stockRestored = true;
@@ -817,8 +873,15 @@ app.patch('/api/orders/:id/status', async (req, res, next) => {
         : (ord.resolutionNote && prevStatus === 'disputed' ? ord.resolutionNote : '')
     });
 
-    await writeDbAsync(db);
-    return res.json({ order: ord });
+    if (isSupabaseEnabled()) {
+      await updateOrderRelational(ord);
+    } else {
+      db.orders[idx] = ord;
+      writeLocalFallbackDb(db);
+    }
+
+    const { _uuid: _hidden, ...publicOrder } = ord;
+    return res.json({ order: publicOrder });
   } catch (err) {
     next(err);
   }
@@ -827,7 +890,7 @@ app.patch('/api/orders/:id/status', async (req, res, next) => {
 app.get('/api/messages', async (req, res, next) => {
   try {
     const { listingId = '' } = req.query;
-    const db = await readDbAsync();
+    const db = await loadState();
     const list = listingId
       ? db.messages.filter((m) => m.listingId === listingId)
       : db.messages;
@@ -843,19 +906,44 @@ app.post('/api/messages', async (req, res, next) => {
     if (!listingId || !String(text).trim()) {
       return res.status(400).json({ error: 'Vui lòng nhập nội dung tin nhắn.' });
     }
-    const db = await readDbAsync();
-    const listing = db.listings.find((l) => l.id === listingId);
-    const msg = {
-      id: `msg-${Date.now()}`,
-      listingId,
-      listingTitle: listingTitle || listing?.title || 'Tin đăng UniCo',
-      senderRole: senderRole === 'seller' ? 'seller' : 'buyer',
-      senderName: String(senderName || 'Thành viên UniCo').trim(),
-      text: String(text).trim(),
-      createdAt: new Date().toISOString()
-    };
-    db.messages.push(msg);
-    await writeDbAsync(db);
+    const db = await loadState();
+    const listing = db.listings.find((l) => l.id === listingId || l._uuid === listingId);
+    const cleanRole = senderRole === 'seller' ? 'seller' : 'buyer';
+    const cleanSender = String(senderName || 'Thành viên UniCo').trim();
+    const cleanText = String(text).trim();
+
+    let msg;
+    if (isSupabaseEnabled()) {
+      const saved = await insertMessageRelational({
+        listingId: listing?.id || listingId,
+        listingUuid: listing?._uuid || null,
+        senderRole: cleanRole,
+        senderName: cleanSender,
+        text: cleanText
+      });
+      msg = {
+        id: saved.id,
+        listingId: listing?.id || listingId,
+        listingTitle: listingTitle || listing?.title || 'Tin đăng UniCo',
+        senderRole: cleanRole,
+        senderName: cleanSender,
+        text: cleanText,
+        createdAt: saved.createdAt
+      };
+    } else {
+      msg = {
+        id: `msg-${Date.now()}`,
+        listingId,
+        listingTitle: listingTitle || listing?.title || 'Tin đăng UniCo',
+        senderRole: cleanRole,
+        senderName: cleanSender,
+        text: cleanText,
+        createdAt: new Date().toISOString()
+      };
+      db.messages.push(msg);
+      writeLocalFallbackDb(db);
+    }
+
     return res.status(201).json({ message: msg });
   } catch (err) {
     next(err);
@@ -865,7 +953,7 @@ app.post('/api/messages', async (req, res, next) => {
 app.get('/api/reviews', async (req, res, next) => {
   try {
     const { listingId = '' } = req.query;
-    const db = await readDbAsync();
+    const db = await loadState();
     const list = listingId
       ? db.reviews.filter((r) => r.listingId === listingId)
       : db.reviews;
@@ -882,15 +970,17 @@ app.post('/api/reviews', async (req, res, next) => {
       return res.status(400).json({ error: 'Vui lòng chọn số sao và nhập nhận xét.' });
     }
     const safeRating = Math.min(5, Math.max(1, Number(rating) || 5));
-    const db = await readDbAsync();
+    const db = await loadState();
+    const listing = db.listings.find((l) => l.id === listingId || l._uuid === listingId);
+    const orderIdx = orderId ? db.orders.findIndex((o) => o.id === orderId || o._uuid === orderId) : -1;
+    const order = orderIdx !== -1 ? { ...db.orders[orderIdx] } : null;
 
-    const order = orderId ? db.orders.find((o) => o.id === orderId) : null;
     if (orderId && !order) {
       return res.status(404).json({ error: 'Không tìm thấy đơn hàng để đánh giá.' });
     }
     if (order) {
       const { actorId } = getActorFromReq(req, db);
-      if (order.buyerId && order.buyerId !== 'guest' && actorId && actorId !== order.buyerId) {
+      if (order.buyerId && order.buyerId !== 'guest' && actorId && !isSameUserId(actorId, order.buyerId)) {
         return res.status(403).json({ error: 'Chỉ người mua của đơn hàng này mới có thể đánh giá.' });
       }
       if (order.status !== 'completed') {
@@ -906,22 +996,58 @@ app.post('/api/reviews', async (req, res, next) => {
       }
       order.reviewedItemIds = [...reviewedIds, listingId];
       order.reviewed = orderItemIds.length > 0 && orderItemIds.every((id) => order.reviewedItemIds.includes(id));
-    } else if (!db.listings.some((l) => l.id === listingId)) {
+    } else if (!listing) {
       return res.status(404).json({ error: 'Không tìm thấy tin đăng để đánh giá.' });
     }
-    const review = {
-      id: `rev-${Date.now()}`,
-      listingId,
-      orderId,
-      reviewerName: String(reviewerName).trim(),
-      reviewerSchool: String(reviewerSchool || 'Thành viên UniCo').trim(),
-      rating: safeRating,
-      comment: String(comment).trim(),
-      usedKnosPay: order?.paymentMode === 'knospay_escrow',
-      createdAt: new Date().toISOString()
-    };
-    db.reviews.unshift(review);
-    await writeDbAsync(db);
+
+    const cleanName = String(reviewerName).trim();
+    const cleanSchool = String(reviewerSchool || 'Thành viên UniCo').trim();
+    const cleanComment = String(comment).trim();
+
+    let review;
+    if (isSupabaseEnabled()) {
+      const targetListingUuid = listing?._uuid || toUuid('listing', listingId);
+      const saved = await insertReviewRelational({
+        listingUuid: targetListingUuid,
+        orderUuid: order?._uuid || null,
+        reviewerName: cleanName,
+        reviewerSchool: cleanSchool,
+        rating: safeRating,
+        comment: cleanComment
+      });
+      if (order) {
+        await updateOrderRelational(order);
+      }
+      review = {
+        id: saved.id,
+        listingId: listing?.id || listingId,
+        orderId: order?.id || orderId,
+        reviewerName: cleanName,
+        reviewerSchool: cleanSchool,
+        rating: safeRating,
+        comment: cleanComment,
+        usedKnosPay: order?.paymentMode === 'knospay_escrow',
+        createdAt: saved.createdAt
+      };
+    } else {
+      if (order && orderIdx !== -1) {
+        db.orders[orderIdx] = order;
+      }
+      review = {
+        id: `rev-${Date.now()}`,
+        listingId,
+        orderId,
+        reviewerName: cleanName,
+        reviewerSchool: cleanSchool,
+        rating: safeRating,
+        comment: cleanComment,
+        usedKnosPay: order?.paymentMode === 'knospay_escrow',
+        createdAt: new Date().toISOString()
+      };
+      db.reviews.unshift(review);
+      writeLocalFallbackDb(db);
+    }
+
     return res.status(201).json({ review });
   } catch (err) {
     next(err);
@@ -929,15 +1055,13 @@ app.post('/api/reviews', async (req, res, next) => {
 });
 
 app.use((err, _req, res, _next) => {
-  if (err instanceof multer.MulterError) {
-    return res.status(400).json({
-      error: err.code === 'LIMIT_FILE_SIZE' ? 'Ảnh tải lên vượt quá giới hạn 5MB.' : `Lỗi tải tệp: ${err.message}`
-    });
+  if (err && err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({ error: 'Ảnh tải lên vượt quá giới hạn 5MB.' });
   }
   const statusCode = Number(err?.statusCode || err?.status) || 500;
   return res.status(statusCode).json({ error: err?.message || 'Lỗi máy chủ nội bộ.' });
 });
 
 app.listen(PORT, () => {
-  console.log(`UniCo backend running at http://localhost:${PORT}`);
+  console.log(`UniCo backend running at http://localhost:${PORT} (${isSupabaseEnabled() ? 'Supabase 7-table mode' : 'Local JSON mode'})`);
 });

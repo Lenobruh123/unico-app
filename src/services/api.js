@@ -134,16 +134,69 @@ function isNetworkFallbackError(err) {
   return Boolean(err && err.isNetworkOrStatic);
 }
 
+const TRANSIENT_WAKEUP_STATUSES = new Set([502, 503, 504, 520, 521, 522, 524]);
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+  if (typeof AbortController === 'undefined') {
+    return fetch(url, options);
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 async function requestJson(url, options = {}) {
   const targetUrl = resolveApiUrl(url);
-  let res;
-  try {
-    res = await fetch(targetUrl, options);
-  } catch {
-    const netErr = new Error('Không thể kết nối máy chủ API.');
+  const method = String(options.method || 'GET').toUpperCase();
+  const isReadOrHealth = method === 'GET' || url.startsWith('/api/health');
+  const canRetryWakeup = Boolean(API_BASE_URL) && isReadOrHealth;
+  const maxAttempts = canRetryWakeup ? 4 : 1;
+  const retryDelays = [1200, 2500, 4000];
+  const timeouts = [10000, 12000, 15000, 15000];
+
+  let res = null;
+  let lastErr = null;
+
+  for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    try {
+      res = await fetchWithTimeout(targetUrl, options, timeouts[attempt] || 12000);
+      if (canRetryWakeup && TRANSIENT_WAKEUP_STATUSES.has(res.status) && attempt < maxAttempts - 1) {
+        await sleep(retryDelays[attempt] || 2000);
+        continue;
+      }
+      break;
+    } catch (err) {
+      lastErr = err;
+      if (canRetryWakeup && attempt < maxAttempts - 1) {
+        await sleep(retryDelays[attempt] || 2000);
+        continue;
+      }
+      const netErr = new Error('Không thể kết nối máy chủ API.');
+      netErr.isNetworkOrStatic = true;
+      throw netErr;
+    }
+  }
+
+  if (!res) {
+    const netErr = new Error(lastErr?.message || 'Không thể kết nối máy chủ API.');
     netErr.isNetworkOrStatic = true;
     throw netErr;
   }
+
+  if (TRANSIENT_WAKEUP_STATUSES.has(res.status)) {
+    const wakeupErr = new Error(`Máy chủ Render đang khởi động (${res.status}).`);
+    wakeupErr.isNetworkOrStatic = true;
+    throw wakeupErr;
+  }
+
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
     const staticErr = new Error('Đang chạy ở chế độ bản tĩnh GitHub Pages.');

@@ -16,6 +16,7 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenOrders }) {
     cartCount,
     orders,
     user,
+    backendStatus,
     backendOnline
   } = useStore();
 
@@ -57,9 +58,28 @@ export default function Navbar({ onOpenAuth, onOpenCart, onOpenOrders }) {
               className="h-6 sm:h-7"
             />
           </button>
-          <span className="inline-flex items-center gap-1.5 font-mono text-[11px] sm:text-xs text-muted">
-            <span className={`h-1.5 w-1.5 rounded-full ${backendOnline ? 'bg-positive' : 'bg-accent'}`} />
-            <span className="hidden sm:inline">{backendOnline ? 'API' : 'Demo'}</span>
+          <span
+            title={
+              backendStatus === 'online'
+                ? 'Đã kết nối máy chủ UniCo & Supabase'
+                : backendStatus === 'connecting'
+                  ? 'Đang đánh thức máy chủ Render (có thể mất 15-30 giây)...'
+                  : 'Đang chạy dữ liệu Demo cục bộ'
+            }
+            className="inline-flex items-center gap-1.5 font-mono text-[11px] sm:text-xs text-muted"
+          >
+            <span
+              className={`h-1.5 w-1.5 rounded-full ${
+                backendStatus === 'online'
+                  ? 'bg-positive'
+                  : backendStatus === 'connecting'
+                    ? 'bg-warning animate-pulse'
+                    : 'bg-accent'
+              }`}
+            />
+            <span className="hidden sm:inline">
+              {backendStatus === 'online' ? 'API' : backendStatus === 'connecting' ? 'Đang nối...' : 'Demo'}
+            </span>
           </span>
         </div>
 

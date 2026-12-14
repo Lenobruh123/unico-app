@@ -45,7 +45,8 @@ export function StoreProvider({ children }) {
   const viewport = useViewport();
   const [theme, setTheme] = useState(() => localStorage.getItem('unico_theme') || 'light');
   const [workspaceMode, setWorkspaceMode] = useState('buyer');
-  const [backendOnline, setBackendOnline] = useState(false);
+  const [backendStatus, setBackendStatus] = useState('connecting');
+  const backendOnline = backendStatus === 'online';
   const [unverifiedOrderLimit, setUnverifiedOrderLimit] = useState(200000);
   const [knosPayFeeRate, setKnosPayFeeRate] = useState(0.02);
   const [demoUsers, setDemoUsers] = useState(DEFAULT_DEMO_USERS);
@@ -116,7 +117,7 @@ export function StoreProvider({ children }) {
         return cleaned.length === prev.length ? prev : cleaned;
       });
     }
-    setBackendOnline(filteredRes.online);
+    setBackendStatus(filteredRes.online ? 'online' : 'offline');
     hasLoadedListingsRef.current = true;
     setLoading(false);
   }
@@ -147,10 +148,12 @@ export function StoreProvider({ children }) {
 
   useEffect(() => {
     checkBackendHealth().then((info) => {
-      setBackendOnline(info.ok);
       setUnverifiedOrderLimit(info.unverifiedOrderLimit);
       setKnosPayFeeRate(info.knosPayFeeRate);
       if (info.demoUsers?.length) setDemoUsers(info.demoUsers);
+      if (!info.ok) {
+        setBackendStatus((prev) => (prev === 'online' ? 'online' : 'offline'));
+      }
     });
     refreshOrders();
     refreshMessages();
@@ -393,6 +396,7 @@ export function StoreProvider({ children }) {
     toggleTheme: () => setTheme((t) => (t === 'light' ? 'dark' : 'light')),
     workspaceMode,
     setWorkspaceMode,
+    backendStatus,
     backendOnline,
     unverifiedOrderLimit,
     knosPayFeeRate,
