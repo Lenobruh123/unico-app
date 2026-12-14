@@ -48,7 +48,7 @@ export function StoreProvider({ children }) {
   const [backendStatus, setBackendStatus] = useState('connecting');
   const backendOnline = backendStatus === 'online';
   const [unverifiedOrderLimit, setUnverifiedOrderLimit] = useState(200000);
-  const [knosPayFeeRate, setKnosPayFeeRate] = useState(0.02);
+  const [knosPayFeeRate, setKnosPayFeeRate] = useState(0.05);
   const [demoUsers, setDemoUsers] = useState(DEFAULT_DEMO_USERS);
 
   const [listings, setListings] = useState([]);

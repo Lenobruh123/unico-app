@@ -13,7 +13,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DB_FILE = path.join(__dirname, 'unico-data.json');
 
 export const UNVERIFIED_ORDER_LIMIT = 200000;
-export const KNOSPAY_FEE_RATE = 0.02;
+export const KNOSPAY_FEE_RATE = 0.05;
 
 export const DEMO_USERS = [
   {

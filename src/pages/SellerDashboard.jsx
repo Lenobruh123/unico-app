@@ -48,6 +48,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
     orders,
     messages,
     user,
+    knosPayFeeRate,
     handleDeleteListing,
     handleUpdateOrderStatus,
     handleSendMessage
@@ -265,7 +266,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                 {totalSoldRevenue.toLocaleString('vi-VN')}₫
               </div>
               <div className="mt-1 font-mono text-[11px] sm:text-xs tabular-nums text-muted truncate">
-                Phí KnosPay (2%): {platformKnosPayRevenue.toLocaleString('vi-VN')}₫
+                Phí KnosPay ({Math.round(knosPayFeeRate * 100)}%): {platformKnosPayRevenue.toLocaleString('vi-VN')}₫
               </div>
             </div>
           </div>
