@@ -448,13 +448,16 @@ export async function deleteListing(id, actorId = '') {
   }
 }
 
-export async function verifyStudentAccount({ name, role, school, contact, faceMatched, studentCardFile }) {
+export async function verifyStudentAccount({ name, role, school, contact, faceMatched, faceSimilarity = null, studentCardFile }) {
   const formData = new FormData();
   formData.append('name', name || '');
   formData.append('role', role || 'Học sinh THPT');
   formData.append('school', school || '');
   formData.append('contact', contact || '');
   formData.append('faceMatched', String(Boolean(faceMatched)));
+  if (faceSimilarity !== null && faceSimilarity !== undefined) {
+    formData.append('faceSimilarity', String(faceSimilarity));
+  }
   if (studentCardFile) {
     formData.append('studentCardFile', studentCardFile);
   }
@@ -480,7 +483,8 @@ export async function verifyStudentAccount({ name, role, school, contact, faceMa
       role: String(role || 'Học sinh THPT').trim(),
       school: cleanSchool,
       contact: cleanContact,
-      verifiedMethod: isEduEmail ? 'edu_email' : (hasCardAndFace ? 'card_and_face_placeholder' : 'pending_review'),
+      verifiedMethod: isEduEmail ? 'edu_email' : (hasCardAndFace ? 'card_and_face' : 'pending_review'),
+      faceSimilarity: faceSimilarity !== null && faceSimilarity !== undefined ? Number(faceSimilarity) : null,
       cardImageUrl: null,
       verified,
       createdAt: new Date().toISOString()

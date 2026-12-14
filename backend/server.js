@@ -417,6 +417,10 @@ app.post('/api/auth/verify-student', upload.single('studentCardFile'), async (re
     const school = String(body.school || '').trim();
     const contact = String(body.contact || '').trim();
     const faceMatched = body.faceMatched === 'true' || body.faceMatched === true;
+    const parsedSimilarity = body.faceSimilarity !== undefined && body.faceSimilarity !== ''
+      ? Number(body.faceSimilarity)
+      : null;
+    const faceSimilarity = Number.isFinite(parsedSimilarity) ? Math.max(0, Math.min(100, Math.round(parsedSimilarity))) : null;
 
     if (!school || !contact) {
       return res.status(400).json({ error: 'Vui lòng nhập tên trường và email .edu hoặc SĐT/liên hệ.' });
@@ -425,7 +429,7 @@ app.post('/api/auth/verify-student', upload.single('studentCardFile'), async (re
     const isEduEmail = /\.edu(\.[a-z]{2})?$/i.test(contact) || contact.toLowerCase().endsWith('.edu.vn');
     const hasCardAndFace = Boolean(req.file) && faceMatched;
     const verified = isEduEmail || hasCardAndFace;
-    const verifiedMethod = isEduEmail ? 'edu_email' : (hasCardAndFace ? 'card_and_face_placeholder' : 'pending_review');
+    const verifiedMethod = isEduEmail ? 'edu_email' : (hasCardAndFace ? 'card_and_face' : 'pending_review');
 
     const rawUserId = `u-${Date.now()}`;
     const ownerUuid = toUuid('user', rawUserId);
@@ -441,7 +445,8 @@ app.post('/api/auth/verify-student', upload.single('studentCardFile'), async (re
         contact,
         cardPath: cardUpload.path,
         verified,
-        verifiedMethod
+        verifiedMethod,
+        faceSimilarity
       });
     } else {
       const db = await loadState();
@@ -452,6 +457,7 @@ app.post('/api/auth/verify-student', upload.single('studentCardFile'), async (re
         school,
         contact,
         verifiedMethod,
+        faceSimilarity,
         cardImageUrl: cardUpload.localUrl || cardUpload.path,
         verified,
         createdAt: new Date().toISOString()

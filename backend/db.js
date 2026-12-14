@@ -403,7 +403,7 @@ export async function ensureUserInDb(userObj) {
   return { ...userObj, id: userUuid };
 }
 
-export async function recordStudentVerification({ userId, name, role, school, contact, cardPath, verified, verifiedMethod }) {
+export async function recordStudentVerification({ userId, name, role, school, contact, cardPath, verified, verifiedMethod, faceSimilarity = null }) {
   const uUuid = toUuid('user', userId);
   const isEdu = /\.edu(\.[a-z]{2})?$/i.test(String(contact || ''));
   const email = String(contact || '').includes('@')
@@ -422,6 +422,8 @@ export async function recordStudentVerification({ userId, name, role, school, co
     updated_at: new Date().toISOString()
   }, { onConflict: 'id' });
 
+  const scoreSuffix = faceSimilarity !== null && faceSimilarity !== undefined ? ` | Face similarity: ${faceSimilarity}%` : '';
+
   if (cardPath) {
     await supabase.from('student_verifications').insert({
       user_id: uUuid,
@@ -429,7 +431,7 @@ export async function recordStudentVerification({ userId, name, role, school, co
       edu_email: isEdu ? String(contact).trim().toLowerCase() : null,
       card_image_path: cardPath,
       status: verified ? 'approved' : 'pending',
-      reviewer_note: `Method: ${verifiedMethod}`,
+      reviewer_note: `Method: ${verifiedMethod}${scoreSuffix}`,
       reviewed_at: verified ? new Date().toISOString() : null
     });
   }
@@ -442,6 +444,7 @@ export async function recordStudentVerification({ userId, name, role, school, co
     school: String(school || '').trim(),
     contact: String(contact || '').trim(),
     verifiedMethod,
+    faceSimilarity,
     cardImageUrl: signedUrl || cardPath || null,
     verified: Boolean(verified),
     createdAt: new Date().toISOString()

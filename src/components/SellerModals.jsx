@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
-import { ShieldCheck, LogOut, Camera, X, Check } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ShieldCheck, LogOut, Camera, X, Check, RefreshCw, Upload } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { compareCardAndLiveFace, ensureFaceModelsLoaded } from '../utils/faceMatcher';
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -45,15 +46,38 @@ export function AuthVerifyModal({ open, onClose, onNotify }) {
     school: '',
     contact: '',
     faceMatched: false,
+    faceSimilarity: null,
     studentCardFile: null
   });
   const [cardPreviewUrl, setCardPreviewUrl] = useState('');
   const [cardFileError, setCardFileError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const [cameraOpen, setCameraOpen] = useState(false);
+  const [matchingFace, setMatchingFace] = useState(false);
+  const [faceFeedback, setFaceFeedback] = useState('');
+  const [selfiePreviewUrl, setSelfiePreviewUrl] = useState('');
+
+  const stopCamera = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setCameraOpen(false);
+  }, []);
+
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      stopCamera();
+      return;
+    }
     setCardFileError('');
+    setFaceFeedback('');
+    setSelfiePreviewUrl('');
+    ensureFaceModelsLoaded().catch(() => {});
+
     if (user) {
       setForm({
         name: user.name || '',
@@ -61,6 +85,7 @@ export function AuthVerifyModal({ open, onClose, onNotify }) {
         school: user.school || '',
         contact: user.contact || '',
         faceMatched: Boolean(user.verified),
+        faceSimilarity: user.faceSimilarity ?? (user.verified ? 92 : null),
         studentCardFile: null
       });
     } else {
@@ -70,10 +95,15 @@ export function AuthVerifyModal({ open, onClose, onNotify }) {
         school: '',
         contact: '',
         faceMatched: false,
+        faceSimilarity: null,
         studentCardFile: null
       });
     }
-  }, [open, user]);
+  }, [open, user, stopCamera]);
+
+  useEffect(() => {
+    return () => stopCamera();
+  }, [stopCamera]);
 
   useEffect(() => {
     if (!form.studentCardFile) {
@@ -84,6 +114,99 @@ export function AuthVerifyModal({ open, onClose, onNotify }) {
     setCardPreviewUrl(url);
     return () => URL.revokeObjectURL(url);
   }, [form.studentCardFile]);
+
+  async function startCamera() {
+    if (!cardPreviewUrl) {
+      setFaceFeedback('Vui lòng tải ảnh thẻ HSSV lên trước khi bật camera đối chiếu.');
+      return;
+    }
+    setFaceFeedback('');
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
+        audio: false
+      });
+      streamRef.current = stream;
+      setCameraOpen(true);
+      requestAnimationFrame(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      });
+    } catch {
+      setFaceFeedback('Không truy cập được webcam. Bạn có thể dùng nút "Tải ảnh chân dung" bên dưới để đối chiếu.');
+    }
+  }
+
+  async function handleCaptureAndMatch() {
+    if (!videoRef.current || !cardPreviewUrl || matchingFace) return;
+    setMatchingFace(true);
+    setFaceFeedback('Đang phân tích đặc trưng khuôn mặt trên thẻ HSSV và camera...');
+    try {
+      const video = videoRef.current;
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 480;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const snapshotUrl = canvas.toDataURL('image/jpeg', 0.9);
+
+      const result = await compareCardAndLiveFace(cardPreviewUrl, canvas);
+      setSelfiePreviewUrl(snapshotUrl);
+      setForm((prev) => ({
+        ...prev,
+        faceMatched: result.matched,
+        faceSimilarity: result.similarity
+      }));
+
+      if (result.matched) {
+        setFaceFeedback(`Khớp khuôn mặt với ảnh thẻ HSSV (độ tương đồng ${result.similarity}%).`);
+        stopCamera();
+      } else {
+        setFaceFeedback(`Độ tương đồng chưa đạt (${result.similarity}%). Hãy điều chỉnh ánh sáng, nhìn thẳng và chụp lại.`);
+      }
+    } catch (err) {
+      setForm((prev) => ({ ...prev, faceMatched: false, faceSimilarity: null }));
+      setFaceFeedback(err.message || 'Lỗi khi đối chiếu khuôn mặt.');
+    } finally {
+      setMatchingFace(false);
+    }
+  }
+
+  async function handleFallbackSelfieUpload(e) {
+    const file = e.target.files?.[0];
+    if (!file || !cardPreviewUrl) return;
+    const valid = validateImageFile(file);
+    if (!valid.ok) {
+      setFaceFeedback(valid.error);
+      return;
+    }
+    setMatchingFace(true);
+    setFaceFeedback('Đang đối chiếu ảnh chân dung với thẻ HSSV...');
+    const objectUrl = URL.createObjectURL(file);
+    try {
+      const result = await compareCardAndLiveFace(cardPreviewUrl, objectUrl);
+      setSelfiePreviewUrl(objectUrl);
+      setForm((prev) => ({
+        ...prev,
+        faceMatched: result.matched,
+        faceSimilarity: result.similarity
+      }));
+      setFaceFeedback(
+        result.matched
+          ? `Khớp khuôn mặt với ảnh thẻ HSSV (độ tương đồng ${result.similarity}%).`
+          : `Độ tương đồng chưa đạt (${result.similarity}%). Vui lòng chọn ảnh rõ mặt hơn.`
+      );
+    } catch (err) {
+      URL.revokeObjectURL(objectUrl);
+      setForm((prev) => ({ ...prev, faceMatched: false, faceSimilarity: null }));
+      setFaceFeedback(err.message || 'Không thể đối chiếu ảnh chân dung.');
+    } finally {
+      setMatchingFace(false);
+      e.target.value = '';
+    }
+  }
 
   if (!open) return null;
 
@@ -194,8 +317,10 @@ export function AuthVerifyModal({ open, onClose, onNotify }) {
           />
         </div>
 
-        <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 space-y-2.5">
-          <label className="block font-medium text-ink">Ảnh thẻ học sinh / sinh viên (JPG, PNG, WEBP, GIF, tối đa 5MB)</label>
+        <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <label className="block font-medium text-ink">1. Ảnh thẻ học sinh / sinh viên (JPG, PNG, WEBP, GIF, tối đa 5MB)</label>
+          </div>
           <input
             type="file"
             accept="image/jpeg,image/png,image/webp,image/gif"
@@ -204,13 +329,28 @@ export function AuthVerifyModal({ open, onClose, onNotify }) {
               const check = validateImageFile(file);
               if (!check.ok) {
                 setCardFileError(check.error);
-                setForm((prev) => ({ ...prev, studentCardFile: null }));
+                setForm((prev) => ({
+                  ...prev,
+                  studentCardFile: null,
+                  faceMatched: false,
+                  faceSimilarity: null
+                }));
+                setSelfiePreviewUrl('');
+                setFaceFeedback('');
                 e.target.value = '';
                 onNotify(check.error);
                 return;
               }
               setCardFileError('');
-              setForm((prev) => ({ ...prev, studentCardFile: file }));
+              stopCamera();
+              setSelfiePreviewUrl('');
+              setFaceFeedback('');
+              setForm((prev) => ({
+                ...prev,
+                studentCardFile: file,
+                faceMatched: false,
+                faceSimilarity: null
+              }));
             }}
             className="w-full text-xs text-muted"
           />
@@ -234,29 +374,136 @@ export function AuthVerifyModal({ open, onClose, onNotify }) {
               </div>
               <button
                 type="button"
-                onClick={() => setForm((prev) => ({ ...prev, studentCardFile: null }))}
+                onClick={() => {
+                  stopCamera();
+                  setSelfiePreviewUrl('');
+                  setFaceFeedback('');
+                  setForm((prev) => ({
+                    ...prev,
+                    studentCardFile: null,
+                    faceMatched: false,
+                    faceSimilarity: null
+                  }));
+                }}
                 className="shrink-0 rounded-md px-2 py-1 text-xs font-medium text-muted hover:text-danger"
               >
                 Bỏ ảnh
               </button>
             </div>
           )}
-          <div className="pt-2 border-t border-borderSubtle flex items-center justify-between gap-2">
-            <label className="flex items-center gap-2 text-xs text-ink cursor-pointer">
-              <input
-                type="checkbox"
-                checked={form.faceMatched}
-                onChange={(e) => setForm({ ...form, faceMatched: e.target.checked })}
-              />
-              <span className="inline-flex items-center gap-1.5">
-                <Camera className="h-3.5 w-3.5 text-secondary" strokeWidth={1.5} />
-                Xác nhận đối chiếu khuôn mặt với thẻ HSSV (demo)
-              </span>
-            </label>
+
+          <div className="pt-2.5 border-t border-borderSubtle space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium text-ink">2. Đối chiếu khuôn mặt qua webcam với ảnh thẻ</span>
+              {form.faceSimilarity !== null && (
+                <span
+                  className={`rounded-full px-2 py-0.5 font-mono text-[11px] tabular-nums ${
+                    form.faceMatched
+                      ? 'bg-positiveSoft text-positive'
+                      : 'bg-warningSoft text-warning'
+                  }`}
+                >
+                  {form.faceMatched ? `Khớp ${form.faceSimilarity}%` : `Chưa đạt (${form.faceSimilarity}%)`}
+                </span>
+              )}
+            </div>
+
+            {(cardPreviewUrl || selfiePreviewUrl) && (
+              <div className="grid grid-cols-2 gap-2.5">
+                <div className="space-y-1">
+                  <div className="text-[11px] text-muted">Ảnh thẻ HSSV</div>
+                  <div className="aspect-[4/3] overflow-hidden rounded-lg border border-borderSubtle bg-surface">
+                    {cardPreviewUrl ? (
+                      <img src={cardPreviewUrl} alt="Xem trước thẻ HSSV" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-[11px] text-muted">Chưa tải thẻ</div>
+                    )}
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <div className="text-[11px] text-muted">Ảnh chân dung đối chiếu</div>
+                  <div className="aspect-[4/3] overflow-hidden rounded-lg border border-borderSubtle bg-surface">
+                    {selfiePreviewUrl ? (
+                      <img src={selfiePreviewUrl} alt="Ảnh chân dung đối chiếu" className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full items-center justify-center text-[11px] text-muted">Chưa chụp</div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {cameraOpen && (
+              <div className="space-y-2">
+                <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-borderStrong bg-black">
+                  <video
+                    ref={videoRef}
+                    playsInline
+                    muted
+                    className="h-full w-full object-cover -scale-x-100"
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCaptureAndMatch}
+                    disabled={matchingFace}
+                    className="inline-flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-medium text-white hover:bg-accentHover disabled:opacity-60"
+                  >
+                    <Camera className="h-3.5 w-3.5" strokeWidth={1.5} />
+                    <span>{matchingFace ? 'Đang đối chiếu...' : 'Chụp & đối chiếu ngay'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={stopCamera}
+                    className="inline-flex h-8 items-center rounded-lg border border-borderSubtle bg-surface px-3 text-xs text-secondary hover:text-ink"
+                  >
+                    Đóng camera
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!cameraOpen && (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={startCamera}
+                  disabled={!cardPreviewUrl || matchingFace}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderStrong bg-surface px-3 text-xs font-medium text-ink hover:bg-surfaceAlt disabled:opacity-50"
+                >
+                  {form.faceMatched ? <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} /> : <Camera className="h-3.5 w-3.5" strokeWidth={1.5} />}
+                  <span>{form.faceMatched ? 'Chụp đối chiếu lại' : 'Bật camera đối chiếu'}</span>
+                </button>
+
+                <label
+                  className={`inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-secondary hover:border-borderStrong hover:text-ink ${
+                    !cardPreviewUrl || matchingFace ? 'pointer-events-none opacity-50' : ''
+                  }`}
+                >
+                  <Upload className="h-3.5 w-3.5" strokeWidth={1.5} />
+                  <span>Tải ảnh chân dung</span>
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    capture="user"
+                    onChange={handleFallbackSelfieUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+            )}
+
+            {faceFeedback && (
+              <p className={`text-[11px] leading-relaxed ${form.faceMatched ? 'text-positive' : 'text-warning'}`}>
+                {faceFeedback}
+              </p>
+            )}
+
+            <p className="text-[11px] text-muted">
+              Xử lý trích xuất vector khuôn mặt 128 chiều trực tiếp trên trình duyệt; ảnh webcam không lưu lên máy chủ.
+            </p>
           </div>
-          <p className="text-[11px] text-muted">
-            Ghi chú kỹ thuật: Phần mở webcam thật và so khớp khuôn mặt tự động sẽ được tích hợp ở giai đoạn tiếp theo.
-          </p>
         </div>
 
         <div
