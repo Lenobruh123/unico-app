@@ -42,6 +42,17 @@ function UniCoShell() {
   }, []);
 
   useEffect(() => {
+    let pageTitle = workspaceMode === 'seller' ? 'Kênh người bán' : 'Trang chủ';
+    if (chatListing) pageTitle = 'Nhắn tin';
+    else if (sellOpen) pageTitle = editingListing ? 'Chỉnh sửa tin đăng' : 'Đăng bán';
+    else if (authOpen) pageTitle = 'Xác thực HSSV';
+    else if (cartOpen) pageTitle = 'Giỏ hàng';
+    else if (ordersOpen) pageTitle = 'Đơn hàng';
+    else if (selectedItem?.title) pageTitle = selectedItem.title;
+    document.title = `${pageTitle} — UniCo`;
+  }, [workspaceMode, chatListing, sellOpen, editingListing, authOpen, cartOpen, ordersOpen, selectedItem]);
+
+  useEffect(() => {
     return () => {
       if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
     };
