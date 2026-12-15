@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   SlidersHorizontal,
   RotateCcw,
@@ -6,10 +7,19 @@ import {
   LayoutGrid,
   Rows3,
   Heart,
-  X
+  School,
+  ArrowUpDown
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import ProductCard from '../components/ProductCard';
+import {
+  CraftCheckbox,
+  DissolveInput,
+  EASE_CRAFT,
+  MorphDropdown,
+  NumberPopIn,
+  OrganicSkeletonCard
+} from '../components/MotionPrimitives';
 
 const TABS = [
   { id: 'all', label: 'Tất cả' },
@@ -17,6 +27,13 @@ const TABS = [
   { id: 'service', label: 'Dịch vụ HSSV' },
   { id: 'diy', label: 'Góc DIY' },
   { id: 'favorites', label: 'Đã tim' }
+];
+
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Mới nhất' },
+  { value: 'popular', label: 'Bán chạy nhất' },
+  { value: 'price-asc', label: 'Giá thấp đến cao' },
+  { value: 'price-desc', label: 'Giá cao đến thấp' }
 ];
 
 export default function HomePage({ onSelectListing, onNotify }) {
@@ -33,6 +50,8 @@ export default function HomePage({ onSelectListing, onNotify }) {
   } = useStore();
   const [selectedSchool, setSelectedSchool] = useState('all');
   const [maxPrice, setMaxPrice] = useState('');
+  const [onlyInStock, setOnlyInStock] = useState(false);
+  const [onlyKnosPay, setOnlyKnosPay] = useState(false);
   const [mobileGridCols, setMobileGridCols] = useState('2');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
 
@@ -40,7 +59,10 @@ export default function HomePage({ onSelectListing, onNotify }) {
 
   const schoolOptions = useMemo(() => {
     const set = new Set(baseListings.map((i) => i.school).filter(Boolean));
-    return ['all', ...Array.from(set)];
+    return [
+      { value: 'all', label: 'Tất cả trường HSSV' },
+      ...Array.from(set).map((school) => ({ value: school, label: school }))
+    ];
   }, [baseListings]);
 
   const filteredListings = useMemo(() => {
@@ -49,56 +71,62 @@ export default function HomePage({ onSelectListing, onNotify }) {
       const matchSchool = selectedSchool === 'all' || item.school === selectedSchool;
       const numericMax = Number(maxPrice);
       const matchPrice = !numericMax || numericMax <= 0 || Number(item.price) <= numericMax;
-      return matchFavorite && matchSchool && matchPrice;
+      const remainingStock = typeof item.stock === 'number' ? item.stock : 1;
+      const matchStock = !onlyInStock || remainingStock > 0;
+      const matchKnosPay = !onlyKnosPay || Number(item.price) > 200000;
+      return matchFavorite && matchSchool && matchPrice && matchStock && matchKnosPay;
     });
-  }, [listings, filters.type, isFavorite, selectedSchool, maxPrice]);
+  }, [listings, filters.type, isFavorite, selectedSchool, maxPrice, onlyInStock, onlyKnosPay]);
 
   const hasActiveFilter =
-    filters.type !== 'all' || Boolean(filters.q) || selectedSchool !== 'all' || Boolean(maxPrice);
-  const hasSecondaryFilter = selectedSchool !== 'all' || Boolean(maxPrice);
+    filters.type !== 'all' ||
+    Boolean(filters.q) ||
+    selectedSchool !== 'all' ||
+    Boolean(maxPrice) ||
+    onlyInStock ||
+    onlyKnosPay;
+  const hasSecondaryFilter =
+    selectedSchool !== 'all' || Boolean(maxPrice) || onlyInStock || onlyKnosPay;
 
   function handleResetFilters() {
     setFilters({ type: 'all', category: 'all', q: '', sort: 'newest' });
     setSelectedSchool('all');
     setMaxPrice('');
+    setOnlyInStock(false);
+    setOnlyKnosPay(false);
   }
+
+  const gridClass = isMobile
+    ? mobileGridCols === '2'
+      ? 'grid-cols-2 gap-2.5'
+      : 'grid-cols-1 gap-3.5'
+    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
 
   return (
     <div className="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
       <section className="space-y-3 sm:space-y-4">
-        <div className="rounded-xl border border-borderSubtle bg-surface p-2.5 sm:p-3 space-y-2.5 sm:space-y-3">
+        <div className="rounded-xl bg-surface/95 backdrop-blur-sm p-2.5 sm:p-3 space-y-2.5 sm:space-y-3 shadow-[var(--shadow-sm)]">
           {isMobile && (
             <div className="flex items-center gap-2">
-              <div className="input-shell flex h-10 flex-1 items-center gap-2 rounded-lg border border-borderSubtle bg-surfaceAlt px-3 focus-within:border-borderStrong">
-                <Search className="h-4 w-4 text-muted shrink-0" strokeWidth={1.5} />
-                <input
-                  type="text"
-                  value={filters.q}
-                  onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
-                  placeholder="Tìm sách, slide, DIY, trường..."
-                  aria-label="Tìm kiếm tin đăng"
-                  className="w-full bg-transparent text-xs text-ink placeholder:text-muted"
-                />
-                {filters.q && (
-                  <button
-                    type="button"
-                    onClick={() => setFilters((f) => ({ ...f, q: '' }))}
-                    aria-label="Xóa từ khóa"
-                    className="text-muted hover:text-ink"
-                  >
-                    <X className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  </button>
-                )}
-              </div>
+              <DissolveInput
+                value={filters.q}
+                onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
+                onClear={() => setFilters((f) => ({ ...f, q: '' }))}
+                placeholder="Tìm sách, slide, DIY, trường..."
+                ariaLabel="Tìm kiếm tin đăng"
+                leftIcon={<Search className="h-4 w-4 text-muted shrink-0" strokeWidth={1.5} />}
+                shellClassName="h-10 flex-1 rounded-lg bg-surfaceAlt px-3 focus-within:bg-accentSoft"
+                inputClassName="text-xs text-ink placeholder:text-muted"
+              />
               <button
                 type="button"
                 onClick={() => setMobileFiltersOpen((v) => !v)}
                 aria-expanded={mobileFiltersOpen}
                 aria-label="Mở bộ lọc nhanh"
-                className={`relative inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition-colors duration-150 ease-unslop ${
+                className={`relative inline-flex h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors duration-150 ease-unslop ${
                   mobileFiltersOpen || hasSecondaryFilter
-                    ? 'border-accent bg-accentSoft text-accent'
-                    : 'border-borderSubtle bg-surfaceAlt text-ink'
+                    ? 'bg-accentSoft text-accent'
+                    : 'bg-surfaceAlt text-ink hover:bg-accentSoft'
                 }`}
               >
                 <SlidersHorizontal className="h-4 w-4" strokeWidth={1.5} />
@@ -120,34 +148,42 @@ export default function HomePage({ onSelectListing, onNotify }) {
                     key={t.id}
                     type="button"
                     onClick={() => setFilters((f) => ({ ...f, type: t.id }))}
-                    className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors duration-150 ease-unslop ${
+                    className={`relative inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors duration-150 ease-unslop ${
                       active
-                        ? 'bg-ink text-canvas'
+                        ? 'text-canvas'
                         : 'bg-surfaceAlt text-secondary hover:text-ink'
                     }`}
                   >
-                    {isFavTab && (
-                      <Heart
-                        className={`h-3.5 w-3.5 ${
-                          favoritesCount > 0
-                            ? 'fill-rose-500 text-rose-500'
-                            : active
-                              ? 'text-canvas'
-                              : 'text-secondary'
-                        }`}
-                        strokeWidth={1.75}
+                    {active && (
+                      <motion.span
+                        layoutId="home-active-tab-pill"
+                        transition={{ type: 'spring', stiffness: 460, damping: 34 }}
+                        className="absolute inset-0 rounded-lg bg-ink"
                       />
                     )}
-                    <span>{t.label}</span>
-                    {isFavTab && favoritesCount > 0 && (
-                      <span
-                        className={`font-mono text-[11px] tabular-nums ${
-                          active ? 'text-canvas/85' : 'text-muted'
-                        }`}
-                      >
-                        ({favoritesCount})
-                      </span>
-                    )}
+                    <span className="relative z-10 inline-flex items-center gap-1.5">
+                      {isFavTab && (
+                        <Heart
+                          className={`h-3.5 w-3.5 ${
+                            favoritesCount > 0
+                              ? 'fill-rose-500 text-rose-500'
+                              : active
+                                ? 'text-canvas'
+                                : 'text-secondary'
+                          }`}
+                          strokeWidth={1.75}
+                        />
+                      )}
+                      <span>{t.label}</span>
+                      {isFavTab && favoritesCount > 0 && (
+                        <NumberPopIn
+                          value={favoritesCount}
+                          prefix="("
+                          suffix=")"
+                          className={`text-[11px] ${active ? 'text-canvas/85' : 'text-muted'}`}
+                        />
+                      )}
+                    </span>
                   </button>
                 );
               })}
@@ -156,7 +192,7 @@ export default function HomePage({ onSelectListing, onNotify }) {
             <div className="flex items-center gap-2 ml-auto sm:ml-0">
               {isMobile && (
                 <div
-                  className="inline-flex h-8 items-center rounded-lg border border-borderSubtle bg-surfaceAlt p-0.5"
+                  className="inline-flex h-8 items-center rounded-lg bg-surfaceAlt p-0.5"
                   role="group"
                   aria-label="Chế độ hiển thị lưới"
                 >
@@ -187,125 +223,160 @@ export default function HomePage({ onSelectListing, onNotify }) {
                 </div>
               )}
 
-              <select
+              <MorphDropdown
                 value={filters.sort}
-                onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))}
-                aria-label="Sắp xếp tin đăng"
-                className="h-8 rounded-lg border border-borderSubtle bg-surfaceAlt px-2.5 sm:px-3 text-xs font-medium text-ink"
-              >
-                <option value="newest">Mới nhất</option>
-                <option value="popular">Bán chạy nhất</option>
-                <option value="price-asc">Giá thấp đến cao</option>
-                <option value="price-desc">Giá cao đến thấp</option>
-              </select>
+                onChange={(val) => setFilters((f) => ({ ...f, sort: val }))}
+                options={SORT_OPTIONS}
+                ariaLabel="Sắp xếp tin đăng"
+                align="right"
+                icon={ArrowUpDown}
+                buttonClassName="h-8 px-2.5 sm:px-3"
+              />
             </div>
           </div>
 
-          {(!isMobile || mobileFiltersOpen) && (
-            <div className="flex flex-wrap items-center gap-2 pt-2.5 sm:pt-3 border-t border-borderSubtle text-xs">
-              {!isMobile && (
-                <span className="inline-flex items-center gap-1.5 text-muted font-medium mr-1">
-                  <SlidersHorizontal className="h-4 w-4" strokeWidth={1.5} />
-                  Lọc nhanh
-                </span>
-              )}
-
-              <select
-                value={selectedSchool}
-                onChange={(e) => setSelectedSchool(e.target.value)}
-                aria-label="Lọc theo trường học"
-                className="h-9 sm:h-8 w-full sm:w-auto rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-xs text-ink"
+          <AnimatePresence initial={false}>
+            {(!isMobile || mobileFiltersOpen) && (
+              <motion.div
+                key="secondary-filters"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.22, ease: EASE_CRAFT }}
+                className="overflow-visible"
               >
-                <option value="all">Tất cả trường HSSV</option>
-                {schoolOptions.filter((s) => s !== 'all').map((school) => (
-                  <option key={school} value={school}>
-                    {school}
-                  </option>
-                ))}
-              </select>
+                <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surfaceAlt/55 p-2 text-xs">
+                  {!isMobile && (
+                    <span className="inline-flex items-center gap-1.5 text-muted font-medium mr-1">
+                      <SlidersHorizontal className="h-4 w-4" strokeWidth={1.5} />
+                      Lọc nhanh
+                    </span>
+                  )}
 
-              <input
-                type="number"
-                min="0"
-                step="10000"
-                value={maxPrice}
-                onChange={(e) => setMaxPrice(e.target.value)}
-                placeholder="Ngân sách tối đa (₫)"
-                aria-label="Ngân sách tối đa"
-                className="h-9 sm:h-8 flex-1 sm:flex-none sm:w-44 rounded-lg border border-borderSubtle bg-surfaceAlt px-3 font-mono text-xs tabular-nums text-ink placeholder:font-sans placeholder:text-muted"
-              />
+                  <MorphDropdown
+                    value={selectedSchool}
+                    onChange={setSelectedSchool}
+                    options={schoolOptions}
+                    ariaLabel="Lọc theo trường học"
+                    icon={School}
+                    className="w-full sm:w-auto"
+                    buttonClassName="h-9 sm:h-8 w-full sm:w-auto sm:max-w-[220px] bg-surface"
+                  />
 
-              {hasActiveFilter && (
-                <button
-                  type="button"
-                  onClick={handleResetFilters}
-                  className="inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-accent hover:bg-accentSoft transition-colors duration-150 ease-unslop"
-                >
-                  <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
-                  Đặt lại
-                </button>
-              )}
-            </div>
-          )}
+                  <DissolveInput
+                    type="number"
+                    min="0"
+                    step="10000"
+                    value={maxPrice}
+                    onChange={(e) => setMaxPrice(e.target.value)}
+                    onClear={() => setMaxPrice('')}
+                    placeholder="Ngân sách tối đa (₫)"
+                    ariaLabel="Ngân sách tối đa"
+                    shellClassName="h-9 sm:h-8 flex-1 sm:flex-none sm:w-48 rounded-lg bg-surface px-3 focus-within:bg-accentSoft"
+                    inputClassName="font-mono text-xs tabular-nums text-ink placeholder:font-sans placeholder:text-muted"
+                  />
+
+                  <CraftCheckbox
+                    checked={onlyInStock}
+                    onChange={setOnlyInStock}
+                    label="Còn hàng"
+                  />
+
+                  <CraftCheckbox
+                    checked={onlyKnosPay}
+                    onChange={setOnlyKnosPay}
+                    label="KnosPay Escrow"
+                  />
+
+                  <div className="ml-auto flex items-center gap-2">
+                    {!loading && (
+                      <span className="hidden md:inline-flex items-center gap-1 text-[11px] text-muted">
+                        <NumberPopIn
+                          value={filteredListings.length}
+                          className="font-medium text-ink"
+                        />
+                        <span>tin phù hợp</span>
+                      </span>
+                    )}
+
+                    {hasActiveFilter && (
+                      <button
+                        type="button"
+                        onClick={handleResetFilters}
+                        className="inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-lg px-3 text-xs font-medium text-accent hover:bg-accentSoft transition-colors duration-150 ease-unslop"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
+                        Đặt lại
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
 
-        {loading ? (
-          <div
-            className={`grid ${
-              isMobile
-                ? mobileGridCols === '2'
-                  ? 'grid-cols-2 gap-2.5'
-                  : 'grid-cols-1 gap-3.5'
-                : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'
-            }`}
-          >
-            {[1, 2, 3, 4].map((n) => (
-              <div
-                key={n}
-                className={`${isMobile && mobileGridCols === '2' ? 'h-60' : 'h-80'} rounded-xl border border-borderSubtle bg-surfaceAlt/70`}
-              />
-            ))}
-          </div>
-        ) : filteredListings.length === 0 ? (
-          <div className="rounded-xl border border-borderSubtle bg-surface p-8 sm:p-12 text-center space-y-3">
-            <p className="text-sm font-medium text-ink">
-              {filters.type === 'favorites' && !filters.q && !hasSecondaryFilter
-                ? 'Bạn chưa tim sản phẩm nào'
-                : 'Chưa có tin đăng phù hợp bộ lọc hiện tại'}
-            </p>
-            <button
-              type="button"
-              onClick={handleResetFilters}
-              className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas transition-colors duration-150 ease-unslop"
+        <AnimatePresence mode="wait">
+          {loading ? (
+            <motion.div
+              key="listings-skeleton"
+              initial={{ opacity: 0.7 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0, filter: 'blur(6px)' }}
+              transition={{ duration: 0.24, ease: EASE_CRAFT }}
+              className={`grid ${gridClass}`}
             >
-              Xem tất cả tin đăng
-            </button>
-          </div>
-        ) : (
-          <div
-            className={`grid ${
-              isMobile
-                ? mobileGridCols === '2'
-                  ? 'grid-cols-2 gap-2.5'
-                  : 'grid-cols-1 gap-3.5'
-                : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4'
-            }`}
-          >
-            {filteredListings.map((item) => (
-              <ProductCard
-                key={item.id}
-                item={item}
-                compact={isMobile && mobileGridCols === '2'}
-                isLiked={isFavorite(item.id)}
-                onSelect={onSelectListing}
-                onToggleFavorite={(prod) => {
-                  const res = toggleFavorite(prod);
-                  if (onNotify && res?.message) onNotify(res.message);
-                }}
-              />
-            ))}
-          </div>
-        )}
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <OrganicSkeletonCard key={n} compact={isMobile && mobileGridCols === '2'} />
+              ))}
+            </motion.div>
+          ) : filteredListings.length === 0 ? (
+            <motion.div
+              key="listings-empty"
+              initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, filter: 'blur(4px)' }}
+              transition={{ duration: 0.24, ease: EASE_CRAFT }}
+              className="rounded-xl bg-surface/95 p-8 sm:p-12 text-center space-y-3 shadow-[var(--shadow-sm)]"
+            >
+              <p className="text-sm font-medium text-ink">
+                {filters.type === 'favorites' && !filters.q && !hasSecondaryFilter
+                  ? 'Bạn chưa tim sản phẩm nào'
+                  : 'Chưa có tin đăng phù hợp bộ lọc hiện tại'}
+              </p>
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas transition-colors duration-150 ease-unslop"
+              >
+                Xem tất cả tin đăng
+              </button>
+            </motion.div>
+          ) : (
+            <motion.div
+              key={`listings-grid-${filters.type}-${filters.sort}-${selectedSchool}`}
+              initial={{ opacity: 0, y: 6, filter: 'blur(6px)' }}
+              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+              exit={{ opacity: 0, filter: 'blur(4px)' }}
+              transition={{ duration: 0.26, ease: EASE_CRAFT }}
+              className={`grid ${gridClass}`}
+            >
+              {filteredListings.map((item) => (
+                <ProductCard
+                  key={item.id}
+                  item={item}
+                  compact={isMobile && mobileGridCols === '2'}
+                  isLiked={isFavorite(item.id)}
+                  onSelect={onSelectListing}
+                  onToggleFavorite={(prod) => {
+                    const res = toggleFavorite(prod);
+                    if (onNotify && res?.message) onNotify(res.message);
+                  }}
+                />
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </section>
     </div>
   );

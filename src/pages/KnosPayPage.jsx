@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useMemo, useState } from'react';
+import { Link, useNavigate } from'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -14,8 +14,14 @@ import {
   ShieldCheck,
   Sparkles,
   Wallet
-} from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+} from'lucide-react';
+import { useStore } from'../context/StoreContext';
+import {
+  BlurTextSwap,
+  DissolveInput,
+  NumberPopIn,
+  SuccessCheck
+} from'../components/MotionPrimitives';
 
 const PRESET_AMOUNTS = [50000, 150000, 350000, 850000, 1500000];
 
@@ -68,7 +74,7 @@ export default function KnosPayPage() {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-secondary hover:border-borderStrong hover:text-ink transition-colors"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-secondary hover:text-ink transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
           <span>Quay lại</span>
@@ -76,7 +82,7 @@ export default function KnosPayPage() {
         <div className="flex items-center gap-2">
           <Link
             to="/help"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-secondary hover:border-borderStrong hover:text-ink transition-colors"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-secondary hover:text-ink transition-colors"
           >
             <span>Quy định &amp; FAQ</span>
           </Link>
@@ -89,8 +95,8 @@ export default function KnosPayPage() {
         </div>
       </div>
 
-      <section className="rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-8 shadow-[var(--shadow-sm)] space-y-5">
-        <div className="inline-flex items-center gap-1.5 rounded-full border border-positive/30 bg-positiveSoft px-3 py-1 text-xs font-medium text-positive">
+      <section className="rounded-2xl bg-surface p-5 sm:p-8 shadow-[var(--shadow-sm)] space-y-5">
+        <div className="inline-flex items-center gap-1.5 rounded-full bg-positiveSoft px-3 py-1 text-xs font-medium text-positive">
           <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.75} />
           <span>Trung tâm An toàn &amp; Thanh toán trung gian KnosPay</span>
         </div>
@@ -101,7 +107,7 @@ export default function KnosPayPage() {
               Giao dịch nội khu HSSV không lo chuyển khoản trước mất tiền
             </h1>
             <p className="text-xs sm:text-sm text-secondary leading-relaxed">
-              KnosPay là cơ chế ký quỹ trung gian (Escrow) tùy chọn của UniCo với mức phí minh bạch{' '}
+              KnosPay là cơ chế ký quỹ trung gian (Escrow) tùy chọn của UniCo với mức phí minh bạch{''}
               <span className="font-mono font-medium text-ink">{feePercent}%</span>. Tiền của người mua được giữ an toàn cho tới khi nhận đúng đồ 2hand, sản phẩm DIY hoặc file dịch vụ như cam kết.
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
@@ -114,33 +120,33 @@ export default function KnosPayPage() {
               </Link>
               <Link
                 to="/"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surfaceAlt px-4 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
+                className="group inline-flex h-9 items-center gap-1.5 rounded-lg bg-surfaceAlt px-4 text-xs font-medium text-ink transition-colors"
               >
                 <span>Khám phá chợ UniCo</span>
-                <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.7} />
+                <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 ease-unslop group-hover:translate-x-1" strokeWidth={1.7} />
               </Link>
             </div>
           </div>
 
           <div className="lg:col-span-5 grid grid-cols-2 gap-3">
-            <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-4 space-y-1">
+            <div className="rounded-xl bg-surfaceAlt/60 p-4 space-y-1">
               <div className="text-[11px] text-muted">Phí bảo vệ KnosPay</div>
               <div className="font-mono text-2xl font-medium text-positive">{feePercent}%</div>
               <div className="text-[11px] text-secondary">Áp dụng khi chọn giữ tiền trung gian</div>
             </div>
-            <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-4 space-y-1">
+            <div className="rounded-xl bg-surfaceAlt/60 p-4 space-y-1">
               <div className="text-[11px] text-muted">Hạn mức chưa xác thực</div>
               <div className="font-mono text-lg sm:text-xl font-medium text-ink">
                 {unverifiedOrderLimit.toLocaleString('vi-VN')}₫
               </div>
               <div className="text-[11px] text-secondary">Bảo vệ cộng đồng khỏi đơn ảo</div>
             </div>
-            <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-4 space-y-1">
+            <div className="rounded-xl bg-surfaceAlt/60 p-4 space-y-1">
               <div className="text-[11px] text-muted">Giải ngân người bán</div>
               <div className="font-mono text-2xl font-medium text-ink">100%</div>
               <div className="text-[11px] text-secondary">Nhận trọn giá trị niêm yết</div>
             </div>
-            <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-4 space-y-1">
+            <div className="rounded-xl bg-surfaceAlt/60 p-4 space-y-1">
               <div className="text-[11px] text-muted">Xử lý sinh trắc eKYC</div>
               <div className="font-mono text-lg sm:text-xl font-medium text-positive">Tại máy</div>
               <div className="text-[11px] text-secondary">Không lưu ảnh webcam lên server</div>
@@ -160,10 +166,10 @@ export default function KnosPayPage() {
             return (
               <div
                 key={item.step}
-                className="rounded-2xl border border-borderSubtle bg-surface p-4 sm:p-5 space-y-3 shadow-[var(--shadow-sm)]"
+                className="rounded-2xl bg-surface p-4 sm:p-5 space-y-3 shadow-[var(--shadow-sm)]"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-borderSubtle bg-surfaceAlt text-ink">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-surfaceAlt text-ink">
                     <Icon className="h-4 w-4" strokeWidth={1.6} />
                   </div>
                   <span className="font-mono text-xs font-medium text-muted">BƯỚC {item.step}</span>
@@ -179,7 +185,7 @@ export default function KnosPayPage() {
       </section>
 
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        <div className="lg:col-span-6 rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]">
+        <div className="lg:col-span-6 rounded-2xl bg-surface p-5 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]">
           <div className="flex items-center gap-2">
             <Calculator className="h-4 w-4 text-accent" strokeWidth={1.7} />
             <h2 className="text-base font-medium text-ink">Ước tính phí bảo vệ KnosPay</h2>
@@ -189,13 +195,17 @@ export default function KnosPayPage() {
             <label className="block text-xs font-medium text-secondary">
               Nhập giá trị đơn hàng dự kiến (VNĐ)
             </label>
-            <input
+            <DissolveInput
               type="number"
               min="0"
               step="10000"
               value={samplePrice}
               onChange={(e) => setSamplePrice(e.target.value)}
-              className="h-10 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 font-mono text-sm text-ink"
+              onClear={() => setSamplePrice('')}
+              placeholder="Nhập số tiền (VNĐ)"
+              ariaLabel="Giá trị đơn hàng dự kiến"
+              shellClassName="h-10 w-full rounded-lg bg-surfaceAlt px-3"
+              inputClassName="font-mono text-sm text-ink"
             />
             <div className="flex flex-wrap gap-1.5">
               {PRESET_AMOUNTS.map((amt) => (
@@ -203,10 +213,10 @@ export default function KnosPayPage() {
                   key={amt}
                   type="button"
                   onClick={() => setSamplePrice(amt)}
-                  className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] transition-colors ${
+                  className={`rounded-lg px-2.5 py-1 font-mono text-[11px] transition-colors ${
                     Number(samplePrice) === amt
-                      ? 'border-accent bg-accentSoft text-ink font-medium'
-                      : 'border-borderSubtle bg-surfaceAlt/60 text-secondary hover:border-borderStrong'
+                      ? 'bg-accentSoft text-ink font-medium'
+                      : 'bg-surfaceAlt/60 text-secondary'
                   }`}
                 >
                   {amt.toLocaleString('vi-VN')}₫
@@ -215,69 +225,82 @@ export default function KnosPayPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-4 space-y-2.5 text-xs">
+          <div className="rounded-xl bg-surfaceAlt/60 p-4 space-y-2.5 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-secondary">Giá trị hàng hóa / dịch vụ</span>
-              <span className="font-mono font-medium text-ink">
-                {calc.subtotal.toLocaleString('vi-VN')}₫
-              </span>
+              <NumberPopIn
+                value={calc.subtotal.toLocaleString('vi-VN')}
+                suffix="₫"
+                className="font-medium text-ink"
+              />
             </div>
             <div className="flex items-center justify-between">
               <span className="text-secondary">Phí ký quỹ KnosPay ({feePercent}%)</span>
-              <span className="font-mono font-medium text-positive">
-                +{calc.fee.toLocaleString('vi-VN')}₫
-              </span>
+              <NumberPopIn
+                value={calc.fee.toLocaleString('vi-VN')}
+                prefix="+"
+                suffix="₫"
+                className="font-medium text-positive"
+              />
             </div>
-            <div className="border-t border-borderSubtle pt-2.5 flex items-center justify-between text-sm">
+            <div className="pt-2.5 flex items-center justify-between text-sm">
               <span className="font-medium text-ink">Tổng người mua thanh toán</span>
-              <span className="font-mono font-semibold text-ink">
-                {calc.totalBuyerPays.toLocaleString('vi-VN')}₫
-              </span>
+              <NumberPopIn
+                value={calc.totalBuyerPays.toLocaleString('vi-VN')}
+                suffix="₫"
+                className="font-semibold text-ink"
+              />
             </div>
             <div className="flex items-center justify-between text-[11px] text-secondary">
               <span>Người bán nhận sau khi giải ngân</span>
-              <span className="font-mono font-medium text-positive">
-                {calc.subtotal.toLocaleString('vi-VN')}₫ (100%)
-              </span>
+              <NumberPopIn
+                value={calc.subtotal.toLocaleString('vi-VN')}
+                suffix="₫ (100%)"
+                className="font-medium text-positive"
+              />
             </div>
           </div>
 
           <div
-            className={`flex items-start gap-2 rounded-xl border px-3.5 py-3 text-xs ${
+            className={`flex items-start gap-2 rounded-xl px-3.5 py-3 text-xs transition-colors duration-200 ${
               calc.requiresVerify
-                ? 'border-warning/30 bg-warningSoft/70 text-warning'
-                : 'border-positive/30 bg-positiveSoft/70 text-positive'
+                ? 'bg-warningSoft/70 text-warning'
+                : 'bg-positiveSoft/70 text-positive'
             }`}
           >
             {calc.requiresVerify ? (
               <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.7} />
             ) : (
-              <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.7} />
+              <SuccessCheck size={16} className="mt-0.5"/>
             )}
-            <span className="leading-relaxed">
-              {calc.requiresVerify
-                ? `Đơn vượt hạn mức ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫ — yêu cầu tài khoản đã xác thực HSSV để đặt mua.`
-                : `Đơn nằm trong hạn mức ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫ — cả tài khoản cơ bản lẫn HSSV xác thực đều có thể đặt mua.`}
-            </span>
+            <BlurTextSwap
+              swapKey={calc.requiresVerify ? 'verify-req' : 'verify-ok'}
+              text={
+                calc.requiresVerify
+                  ?`Đơn vượt hạn mức ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫ — yêu cầu tài khoản đã xác thực HSSV để đặt mua.`
+                  :`Đơn nằm trong hạn mức ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫ — cả tài khoản cơ bản lẫn HSSV xác thực đều có thể đặt mua.`
+              }
+              className="leading-relaxed"
+            />
           </div>
         </div>
 
-        <div className="lg:col-span-6 rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]">
+        <div className="lg:col-span-6 rounded-2xl bg-surface p-5 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]">
           <div className="flex items-center gap-2">
             <Wallet className="h-4 w-4 text-accent" strokeWidth={1.7} />
             <h2 className="text-base font-medium text-ink">So sánh phương thức thanh toán</h2>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs border-collapse">
+            <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-borderSubtle text-muted">
+                <tr className="text-muted">
                   <th className="py-2.5 pr-3 font-medium">Tiêu chí</th>
                   <th className="py-2.5 px-3 font-medium">Trực tiếp / COD</th>
                   <th className="py-2.5 pl-3 font-medium text-positive">KnosPay Escrow</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-borderSubtle text-secondary">
+              <tbody className="space-y-2 text-secondary">
                 <tr>
                   <td className="py-2.5 pr-3 font-medium text-ink">Phí dịch vụ</td>
                   <td className="py-2.5 px-3 font-mono">0%</td>
@@ -302,13 +325,13 @@ export default function KnosPayPage() {
             </table>
           </div>
 
-          <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-4 space-y-2 text-xs">
+          <div className="rounded-xl bg-surfaceAlt/60 p-4 space-y-2 text-xs">
             <div className="flex items-center gap-1.5 font-medium text-ink">
               <Scale className="h-4 w-4 text-warning" strokeWidth={1.7} />
               <span>Quy trình phân xử tranh chấp minh bạch</span>
             </div>
             <p className="text-secondary leading-relaxed">
-              Nếu sản phẩm không đúng mô tả hoặc dịch vụ trễ hạn cam kết, người mua bấm{' '}
+              Nếu sản phẩm không đúng mô tả hoặc dịch vụ trễ hạn cam kết, người mua bấm{''}
               <span className="font-medium text-ink">Mở khiếu nại KnosPay</span> ngay trong trang chi tiết đơn hàng. Hệ thống lập tức đóng băng dòng tiền để Trọng tài UniCo đối chiếu bằng chứng và quyết định hoàn tiền 100% hoặc giải ngân.
             </p>
             <div className="pt-1">

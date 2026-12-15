@@ -1,9 +1,12 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import Navbar from './components/Navbar';
 import MobileBottomNav from './components/MobileBottomNav';
+import AppPreloader from './components/AppPreloader';
+import { EASE_CRAFT } from './components/MotionPrimitives';
 import HomePage from './pages/HomePage';
 import {
   QuickChatModal,
@@ -28,7 +31,7 @@ const AdminModerationPage = lazy(() => import('./pages/AdminModerationPage'));
 function RouteFallback() {
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
-      <div className="rounded-2xl border border-borderSubtle bg-surface p-6 space-y-3 animate-pulse">
+      <div className="rounded-2xl bg-surface/95 p-6 space-y-3 animate-pulse shadow-[var(--shadow-sm)]">
         <div className="h-5 w-48 rounded-md bg-surfaceAlt" />
         <div className="h-3.5 w-72 rounded-md bg-surfaceAlt" />
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
@@ -160,7 +163,7 @@ function UniCoShell() {
   }
 
   return (
-    <div className={`min-h-[100svh] overflow-x-clip bg-canvas text-ink flex flex-col ${isMobile ? 'pb-20' : ''}`}>
+    <div className={`min-h-[100svh] overflow-x-clip text-ink flex flex-col ${isMobile ? 'pb-20' : ''}`}>
       <Navbar onOpenFavorites={() => setFavoritesOpen(true)} />
 
       <main className="flex-1">
@@ -227,7 +230,7 @@ function UniCoShell() {
         </Suspense>
       </main>
 
-      <footer className="border-t border-borderSubtle bg-surface py-5 text-xs text-muted">
+      <footer className="bg-surface/95 backdrop-blur-sm py-5 text-xs text-muted shadow-[var(--shadow-sm)]">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <span>UniCo · Chợ nội khu 2hand, Dịch vụ HSSV &amp; DIY tích hợp KnosPay</span>
           <nav aria-label="Liên kết nhanh chân trang" className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -278,34 +281,55 @@ function UniCoShell() {
         onNotify={notify}
       />
 
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className={`group-fade fixed z-50 flex items-start gap-3 rounded-xl border border-borderStrong bg-ink px-4 py-3 text-xs font-medium text-canvas shadow-[var(--shadow-float)] ${
-            isMobile ? 'bottom-safe-offset left-3 right-3' : 'bottom-5 right-5 max-w-sm'
-          }`}
-        >
-          <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brandAmber" />
-          <span className="flex-1 leading-relaxed">{toast}</span>
-          <button
-            type="button"
-            onClick={() => setToast('')}
-            aria-label="Đóng thông báo"
-            className="shrink-0 text-canvas/70 hover:text-canvas transition-colors duration-150 ease-unslop"
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            key="unico-toast"
+            role="status"
+            aria-live="polite"
+            initial={{ opacity: 0, y: 18, scale: 0.94, filter: 'blur(4px)' }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              scale: 1,
+              filter: 'blur(0px)',
+              transition: { duration: 0.28, ease: EASE_CRAFT }
+            }}
+            exit={{
+              opacity: 0,
+              y: 10,
+              scale: 0.96,
+              filter: 'blur(3px)',
+              transition: { duration: 0.14, ease: 'easeIn' }
+            }}
+            className={`group-fade fixed z-50 flex items-start gap-3 rounded-xl bg-ink px-4 py-3 text-xs font-medium text-canvas shadow-[var(--shadow-float)] ${
+              isMobile ? 'bottom-safe-offset left-3 right-3' : 'bottom-5 right-5 max-w-sm'
+            }`}
           >
-            <X className="h-4 w-4" strokeWidth={1.5} />
-          </button>
-        </div>
-      )}
+            <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-brandAmber" />
+            <span className="flex-1 leading-relaxed">{toast}</span>
+            <button
+              type="button"
+              onClick={() => setToast('')}
+              aria-label="Đóng thông báo"
+              className="shrink-0 text-canvas/70 hover:text-canvas transition-colors duration-150 ease-unslop"
+            >
+              <X className="h-4 w-4" strokeWidth={1.5} />
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
 
 export default function App() {
   return (
-    <StoreProvider>
-      <UniCoShell />
-    </StoreProvider>
+    <MotionConfig reducedMotion="user">
+      <StoreProvider>
+        <AppPreloader />
+        <UniCoShell />
+      </StoreProvider>
+    </MotionConfig>
   );
 }

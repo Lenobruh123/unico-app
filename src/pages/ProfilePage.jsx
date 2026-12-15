@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from'react';
+import { Link, useLocation, useNavigate, useSearchParams } from'react-router-dom';
 import {
   ArrowRight,
   BadgeCheck,
@@ -16,10 +16,10 @@ import {
   Store,
   Trash2,
   UserCog
-} from 'lucide-react';
-import { useStore } from '../context/StoreContext';
-import ProductCard from '../components/ProductCard';
-import StudentVerifyPanel from '../components/StudentVerifyPanel';
+} from'lucide-react';
+import { useStore } from'../context/StoreContext';
+import ProductCard from'../components/ProductCard';
+import StudentVerifyPanel from'../components/StudentVerifyPanel';
 
 const VERIFY_METHOD_LABELS = {
   edu_email: 'Email học đường (.edu / .edu.vn)',
@@ -52,10 +52,10 @@ export default function ProfilePage({ onNotify }) {
   } = useStore();
 
   const requestedVerify =
-    searchParams.get('section') === 'verify' ||
-    location.hash === '#verify' ||
-    location.hash === '#profile-verify';
-  const redirectPath = searchParams.get('redirect') || '';
+    searchParams.get('section') ==='verify'||
+    location.hash ==='#verify'||
+    location.hash ==='#profile-verify';
+  const redirectPath = searchParams.get('redirect') ||'';
   const [verifyFocusTick, setVerifyFocusTick] = useState(() => (requestedVerify ? 1 : 0));
 
   useEffect(() => {
@@ -67,16 +67,16 @@ export default function ProfilePage({ onNotify }) {
   useEffect(() => {
     if (verifyFocusTick > 0) {
       const timer = setTimeout(() => {
-        document.getElementById('profile-verify')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        document.getElementById('profile-verify')?.scrollIntoView({ behavior: 'smooth', block: 'start'});
       }, 80);
       return () => clearTimeout(timer);
     }
   }, [verifyFocusTick]);
 
-  const currentBuyerId = user?.id || 'guest';
+  const currentBuyerId = user?.id ||'guest';
 
   const myOrdersCount = useMemo(
-    () => orders.filter((ord) => (ord.buyerId || 'guest') === currentBuyerId).length,
+    () => orders.filter((ord) => (ord.buyerId ||'guest') === currentBuyerId).length,
     [orders, currentBuyerId]
   );
 
@@ -84,9 +84,9 @@ export default function ProfilePage({ onNotify }) {
     () =>
       orders.filter(
         (ord) =>
-          (ord.buyerId || 'guest') === currentBuyerId &&
-          ord.status !== 'completed' &&
-          ord.status !== 'cancelled'
+          (ord.buyerId ||'guest') === currentBuyerId &&
+          ord.status !=='completed'&&
+          ord.status !=='cancelled'
       ).length,
     [orders, currentBuyerId]
   );
@@ -100,12 +100,12 @@ export default function ProfilePage({ onNotify }) {
     setWorkspaceMode(nextMode);
     if (onNotify) {
       onNotify(
-        nextMode === 'seller'
+        nextMode ==='seller'
           ? 'Đã chuyển sang không gian Kênh người bán'
           : 'Đã chuyển sang không gian Người mua'
       );
     }
-    navigate(nextMode === 'seller' ? '/seller-center' : '/');
+    navigate(nextMode ==='seller'? '/seller-center' : '/');
   }
 
   function scrollToVerify() {
@@ -114,14 +114,14 @@ export default function ProfilePage({ onNotify }) {
 
   return (
     <div className="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-8 space-y-6">
-      <section className="rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-5">
+      <section className="rounded-2xl bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5 min-w-0">
             <div
-              className={`flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl border text-base sm:text-lg font-medium ${
+              className={`flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl text-base sm:text-lg font-medium ${
                 user?.verified
-                  ? 'border-positive/30 bg-positiveSoft text-positive'
-                  : 'border-borderSubtle bg-surfaceAlt text-ink'
+                  ? 'bg-positiveSoft text-positive'
+                  : 'bg-surfaceAlt text-ink'
               }`}
             >
               {user?.name ? user.name.trim().charAt(0).toUpperCase() : 'K'}
@@ -129,15 +129,15 @@ export default function ProfilePage({ onNotify }) {
             <div className="min-w-0 space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-lg sm:text-xl font-medium text-ink truncate">
-                  {user?.name || 'Khách chưa đăng nhập'}
+                  {user?.name ||'Khách chưa đăng nhập'}
                 </h1>
                 {user?.verified ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-positive/30 bg-positiveSoft px-2.5 py-0.5 text-[11px] font-medium text-positive">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-positiveSoft px-2.5 py-0.5 text-[11px] font-medium text-positive">
                     <BadgeCheck className="h-3.5 w-3.5" strokeWidth={1.7} />
                     HSSV đã xác thực
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warningSoft px-2.5 py-0.5 text-[11px] font-medium text-warning">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-warningSoft px-2.5 py-0.5 text-[11px] font-medium text-warning">
                     <ShieldAlert className="h-3.5 w-3.5" strokeWidth={1.7} />
                     Chưa xác thực HSSV
                   </span>
@@ -147,7 +147,7 @@ export default function ProfilePage({ onNotify }) {
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-secondary">
                 <span className="inline-flex items-center gap-1.5">
                   <School className="h-3.5 w-3.5 text-muted" strokeWidth={1.6} />
-                  {user?.school || 'Chưa liên kết trường THPT / Đại học'}
+                  {user?.school ||'Chưa liên kết trường THPT / Đại học'}
                 </span>
                 {user?.contact && (
                   <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
@@ -159,8 +159,8 @@ export default function ProfilePage({ onNotify }) {
 
               <div className="text-[11px] text-muted">
                 {user
-                  ? `${user.role || 'Thành viên UniCo'} · Phương thức: ${VERIFY_METHOD_LABELS[user.verifiedMethod] || 'Chưa xác thực'}`
-                  : `Giới hạn đơn hiện tại: tối đa ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫ và chưa mở khóa đăng bán.`}
+                  ?`${user.role ||'Thành viên UniCo'} · Phương thức: ${VERIFY_METHOD_LABELS[user.verifiedMethod] ||'Chưa xác thực'}`
+                  :`Giới hạn đơn hiện tại: tối đa ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫ và chưa mở khóa đăng bán.`}
               </div>
             </div>
           </div>
@@ -178,7 +178,7 @@ export default function ProfilePage({ onNotify }) {
             )}
             <Link
               to="/auth"
-              className="inline-flex h-9 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg border border-borderSubtle bg-surfaceAlt px-3.5 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
+              className="inline-flex h-9 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg bg-surfaceAlt px-3.5 text-xs font-medium text-ink transition-colors"
             >
               <UserCog className="h-4 w-4 text-secondary" strokeWidth={1.6} />
               <span>{user ? 'Đổi tài khoản' : 'Đăng nhập / Đăng ký'}</span>
@@ -190,7 +190,7 @@ export default function ProfilePage({ onNotify }) {
                   logoutUser();
                   if (onNotify) onNotify('Đã đăng xuất tài khoản HSSV');
                 }}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-secondary hover:border-danger/40 hover:text-danger transition-colors"
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-secondary hover:text-danger transition-colors"
               >
                 <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
                 <span>Đăng xuất</span>
@@ -202,7 +202,7 @@ export default function ProfilePage({ onNotify }) {
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 pt-1">
           <Link
             to="/orders"
-            className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 hover:border-borderStrong transition-colors space-y-1"
+            className="rounded-xl bg-surfaceAlt/60 p-3.5 transition-colors space-y-1"
           >
             <div className="flex items-center justify-between text-xs text-muted">
               <span>Đơn mua</span>
@@ -210,13 +210,13 @@ export default function ProfilePage({ onNotify }) {
             </div>
             <div className="font-mono text-xl font-medium tabular-nums text-ink">{myOrdersCount}</div>
             <div className="text-[11px] text-secondary">
-              {activeOrdersCount > 0 ? `${activeOrdersCount} đơn đang xử lý` : 'Theo dõi & giải ngân KnosPay'}
+              {activeOrdersCount > 0 ?`${activeOrdersCount} đơn đang xử lý`: 'Theo dõi & giải ngân KnosPay'}
             </div>
           </Link>
 
           <Link
             to="/messages"
-            className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 hover:border-borderStrong transition-colors space-y-1"
+            className="rounded-xl bg-surfaceAlt/60 p-3.5 transition-colors space-y-1"
           >
             <div className="flex items-center justify-between text-xs text-muted">
               <span>Tin nhắn</span>
@@ -234,9 +234,9 @@ export default function ProfilePage({ onNotify }) {
             href="#profile-favorites"
             onClick={(e) => {
               e.preventDefault();
-              document.getElementById('profile-favorites')?.scrollIntoView({ behavior: 'smooth' });
+              document.getElementById('profile-favorites')?.scrollIntoView({ behavior: 'smooth'});
             }}
-            className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 hover:border-borderStrong transition-colors space-y-1"
+            className="rounded-xl bg-surfaceAlt/60 p-3.5 transition-colors space-y-1"
           >
             <div className="flex items-center justify-between text-xs text-muted">
               <span>Sản phẩm đã tim</span>
@@ -249,7 +249,7 @@ export default function ProfilePage({ onNotify }) {
           <button
             type="button"
             onClick={() => handleSwitchRole('seller')}
-            className="btn-multiline whitespace-normal text-left rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 hover:border-borderStrong transition-colors space-y-1"
+            className="btn-multiline whitespace-normal text-left rounded-xl bg-surfaceAlt/60 p-3.5 transition-colors space-y-1"
           >
             <div className="flex items-center justify-between text-xs text-muted">
               <span>Tin đang bán</span>
@@ -274,11 +274,11 @@ export default function ProfilePage({ onNotify }) {
       />
 
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-7 rounded-2xl border border-borderSubtle bg-surface p-5 space-y-3.5 shadow-[var(--shadow-sm)]">
+        <div className="lg:col-span-7 rounded-2xl bg-surface p-5 space-y-3.5 shadow-[var(--shadow-sm)]">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-medium text-ink">Chuyển đổi nhanh vai trò &amp; lối tắt</h2>
-            <span className="rounded-full border border-borderSubtle bg-surfaceAlt px-2.5 py-0.5 text-[11px] font-medium text-secondary">
-              Đang ở: {workspaceMode === 'seller' ? 'Kênh người bán' : 'Người mua'}
+            <span className="rounded-full bg-surfaceAlt px-2.5 py-0.5 text-[11px] font-medium text-secondary">
+              Đang ở: {workspaceMode ==='seller'? 'Kênh người bán' : 'Người mua'}
             </span>
           </div>
 
@@ -286,10 +286,10 @@ export default function ProfilePage({ onNotify }) {
             <button
               type="button"
               onClick={() => handleSwitchRole('buyer')}
-              className={`btn-multiline whitespace-normal flex items-center justify-between gap-2 rounded-xl border p-3.5 text-left transition-colors ${
-                workspaceMode === 'buyer'
-                  ? 'border-accent/40 bg-accentSoft/60'
-                  : 'border-borderSubtle bg-surfaceAlt/50 hover:border-borderStrong'
+              className={`btn-multiline whitespace-normal flex items-center justify-between gap-2 rounded-xl p-3.5 text-left transition-colors ${
+                workspaceMode ==='buyer'
+                  ? 'bg-accentSoft/60'
+                  : 'bg-surfaceAlt/50'
               }`}
             >
               <div className="flex items-center gap-2.5">
@@ -305,10 +305,10 @@ export default function ProfilePage({ onNotify }) {
             <button
               type="button"
               onClick={() => handleSwitchRole('seller')}
-              className={`btn-multiline whitespace-normal flex items-center justify-between gap-2 rounded-xl border p-3.5 text-left transition-colors ${
-                workspaceMode === 'seller'
-                  ? 'border-positive/40 bg-positiveSoft/70'
-                  : 'border-borderSubtle bg-surfaceAlt/50 hover:border-borderStrong'
+              className={`btn-multiline whitespace-normal flex items-center justify-between gap-2 rounded-xl p-3.5 text-left transition-colors ${
+                workspaceMode ==='seller'
+                  ? 'bg-positiveSoft/70'
+                  : 'bg-surfaceAlt/50'
               }`}
             >
               <div className="flex items-center gap-2.5">
@@ -332,14 +332,14 @@ export default function ProfilePage({ onNotify }) {
             </Link>
             <Link
               to="/orders"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surfaceAlt px-3.5 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-surfaceAlt px-3.5 text-xs font-medium text-ink transition-colors"
             >
               <Package className="h-4 w-4 text-secondary" strokeWidth={1.6} />
               <span>Đơn mua &amp; KnosPay</span>
             </Link>
             <Link
               to="/messages"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surfaceAlt px-3.5 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-surfaceAlt px-3.5 text-xs font-medium text-ink transition-colors"
             >
               <MessageSquare className="h-4 w-4 text-secondary" strokeWidth={1.6} />
               <span>Hộp thư tin nhắn</span>
@@ -347,7 +347,7 @@ export default function ProfilePage({ onNotify }) {
             {user?.verified && (
               <Link
                 to={`/seller/${encodeURIComponent(user.id)}?seller=${encodeURIComponent(user.name)}`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surfaceAlt px-3.5 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-surfaceAlt px-3.5 text-xs font-medium text-ink transition-colors"
               >
                 <Store className="h-4 w-4 text-secondary" strokeWidth={1.6} />
                 <span>Trang shop công khai</span>
@@ -356,7 +356,7 @@ export default function ProfilePage({ onNotify }) {
           </div>
         </div>
 
-        <div className="lg:col-span-5 rounded-2xl border border-borderSubtle bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)]">
+        <div className="lg:col-span-5 rounded-2xl bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)]">
           <h2 className="text-sm font-medium text-ink">Chuyển nhanh tài khoản demo</h2>
           <p className="text-xs text-muted">
             Thử nhanh quy trình giữa HS THPT, SV Đại học và Khách chưa xác thực.
@@ -372,10 +372,10 @@ export default function ProfilePage({ onNotify }) {
                     switchDemoUser(demo);
                     if (onNotify) onNotify(`Đã chuyển sang ${demo.name} (${demo.school})`);
                   }}
-                  className={`btn-multiline whitespace-normal w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs transition-colors ${
+                  className={`btn-multiline whitespace-normal w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs transition-colors ${
                     active
-                      ? 'border-positive/40 bg-positiveSoft/70 text-ink'
-                      : 'border-borderSubtle bg-surfaceAlt/50 text-secondary hover:border-borderStrong hover:text-ink'
+                      ? 'bg-positiveSoft/70 text-ink'
+                      : 'bg-surfaceAlt/50 text-secondary hover:text-ink'
                   }`}
                 >
                   <div className="min-w-0">
@@ -394,13 +394,13 @@ export default function ProfilePage({ onNotify }) {
 
       <section
         id="profile-favorites"
-        className="rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]"
+        className="rounded-2xl bg-surface p-5 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <Heart className="h-4 w-4 fill-rose-500 text-rose-500" strokeWidth={1.7} />
             <h2 className="text-base font-medium text-ink">
-              Sản phẩm đã tim{' '}
+              Sản phẩm đã tim{''}
               <span className="font-mono text-xs tabular-nums text-muted">({favorites.length})</span>
             </h2>
           </div>
@@ -411,7 +411,7 @@ export default function ProfilePage({ onNotify }) {
                 clearFavorites();
                 if (onNotify) onNotify('Đã xóa toàn bộ danh sách sản phẩm đã tim');
               }}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle px-2.5 text-xs font-medium text-secondary hover:text-danger transition-colors"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-secondary hover:text-danger transition-colors"
             >
               <Trash2 className="h-3.5 w-3.5" strokeWidth={1.6} />
               <span>Xóa tất cả</span>
@@ -420,7 +420,7 @@ export default function ProfilePage({ onNotify }) {
         </div>
 
         {favorites.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-borderSubtle bg-surfaceAlt/40 p-8 text-center space-y-2.5">
+          <div className="rounded-xl bg-surfaceAlt/40 p-8 text-center space-y-2.5">
             <p className="text-xs sm:text-sm text-secondary">
               Bạn chưa tim sản phẩm hoặc dịch vụ nào.
             </p>

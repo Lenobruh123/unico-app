@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useMemo, useState } from'react';
+import { Link, useNavigate, useParams } from'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -19,8 +19,14 @@ import {
   Star,
   Store,
   Truck
-} from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+} from'lucide-react';
+import { useStore } from'../context/StoreContext';
+import {
+  BlurTextSwap,
+  ShakeContainer,
+  SuccessCheck,
+  triggerConfettiBurst
+} from'../components/MotionPrimitives';
 
 const STATUS_LABELS = {
   awaiting_payment: 'Chờ thanh toán',
@@ -34,20 +40,20 @@ const STATUS_LABELS = {
 };
 
 const STATUS_BADGE_STYLES = {
-  awaiting_payment: 'bg-surfaceAlt text-secondary border-borderSubtle',
-  confirmed_pickup: 'bg-surfaceAlt text-ink border-borderStrong',
-  escrow_holding: 'bg-positiveSoft text-positive border-positive/25',
-  paid: 'bg-surfaceAlt text-ink border-borderStrong',
-  delivered: 'bg-accentSoft text-accent border-accent/25',
-  completed: 'bg-positiveSoft text-positive border-positive/25',
-  disputed: 'bg-warningSoft text-warning border-warning/30',
-  cancelled: 'bg-dangerSoft text-danger border-danger/25'
+  awaiting_payment: 'bg-surfaceAlt text-secondary',
+  confirmed_pickup: 'bg-surfaceAlt text-ink',
+  escrow_holding: 'bg-positiveSoft text-positive',
+  paid: 'bg-surfaceAlt text-ink',
+  delivered: 'bg-accentSoft text-accent',
+  completed: 'bg-positiveSoft text-positive',
+  disputed: 'bg-warningSoft text-warning',
+  cancelled: 'bg-dangerSoft text-danger'
 };
 
 function formatDateTime(iso) {
-  if (!iso) return '';
+  if (!iso) return'';
   const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
+  if (Number.isNaN(d.getTime())) return'';
   return d.toLocaleString('vi-VN', {
     hour: '2-digit',
     minute: '2-digit',
@@ -58,28 +64,28 @@ function formatDateTime(iso) {
 }
 
 function getTimelineSteps(ord) {
-  const isEscrow = ord.paymentMode === 'knospay_escrow';
+  const isEscrow = ord.paymentMode ==='knospay_escrow';
   const step2Label = isEscrow
     ? 'KnosPay giữ tiền'
-    : ord.paymentMethod === 'Campus COD'
+    : ord.paymentMethod ==='Campus COD'
       ? 'Hẹn nhận tại trường'
       : 'Đã thanh toán';
   const step4Label = isEscrow ? 'Hoàn tất & giải ngân' : 'Hoàn tất đơn';
 
   const steps = [
-    { key: 'created', label: 'Đặt đơn' },
+    { key: 'created', label: 'Đặt đơn'},
     { key: 'funded', label: step2Label },
-    { key: 'delivered', label: 'Bàn giao' },
+    { key: 'delivered', label: 'Bàn giao'},
     { key: 'completed', label: step4Label }
   ];
 
   let activeIndex = 0;
-  if (ord.status === 'awaiting_payment') activeIndex = 0;
-  else if (['escrow_holding', 'paid', 'confirmed_pickup'].includes(ord.status)) activeIndex = 1;
-  else if (ord.status === 'delivered') activeIndex = 2;
-  else if (ord.status === 'completed') activeIndex = 3;
-  else if (ord.status === 'disputed') activeIndex = 2;
-  else if (ord.status === 'cancelled') activeIndex = -1;
+  if (ord.status ==='awaiting_payment') activeIndex = 0;
+  else if (['escrow_holding','paid','confirmed_pickup'].includes(ord.status)) activeIndex = 1;
+  else if (ord.status ==='delivered') activeIndex = 2;
+  else if (ord.status ==='completed') activeIndex = 3;
+  else if (ord.status ==='disputed') activeIndex = 2;
+  else if (ord.status ==='cancelled') activeIndex = -1;
 
   return { steps, activeIndex };
 }
@@ -102,7 +108,7 @@ export default function OrderDetailPage({ onNotify }) {
       orders.find(
         (o) =>
           o.id === decodedId ||
-          String(o.orderCode || '').toLowerCase() === decodedId.toLowerCase()
+          String(o.orderCode ||'').toLowerCase() === decodedId.toLowerCase()
       ) || null,
     [orders, decodedId]
   );
@@ -110,6 +116,8 @@ export default function OrderDetailPage({ onNotify }) {
   const [busy, setBusy] = useState(false);
   const [disputeReason, setDisputeReason] = useState('');
   const [showDisputeForm, setShowDisputeForm] = useState(false);
+  const [disputeShakeKey, setDisputeShakeKey] = useState(0);
+  const [reviewShakeKey, setReviewShakeKey] = useState(0);
   const [reviewForm, setReviewForm] = useState({
     listingId: '',
     listingTitle: '',
@@ -117,7 +125,7 @@ export default function OrderDetailPage({ onNotify }) {
     comment: ''
   });
 
-  const currentUserId = user?.id || 'guest';
+  const currentUserId = user?.id ||'guest';
 
   const myListingIds = useMemo(() => {
     if (!user?.id) return new Set();
@@ -127,7 +135,7 @@ export default function OrderDetailPage({ onNotify }) {
   if (!ord) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-12 text-center space-y-4">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-borderSubtle bg-surface text-muted">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-surface/95 shadow-[var(--shadow-sm)] text-muted">
           <Package className="h-5 w-5" strokeWidth={1.6} />
         </div>
         <div className="space-y-1">
@@ -145,7 +153,7 @@ export default function OrderDetailPage({ onNotify }) {
           </Link>
           <Link
             to="/seller-center"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-4 text-xs font-medium text-ink hover:border-borderStrong"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-surface px-4 text-xs font-medium text-ink"
           >
             Vào Kênh người bán
           </Link>
@@ -154,8 +162,8 @@ export default function OrderDetailPage({ onNotify }) {
     );
   }
 
-  const isEscrow = ord.paymentMode === 'knospay_escrow';
-  const isBuyer = (ord.buyerId || 'guest') === currentUserId;
+  const isEscrow = ord.paymentMode ==='knospay_escrow';
+  const isBuyer = (ord.buyerId ||'guest') === currentUserId;
   const isSeller = Boolean(
     user?.verified &&
       ((Array.isArray(ord.sellerIds) && ord.sellerIds.includes(user.id)) ||
@@ -206,33 +214,37 @@ export default function OrderDetailPage({ onNotify }) {
             : [])
         ];
 
-  async function onConfirmPayment() {
+  async function onConfirmPayment(evt) {
     if (busy) return;
     setBusy(true);
     try {
       await handleConfirmPayment(ord.id);
+      triggerConfettiBurst(evt?.currentTarget);
       if (onNotify) {
         onNotify(
           isEscrow
-            ? `KnosPay đã nhận và giữ tiền an toàn cho đơn #${ord.orderCode}`
-            : `Đã xác nhận thanh toán đơn #${ord.orderCode}`
+            ?`KnosPay đã nhận và giữ tiền an toàn cho đơn #${ord.orderCode}`
+            :`Đã xác nhận thanh toán đơn #${ord.orderCode}`
         );
       }
     } catch (err) {
-      if (onNotify) onNotify(err.message || 'Không thể xác nhận thanh toán');
+      if (onNotify) onNotify(err.message ||'Không thể xác nhận thanh toán');
     } finally {
       setBusy(false);
     }
   }
 
-  async function onChangeStatus(nextStatus, label, opts = {}) {
+  async function onChangeStatus(nextStatus, label, opts = {}, originEl = null) {
     if (busy) return;
     setBusy(true);
     try {
       await handleUpdateOrderStatus(ord.id, nextStatus, opts);
+      if (nextStatus ==='completed') {
+        triggerConfettiBurst(originEl);
+      }
       if (onNotify) onNotify(label);
     } catch (err) {
-      if (onNotify) onNotify(err.message || 'Lỗi cập nhật trạng thái đơn');
+      if (onNotify) onNotify(err.message ||'Lỗi cập nhật trạng thái đơn');
     } finally {
       setBusy(false);
     }
@@ -242,6 +254,7 @@ export default function OrderDetailPage({ onNotify }) {
     e.preventDefault();
     const reason = disputeReason.trim();
     if (!reason) {
+      setDisputeShakeKey((k) => k + 1);
       if (onNotify) onNotify('Vui lòng nhập lý do khiếu nại để KnosPay đối chiếu');
       return;
     }
@@ -256,7 +269,12 @@ export default function OrderDetailPage({ onNotify }) {
 
   async function onSubmitReview(e) {
     e.preventDefault();
-    if (!reviewForm.comment.trim() || !reviewForm.listingId || busy) return;
+    if (!reviewForm.listingId || busy) return;
+    if (!reviewForm.comment.trim()) {
+      setReviewShakeKey((k) => k + 1);
+      if (onNotify) onNotify('Vui lòng nhập nội dung nhận xét trước khi gửi');
+      return;
+    }
     setBusy(true);
     try {
       await handleCreateReview({
@@ -265,17 +283,17 @@ export default function OrderDetailPage({ onNotify }) {
         rating: reviewForm.rating,
         comment: reviewForm.comment
       });
-      setReviewForm({ listingId: '', listingTitle: '', rating: 5, comment: '' });
+      setReviewForm({ listingId: '', listingTitle: '', rating: 5, comment: ''});
       if (onNotify) onNotify('Đã gửi đánh giá cho người bán');
     } catch (err) {
-      if (onNotify) onNotify(err.message || 'Lỗi gửi đánh giá');
+      if (onNotify) onNotify(err.message ||'Lỗi gửi đánh giá');
     } finally {
       setBusy(false);
     }
   }
 
   async function copyLink() {
-    const url = `${window.location.origin}${window.location.pathname}#/orders/${encodeURIComponent(ord.id)}`;
+    const url =`${window.location.origin}${window.location.pathname}#/orders/${encodeURIComponent(ord.id)}`;
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(url);
@@ -293,14 +311,14 @@ export default function OrderDetailPage({ onNotify }) {
           <button
             type="button"
             onClick={() => navigate(-1)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-secondary hover:border-borderStrong hover:text-ink transition-colors"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-secondary hover:text-ink transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span>Quay lại</span>
           </button>
           <Link
             to="/orders"
-            className="inline-flex h-8 items-center rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-secondary hover:border-borderStrong hover:text-ink transition-colors"
+            className="inline-flex h-8 items-center rounded-lg bg-surface px-3 text-xs font-medium text-secondary hover:text-ink transition-colors"
           >
             Tất cả đơn mua
           </Link>
@@ -310,14 +328,14 @@ export default function OrderDetailPage({ onNotify }) {
           <button
             type="button"
             onClick={copyLink}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-ink transition-colors"
           >
             <Copy className="h-3.5 w-3.5 text-secondary" strokeWidth={1.6} />
             <span>Sao chép link đơn</span>
           </button>
           <Link
             to="/knospay"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-positive hover:border-positive/40 transition-colors"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-positive transition-colors"
           >
             <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.7} />
             <span>Chính sách KnosPay</span>
@@ -325,22 +343,22 @@ export default function OrderDetailPage({ onNotify }) {
         </div>
       </div>
 
-      <section className="rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-5">
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-borderSubtle pb-4">
+      <section className="rounded-2xl bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-3 pb-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="font-mono text-lg sm:text-xl font-medium text-ink">
                 Đơn #{ord.orderCode}
               </h1>
               <span
-                className={`inline-flex items-center gap-1 rounded-md border px-2.5 py-0.5 text-[11px] font-medium ${
+                className={`inline-flex items-center gap-1 rounded-md px-2.5 py-0.5 text-[11px] font-medium ${
                   isEscrow
-                    ? 'border-positive/25 bg-positiveSoft text-positive'
-                    : 'border-borderSubtle bg-surfaceAlt text-secondary'
+                    ? 'bg-positiveSoft text-positive'
+                    : 'bg-surfaceAlt text-secondary'
                 }`}
               >
                 {isEscrow && <ShieldCheck className="h-3 w-3" strokeWidth={1.7} />}
-                {isEscrow ? 'KnosPay Escrow' : `Trực tiếp · ${ord.paymentMethod}`}
+                {isEscrow ? 'KnosPay Escrow' :`Trực tiếp · ${ord.paymentMethod}`}
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
@@ -355,27 +373,31 @@ export default function OrderDetailPage({ onNotify }) {
           </div>
 
           <span
-            className={`rounded-lg border px-3 py-1 text-xs font-medium ${
-              STATUS_BADGE_STYLES[ord.status] || 'bg-surfaceAlt text-ink border-borderSubtle'
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs font-medium transition-colors duration-200 ${
+              STATUS_BADGE_STYLES[ord.status] ||'bg-surfaceAlt text-ink'
             }`}
           >
-            {STATUS_LABELS[ord.status] || ord.status}
+            {ord.status ==='completed'&& <SuccessCheck size={14} />}
+            <BlurTextSwap
+              text={STATUS_LABELS[ord.status] || ord.status}
+              swapKey={`${ord.id}-${ord.status}`}
+            />
           </span>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           {steps.map((step, idx) => {
-            const done = activeIndex >= idx && ord.status !== 'cancelled';
-            const isDisputedStep = ord.status === 'disputed' && idx === 2;
+            const done = activeIndex >= idx && ord.status !=='cancelled';
+            const isDisputedStep = ord.status ==='disputed'&& idx === 2;
             return (
               <div
                 key={step.key}
-                className={`rounded-xl border px-3 py-2.5 text-xs space-y-1 ${
+                className={`rounded-xl px-3 py-2.5 text-xs space-y-1 ${
                   isDisputedStep
-                    ? 'border-warning/40 bg-warningSoft/70 text-warning'
+                    ? 'bg-warningSoft/70 text-warning'
                     : done
-                      ? 'border-positive/30 bg-positiveSoft/50 text-ink'
-                      : 'border-borderSubtle bg-surfaceAlt/40 text-muted'
+                      ? 'bg-positiveSoft/50 text-ink'
+                      : 'bg-surfaceAlt/40 text-muted'
                 }`}
               >
                 <div className="flex items-center justify-between">
@@ -392,8 +414,8 @@ export default function OrderDetailPage({ onNotify }) {
           })}
         </div>
 
-        {ord.status === 'disputed' && (
-          <div className="rounded-xl border border-warning/35 bg-warningSoft/80 p-4 space-y-2 text-xs">
+        {ord.status ==='disputed'&& (
+          <div className="rounded-xl bg-warningSoft/80 p-4 space-y-2 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 font-medium text-warning">
                 <Scale className="h-4 w-4" strokeWidth={1.7} />
@@ -401,7 +423,7 @@ export default function OrderDetailPage({ onNotify }) {
               </div>
               <Link
                 to="/admin"
-                className="inline-flex h-7 items-center rounded-md border border-warning/40 bg-surface px-2.5 font-medium text-ink hover:border-borderStrong"
+                className="inline-flex h-7 items-center rounded-md bg-surface px-2.5 font-medium text-ink"
               >
                 Mở bảng Trọng tài (/admin) →
               </Link>
@@ -418,18 +440,18 @@ export default function OrderDetailPage({ onNotify }) {
         )}
 
         {ord.resolutionNote && (
-          <div className="rounded-xl border border-positive/30 bg-positiveSoft/70 p-4 text-xs text-positive space-y-1">
+          <div className="rounded-xl bg-positiveSoft/70 p-4 text-xs text-positive space-y-1">
             <div className="font-medium">Kết luận Trọng tài KnosPay</div>
             <p className="text-ink leading-relaxed">{ord.resolutionNote}</p>
           </div>
         )}
 
         <div className="flex flex-wrap items-center gap-2">
-          {isBuyer && ord.status === 'awaiting_payment' && (
+          {isBuyer && ord.status ==='awaiting_payment'&& (
             <button
               type="button"
               disabled={busy}
-              onClick={onConfirmPayment}
+              onClick={(e) => onConfirmPayment(e)}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-positive px-4 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
             >
               <CheckCircle2 className="h-4 w-4" strokeWidth={1.6} />
@@ -437,12 +459,12 @@ export default function OrderDetailPage({ onNotify }) {
             </button>
           )}
 
-          {isSeller && ['escrow_holding', 'paid', 'confirmed_pickup'].includes(ord.status) && (
+          {isSeller && ['escrow_holding','paid','confirmed_pickup'].includes(ord.status) && (
             <button
               type="button"
               disabled={busy}
               onClick={() =>
-                onChangeStatus('delivered', `Đã cập nhật đã bàn giao đơn #${ord.orderCode}`, {
+                onChangeStatus('delivered',`Đã cập nhật đã bàn giao đơn #${ord.orderCode}`, {
                   actorRole: 'seller'
                 })
               }
@@ -453,17 +475,18 @@ export default function OrderDetailPage({ onNotify }) {
             </button>
           )}
 
-          {isBuyer && ['escrow_holding', 'paid', 'confirmed_pickup', 'delivered'].includes(ord.status) && (
+          {isBuyer && ['escrow_holding','paid','confirmed_pickup','delivered'].includes(ord.status) && (
             <button
               type="button"
               disabled={busy}
-              onClick={() =>
+              onClick={(e) =>
                 onChangeStatus(
                   'completed',
                   isEscrow
-                    ? `Đã xác nhận nhận hàng & giải ngân KnosPay đơn #${ord.orderCode}`
-                    : `Đã hoàn tất đơn #${ord.orderCode}`,
-                  { actorRole: 'buyer' }
+                    ?`Đã xác nhận nhận hàng & giải ngân KnosPay đơn #${ord.orderCode}`
+                    :`Đã hoàn tất đơn #${ord.orderCode}`,
+                  { actorRole: 'buyer'},
+                  e.currentTarget
                 )
               }
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas disabled:opacity-50"
@@ -473,12 +496,12 @@ export default function OrderDetailPage({ onNotify }) {
             </button>
           )}
 
-          {isBuyer && isEscrow && ['escrow_holding', 'delivered'].includes(ord.status) && (
+          {isBuyer && isEscrow && ['escrow_holding','delivered'].includes(ord.status) && (
             <button
               type="button"
               disabled={busy}
               onClick={() => setShowDisputeForm((v) => !v)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-warning/40 bg-warningSoft px-3.5 text-xs font-medium text-warning disabled:opacity-50"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-warningSoft px-3.5 text-xs font-medium text-warning disabled:opacity-50"
             >
               <AlertTriangle className="h-3.5 w-3.5" strokeWidth={1.7} />
               <span>{showDisputeForm ? 'Đóng khung khiếu nại' : 'Mở khiếu nại / Đóng băng tiền'}</span>
@@ -486,16 +509,16 @@ export default function OrderDetailPage({ onNotify }) {
           )}
 
           {isBuyer &&
-            (ord.status === 'awaiting_payment' || (!isEscrow && ord.status === 'confirmed_pickup')) && (
+            (ord.status ==='awaiting_payment'|| (!isEscrow && ord.status ==='confirmed_pickup')) && (
               <button
                 type="button"
                 disabled={busy}
                 onClick={() =>
-                  onChangeStatus('cancelled', `Đã hủy đơn #${ord.orderCode} và khôi phục tồn kho`, {
+                  onChangeStatus('cancelled',`Đã hủy đơn #${ord.orderCode} và khôi phục tồn kho`, {
                     actorRole: 'buyer'
                   })
                 }
-                className="inline-flex h-9 items-center rounded-lg border border-borderSubtle bg-surface px-3.5 text-xs font-medium text-secondary hover:text-danger disabled:opacity-50"
+                className="inline-flex h-9 items-center rounded-lg bg-surface px-3.5 text-xs font-medium text-secondary hover:text-danger disabled:opacity-50"
               >
                 Hủy đơn
               </button>
@@ -504,7 +527,7 @@ export default function OrderDetailPage({ onNotify }) {
           {firstItem?.id && (
             <Link
               to={`/messages?listingId=${encodeURIComponent(firstItem.id)}`}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surfaceAlt px-3.5 text-xs font-medium text-ink hover:border-borderStrong"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-surfaceAlt px-3.5 text-xs font-medium text-ink"
             >
               <MessageSquare className="h-3.5 w-3.5 text-secondary" strokeWidth={1.6} />
               <span>Nhắn tin trao đổi</span>
@@ -513,57 +536,59 @@ export default function OrderDetailPage({ onNotify }) {
         </div>
 
         {showDisputeForm && (
-          <form
-            onSubmit={onSubmitDispute}
-            className="rounded-xl border border-warning/30 bg-surfaceAlt/60 p-4 space-y-3 text-xs"
-          >
-            <div className="font-medium text-warning">
-              Mô tả chi tiết lý do yêu cầu KnosPay đóng băng tiền
-            </div>
-            <textarea
-              required
-              rows={3}
-              value={disputeReason}
-              onChange={(e) => setDisputeReason(e.target.value)}
-              placeholder="VD: Sản phẩm bị thiếu phụ kiện, không đúng tình trạng mô tả hoặc trễ hạn bàn giao file slide..."
-              className="w-full rounded-lg border border-borderSubtle bg-surface p-3 text-xs text-ink placeholder:text-muted"
-            />
-            <div className="flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setShowDisputeForm(false)}
-                className="h-8 rounded-lg px-3 text-xs text-muted hover:text-ink"
-              >
-                Hủy
-              </button>
-              <button
-                type="submit"
-                disabled={busy}
-                className="h-8 rounded-lg bg-warning px-4 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
-              >
-                Gửi khiếu nại &amp; đóng băng
-              </button>
-            </div>
-          </form>
+          <ShakeContainer shakeKey={disputeShakeKey}>
+            <form
+              noValidate
+              onSubmit={onSubmitDispute}
+              className="rounded-xl bg-surfaceAlt/60 p-4 space-y-3 text-xs"
+            >
+              <div className="font-medium text-warning">
+                Mô tả chi tiết lý do yêu cầu KnosPay đóng băng tiền
+              </div>
+              <textarea
+                rows={3}
+                value={disputeReason}
+                onChange={(e) => setDisputeReason(e.target.value)}
+                placeholder="VD: Sản phẩm bị thiếu phụ kiện, không đúng tình trạng mô tả hoặc trễ hạn bàn giao file slide..."
+                className="w-full rounded-lg bg-surface p-3 text-xs text-ink placeholder:text-muted"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowDisputeForm(false)}
+                  className="h-8 rounded-lg px-3 text-xs text-muted hover:text-ink"
+                >
+                  Hủy
+                </button>
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="h-8 rounded-lg bg-warning px-4 text-xs font-medium text-white hover:opacity-90 disabled:opacity-50"
+                >
+                  Gửi khiếu nại &amp; đóng băng
+                </button>
+              </div>
+            </form>
+          </ShakeContainer>
         )}
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-7 space-y-5">
-          <section className="rounded-2xl border border-borderSubtle bg-surface p-5 space-y-3.5 shadow-[var(--shadow-sm)] text-xs">
+          <section className="rounded-2xl bg-surface p-5 space-y-3.5 shadow-[var(--shadow-sm)] text-xs">
             <h2 className="text-sm font-medium text-ink">Sản phẩm / Dịch vụ trong đơn</h2>
             <div className="space-y-2.5">
               {(ord.items || []).map((item) => (
                 <div
                   key={`${ord.id}-${item.id}`}
-                  className="flex items-center justify-between gap-3 rounded-xl border border-borderSubtle bg-surfaceAlt/50 p-3"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-surfaceAlt/50 p-3"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     {item.image && (
                       <img
                         src={item.image}
                         alt={item.title}
-                        className="h-14 w-14 shrink-0 rounded-lg object-cover border border-borderSubtle"
+                        className="h-14 w-14 shrink-0 rounded-lg object-cover"
                       />
                     )}
                     <div className="min-w-0 space-y-0.5">
@@ -575,7 +600,7 @@ export default function OrderDetailPage({ onNotify }) {
                       </Link>
                       <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
                         <Link
-                          to={`/seller/${encodeURIComponent(item.sellerId || '')}?seller=${encodeURIComponent(item.sellerName || '')}`}
+                          to={`/seller/${encodeURIComponent(item.sellerId ||'')}?seller=${encodeURIComponent(item.sellerName ||'')}`}
                           className="inline-flex items-center gap-1 hover:text-ink"
                         >
                           <Store className="h-3 w-3" strokeWidth={1.6} />
@@ -592,7 +617,7 @@ export default function OrderDetailPage({ onNotify }) {
               ))}
             </div>
 
-            <div className="border-t border-borderSubtle pt-3 space-y-1.5">
+            <div className="pt-3 space-y-1.5">
               <div className="flex justify-between text-secondary">
                 <span>Tạm tính</span>
                 <span className="font-mono text-ink">
@@ -614,7 +639,7 @@ export default function OrderDetailPage({ onNotify }) {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-borderSubtle bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)] text-xs">
+          <section className="rounded-2xl bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)] text-xs">
             <h2 className="text-sm font-medium text-ink">Thông tin giao nhận &amp; yêu cầu</h2>
             <div className="space-y-2 text-secondary">
               <div className="flex items-start gap-2">
@@ -622,7 +647,7 @@ export default function OrderDetailPage({ onNotify }) {
                 <div>
                   <span className="text-muted">Điểm hẹn / ghi chú giao nhận: </span>
                   <span className="font-medium text-ink">
-                    {ord.pickupNote || 'Thỏa thuận trực tiếp tại cổng trường / KTX'}
+                    {ord.pickupNote ||'Thỏa thuận trực tiếp tại cổng trường / KTX'}
                   </span>
                 </div>
               </div>
@@ -647,8 +672,8 @@ export default function OrderDetailPage({ onNotify }) {
             </div>
           </section>
 
-          {isBuyer && ord.status === 'completed' && unreviewedItems.length > 0 && (
-            <section className="rounded-2xl border border-borderSubtle bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)] text-xs">
+          {isBuyer && ord.status ==='completed'&& unreviewedItems.length > 0 && (
+            <section className="rounded-2xl bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)] text-xs">
               <div className="flex items-center gap-2">
                 <Star className="h-4 w-4 text-warning" strokeWidth={1.7} />
                 <h2 className="text-sm font-medium text-ink">Đánh giá người bán</h2>
@@ -666,10 +691,10 @@ export default function OrderDetailPage({ onNotify }) {
                         comment: ''
                       })
                     }
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                    className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                       reviewForm.listingId === it.id
-                        ? 'border-accent bg-accentSoft text-ink'
-                        : 'border-borderSubtle bg-surfaceAlt text-secondary hover:text-ink'
+                        ? 'bg-accentSoft text-ink'
+                        : 'bg-surfaceAlt text-secondary hover:text-ink'
                     }`}
                   >
                     Đánh giá: {it.title.slice(0, 32)}
@@ -677,48 +702,49 @@ export default function OrderDetailPage({ onNotify }) {
                 ))}
               </div>
               {reviewForm.listingId && (
-                <form onSubmit={onSubmitReview} className="space-y-2.5 pt-1">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-medium text-ink truncate">{reviewForm.listingTitle}</span>
-                    <select
-                      value={reviewForm.rating}
-                      onChange={(e) =>
-                        setReviewForm({ ...reviewForm, rating: Number(e.target.value) })
-                      }
-                      className="h-8 rounded-lg border border-borderSubtle bg-surfaceAlt px-2 text-xs text-ink"
-                    >
-                      <option value={5}>5 sao · Rất hài lòng</option>
-                      <option value={4}>4 sao · Tốt</option>
-                      <option value={3}>3 sao · Ổn</option>
-                      <option value={2}>2 sao · Chưa đạt</option>
-                      <option value={1}>1 sao · Kém</option>
-                    </select>
-                  </div>
-                  <input
-                    required
-                    value={reviewForm.comment}
-                    onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
-                    placeholder="Chia sẻ trải nghiệm giao nhận tại trường hoặc chất lượng sản phẩm..."
-                    className="h-9 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-xs text-ink placeholder:text-muted"
-                  />
-                  <div className="flex justify-end">
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="h-8 rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas disabled:opacity-50"
-                    >
-                      Gửi đánh giá
-                    </button>
-                  </div>
-                </form>
+                <ShakeContainer shakeKey={reviewShakeKey}>
+                  <form noValidate onSubmit={onSubmitReview} className="space-y-2.5 pt-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-ink truncate">{reviewForm.listingTitle}</span>
+                      <select
+                        value={reviewForm.rating}
+                        onChange={(e) =>
+                          setReviewForm({ ...reviewForm, rating: Number(e.target.value) })
+                        }
+                        className="h-8 rounded-lg bg-surfaceAlt px-2 text-xs text-ink"
+                      >
+                        <option value={5}>5 sao · Rất hài lòng</option>
+                        <option value={4}>4 sao · Tốt</option>
+                        <option value={3}>3 sao · Ổn</option>
+                        <option value={2}>2 sao · Chưa đạt</option>
+                        <option value={1}>1 sao · Kém</option>
+                      </select>
+                    </div>
+                    <input
+                      value={reviewForm.comment}
+                      onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
+                      placeholder="Chia sẻ trải nghiệm giao nhận tại trường hoặc chất lượng sản phẩm..."
+                      className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-xs text-ink placeholder:text-muted"
+                    />
+                    <div className="flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="h-8 rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas disabled:opacity-50"
+                      >
+                        Gửi đánh giá
+                      </button>
+                    </div>
+                  </form>
+                </ShakeContainer>
               )}
             </section>
           )}
         </div>
 
         <div className="lg:col-span-5 space-y-5">
-          {ord.status === 'awaiting_payment' && ord.paymentPayload && (
-            <section className="rounded-2xl border border-borderSubtle bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)] text-xs">
+          {ord.status ==='awaiting_payment'&& ord.paymentPayload && (
+            <section className="rounded-2xl bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)] text-xs">
               <div className="flex items-center gap-2">
                 <QrCode className="h-4 w-4 text-accent" strokeWidth={1.7} />
                 <h2 className="text-sm font-medium text-ink">
@@ -726,7 +752,7 @@ export default function OrderDetailPage({ onNotify }) {
                 </h2>
               </div>
               {ord.paymentPayload.qrUrl && (
-                <div className="mx-auto w-fit rounded-xl bg-white p-3 border border-borderSubtle">
+                <div className="mx-auto w-fit rounded-xl bg-white p-3">
                   <img
                     src={ord.paymentPayload.qrUrl}
                     alt={`QR ${ord.orderCode}`}
@@ -734,7 +760,7 @@ export default function OrderDetailPage({ onNotify }) {
                   />
                 </div>
               )}
-              <div className="space-y-1.5 rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3">
+              <div className="space-y-1.5 rounded-xl bg-surfaceAlt/60 p-3">
                 <div className="flex justify-between gap-2">
                   <span className="text-muted">Nội dung CK:</span>
                   <span className="font-mono font-medium text-ink">
@@ -751,12 +777,12 @@ export default function OrderDetailPage({ onNotify }) {
             </section>
           )}
 
-          <section className="rounded-2xl border border-borderSubtle bg-surface p-5 space-y-3.5 shadow-[var(--shadow-sm)] text-xs">
+          <section className="rounded-2xl bg-surface p-5 space-y-3.5 shadow-[var(--shadow-sm)] text-xs">
             <h2 className="text-sm font-medium text-ink">Nhật ký trạng thái đơn hàng</h2>
-            <ol className="space-y-3 border-l border-borderStrong pl-4 ml-1.5">
+            <ol className="space-y-3 pl-4 ml-1.5">
               {historyEntries.map((ev, i) => (
                 <li key={`${ev.status}-${i}`} className="relative space-y-0.5">
-                  <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full border-2 border-surface bg-accent" />
+                  <span className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full bg-accent"/>
                   <div className="font-medium text-ink">
                     {ev.note || ev.label || STATUS_LABELS[ev.status] || ev.status}
                   </div>

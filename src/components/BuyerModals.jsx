@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from'react';
 import {
   Heart,
   Plus,
@@ -6,9 +6,10 @@ import {
   CheckCircle2,
   AlertTriangle,
   X
-} from 'lucide-react';
-import { Link } from 'react-router-dom';
-import { useStore } from '../context/StoreContext';
+} from'lucide-react';
+import { Link } from'react-router-dom';
+import { useStore } from'../context/StoreContext';
+import { BlurTextSwap, SuccessCheck, triggerConfettiBurst } from'./MotionPrimitives';
 
 const STATUS_LABELS = {
   awaiting_payment: 'Chờ thanh toán',
@@ -21,15 +22,15 @@ const STATUS_LABELS = {
   cancelled: 'Đã hủy · hoàn tiền'
 };
 
-const OFFER_PREFIX = '__UNICO_OFFER__|';
-const MEETUP_PREFIX = '__UNICO_MEETUP__|';
+const OFFER_PREFIX ='__UNICO_OFFER__|';
+const MEETUP_PREFIX ='__UNICO_MEETUP__|';
 
 function formatQuickChatText(text) {
-  if (typeof text !== 'string') return '';
+  if (typeof text !=='string') return'';
   if (text.startsWith(OFFER_PREFIX)) {
     try {
       const data = JSON.parse(text.slice(OFFER_PREFIX.length));
-      return `Đề xuất giá ${Number(data.price || 0).toLocaleString('vi-VN')}₫${data.note ? ` — ${data.note}` : ''}`;
+      return`Đề xuất giá ${Number(data.price || 0).toLocaleString('vi-VN')}₫${data.note ?`— ${data.note}`: ''}`;
     } catch {
       return text;
     }
@@ -37,7 +38,7 @@ function formatQuickChatText(text) {
   if (text.startsWith(MEETUP_PREFIX)) {
     try {
       const data = JSON.parse(text.slice(MEETUP_PREFIX.length));
-      return `Hẹn giao dịch tại ${data.spot || 'trường'} (${data.time || 'thỏa thuận'})${data.note ? ` — ${data.note}` : ''}`;
+      return`Hẹn giao dịch tại ${data.spot ||'trường'} (${data.time ||'thỏa thuận'})${data.note ?`— ${data.note}`: ''}`;
     } catch {
       return text;
     }
@@ -79,7 +80,7 @@ export function QuickChatModal({ listing, onClose, onNotify }) {
       setText('');
       onNotify('Đã gửi tin nhắn');
     } catch (err) {
-      onNotify(err.message || 'Lỗi gửi tin nhắn');
+      onNotify(err.message ||'Lỗi gửi tin nhắn');
     } finally {
       setSending(false);
     }
@@ -93,17 +94,17 @@ export function QuickChatModal({ listing, onClose, onNotify }) {
       onClick={onClose}
     >
       <div
-        className={`group-fade w-full overflow-y-auto border border-borderSubtle bg-surface shadow-[var(--shadow-float)] space-y-4 ${
+        className={`group-fade w-full overflow-y-auto bg-surface shadow-[var(--shadow-float)] space-y-4 ${
           isMobile
-            ? 'animate-sheet-up max-h-[90svh] rounded-t-2xl border-b-0 px-4 pt-2 pb-safe'
+            ? 'animate-sheet-up max-h-[90svh] rounded-t-2xl -0 px-4 pt-2 pb-safe'
             : 'max-h-[90svh] max-w-md rounded-2xl p-6'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         {isMobile && (
-          <div className="mx-auto h-1 w-10 rounded-full bg-borderStrong" aria-hidden="true" />
+          <div className="mx-auto h-1 w-10 rounded-full bg-muted/35" aria-hidden="true"/>
         )}
-        <div className="flex items-center justify-between gap-2 border-b border-borderSubtle pb-3">
+        <div className="flex items-center justify-between gap-2 pb-3">
           <div className="min-w-0 pr-2">
             <h2 className="text-sm font-medium text-ink truncate">Chat trao đổi · {listing.sellerName}</h2>
             <p className="text-xs text-muted truncate">{listing.title}</p>
@@ -112,7 +113,7 @@ export function QuickChatModal({ listing, onClose, onNotify }) {
             <Link
               to={`/messages?listingId=${encodeURIComponent(listing.id)}`}
               onClick={onClose}
-              className="inline-flex h-7 items-center rounded-md border border-borderSubtle bg-surfaceAlt px-2 text-[11px] font-medium text-ink hover:border-borderStrong transition-colors"
+              className="inline-flex h-7 items-center rounded-md bg-surfaceAlt px-2 text-[11px] font-medium text-ink transition-colors"
             >
               Hộp thư đầy đủ
             </Link>
@@ -127,7 +128,7 @@ export function QuickChatModal({ listing, onClose, onNotify }) {
           </div>
         </div>
 
-        <div className="max-h-60 overflow-y-auto space-y-2 rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3">
+        <div className="max-h-60 overflow-y-auto space-y-2 rounded-xl bg-surfaceAlt/60 p-3">
           {thread.length === 0 ? (
             <p className="text-xs text-muted text-center py-6">
               Chưa có tin nhắn. Hỏi về deadline, mẫu DIY hoặc điểm hẹn tại trường
@@ -137,14 +138,14 @@ export function QuickChatModal({ listing, onClose, onNotify }) {
               <div
                 key={m.id}
                 className={`rounded-lg p-3 text-xs space-y-1 ${
-                  m.senderRole === 'seller'
-                    ? 'bg-surface border border-borderSubtle text-ink'
+                  m.senderRole ==='seller'
+                    ? 'bg-surface text-ink'
                     : 'bg-accentSoft text-ink ml-4'
                 }`}
               >
                 <div className="flex items-center justify-between text-[11px] font-medium text-muted">
                   <span>{m.senderName}</span>
-                  <span>{m.senderRole === 'seller' ? 'Người bán' : 'Người mua'}</span>
+                  <span>{m.senderRole ==='seller'? 'Người bán' : 'Người mua'}</span>
                 </div>
                 <p className="leading-relaxed">{formatQuickChatText(m.text)}</p>
               </div>
@@ -158,9 +159,9 @@ export function QuickChatModal({ listing, onClose, onNotify }) {
             <select
               value={senderRole}
               onChange={(e) => setSenderRole(e.target.value)}
-              className="h-7 rounded-md border border-borderSubtle bg-surfaceAlt px-2 text-xs text-ink"
+              className="h-7 rounded-md bg-surfaceAlt px-2 text-xs text-ink"
             >
-              <option value="buyer">Người mua ({user?.name || 'Khách'})</option>
+              <option value="buyer">Người mua ({user?.name ||'Khách'})</option>
               <option value="seller">Người bán ({listing.sellerName})</option>
             </select>
           </div>
@@ -169,7 +170,7 @@ export function QuickChatModal({ listing, onClose, onNotify }) {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Nhập tin nhắn (VD: Hẹn giao cổng trường 17h)"
-              className="h-9 flex-1 rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-xs text-ink placeholder:text-muted"
+              className="h-9 flex-1 rounded-lg bg-surfaceAlt px-3 text-xs text-ink placeholder:text-muted"
             />
             <button
               type="submit"
@@ -203,21 +204,21 @@ export function FavoritesModal({ open, onClose, onSelectItem, onQuickOrder, onNo
       onClick={onClose}
     >
       <div
-        className={`group-fade w-full overflow-y-auto border border-borderSubtle bg-surface shadow-[var(--shadow-float)] space-y-4 ${
+        className={`group-fade w-full overflow-y-auto bg-surface shadow-[var(--shadow-float)] space-y-4 ${
           isMobile
-            ? 'animate-sheet-up max-h-[92svh] rounded-t-2xl border-b-0 px-4 pt-2 pb-safe'
+            ? 'animate-sheet-up max-h-[92svh] rounded-t-2xl -0 px-4 pt-2 pb-safe'
             : 'max-h-[90svh] max-w-lg rounded-2xl p-6'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         {isMobile && (
-          <div className="mx-auto h-1 w-10 rounded-full bg-borderStrong" aria-hidden="true" />
+          <div className="mx-auto h-1 w-10 rounded-full bg-muted/35" aria-hidden="true"/>
         )}
-        <div className="flex items-center justify-between border-b border-borderSubtle pb-3">
+        <div className="flex items-center justify-between pb-3">
           <div className="flex items-center gap-2">
             <Heart className="h-4 w-4 fill-rose-500 text-rose-500" strokeWidth={1.75} />
             <h2 className="text-base font-medium text-ink">
-              Sản phẩm đã tim{' '}
+              Sản phẩm đã tim{''}
               <span className="font-mono text-xs tabular-nums text-muted ml-1">({favorites.length})</span>
             </h2>
           </div>
@@ -233,10 +234,10 @@ export function FavoritesModal({ open, onClose, onSelectItem, onQuickOrder, onNo
 
         {favorites.length > 0 ? (
           <div className="space-y-4">
-            <div className="divide-y divide-borderSubtle rounded-xl border border-borderSubtle bg-surfaceAlt/60 px-3">
+            <div className="space-y-2 rounded-xl bg-surfaceAlt/60 px-3">
               {favorites.map((item) => {
-                const remainingStock = typeof item.stock === 'number' ? item.stock : 1;
-                const isSoldOut2hand = item.type === '2hand' && remainingStock <= 0;
+                const remainingStock = typeof item.stock ==='number'? item.stock : 1;
+                const isSoldOut2hand = item.type ==='2hand'&& remainingStock <= 0;
                 return (
                   <div key={item.id} className="py-3 flex items-center justify-between gap-3 text-xs">
                     <button
@@ -250,7 +251,7 @@ export function FavoritesModal({ open, onClose, onSelectItem, onQuickOrder, onNo
                       <img
                         src={item.image}
                         alt={item.title}
-                        className="h-12 w-12 shrink-0 rounded-lg object-cover border border-borderSubtle"
+                        className="h-12 w-12 shrink-0 rounded-lg object-cover"
                       />
                       <div className="min-w-0 flex-1 space-y-0.5">
                         <div className="font-medium text-ink truncate group-hover:text-accent transition-colors">
@@ -304,7 +305,7 @@ export function FavoritesModal({ open, onClose, onSelectItem, onQuickOrder, onNo
                   clearFavorites();
                   if (onNotify) onNotify('Đã xóa toàn bộ danh sách sản phẩm đã tim.');
                 }}
-                className="h-9 rounded-lg border border-borderSubtle px-3 text-xs font-medium text-secondary hover:text-ink"
+                className="h-9 rounded-lg bg-surfaceAlt px-3 text-xs font-medium text-secondary hover:bg-accentSoft hover:text-ink transition-colors"
               >
                 Bỏ tim tất cả
               </button>
@@ -326,7 +327,7 @@ export function FavoritesModal({ open, onClose, onSelectItem, onQuickOrder, onNo
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex h-9 items-center rounded-lg border border-borderSubtle bg-surfaceAlt px-4 text-xs font-medium text-ink hover:border-borderStrong"
+              className="inline-flex h-9 items-center rounded-lg bg-surfaceAlt px-4 text-xs font-medium text-ink"
             >
               Khám phá sản phẩm ngay
             </button>
@@ -363,29 +364,39 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
   );
 
   const maxStock =
-    liveItem?.type === '2hand'
-      ? (typeof liveItem.stock === 'number' ? liveItem.stock : 1)
+    liveItem?.type ==='2hand'
+      ? (typeof liveItem.stock ==='number'? liveItem.stock : 1)
       : null;
 
   useEffect(() => {
     if (item) {
       setQty(1);
       setLastOrder(null);
+      setSubmitting(false);
+    } else {
+      setLastOrder(null);
+      setSubmitting(false);
     }
   }, [item]);
 
   useEffect(() => {
-    if (paymentMode === 'knospay_escrow' && paymentMethod === 'Campus COD') {
+    if (paymentMode ==='knospay_escrow'&& paymentMethod ==='Campus COD') {
       setPaymentMethod('VietQR');
     }
   }, [paymentMode, paymentMethod]);
 
-  if (!liveItem && !lastOrder) return null;
+  function handleClose() {
+    setLastOrder(null);
+    setSubmitting(false);
+    if (onClose) onClose();
+  }
+
+  if (!item || (!liveItem && !lastOrder)) return null;
 
   const subtotal = liveItem ? (Number(liveItem.price) || 0) * qty : 0;
   const overLimit = !user?.verified && subtotal > unverifiedOrderLimit;
   const knosPayFee =
-    paymentMode === 'knospay_escrow' && subtotal > 0
+    paymentMode ==='knospay_escrow'&& subtotal > 0
       ? Math.max(2000, Math.round((subtotal * knosPayFeeRate) / 1000) * 1000)
       : 0;
   const estimatedTotal = subtotal + knosPayFee;
@@ -405,30 +416,31 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
       });
       setLastOrder(ord);
       onNotify(
-        ord.paymentMode === 'knospay_escrow'
-          ? `Đã tạo đơn #${ord.orderCode} bảo vệ bởi KnosPay`
-          : `Đã tạo đơn #${ord.orderCode} thanh toán trực tiếp`
+        ord.paymentMode ==='knospay_escrow'
+          ?`Đã tạo đơn #${ord.orderCode} bảo vệ bởi KnosPay`
+          :`Đã tạo đơn #${ord.orderCode} thanh toán trực tiếp`
       );
     } catch (err) {
-      onNotify(err.message || 'Không thể tạo đơn hàng');
+      onNotify(err.message ||'Không thể tạo đơn hàng');
     } finally {
       setSubmitting(false);
     }
   }
 
-  async function onSimulatePaid() {
+  async function onSimulatePaid(evt) {
     if (!lastOrder?.id) return;
     setSubmitting(true);
     try {
       const updated = await handleConfirmPayment(lastOrder.id);
       setLastOrder(updated);
+      triggerConfettiBurst(evt?.currentTarget);
       onNotify(
-        updated.paymentMode === 'knospay_escrow'
-          ? `KnosPay đã ghi nhận giữ tiền cho đơn #${updated.orderCode}`
-          : `Đơn #${updated.orderCode} đã xác nhận thanh toán trực tiếp`
+        updated.paymentMode ==='knospay_escrow'
+          ?`KnosPay đã ghi nhận giữ tiền cho đơn #${updated.orderCode}`
+          :`Đơn #${updated.orderCode} đã xác nhận thanh toán trực tiếp`
       );
     } catch (err) {
-      onNotify(err.message || 'Lỗi xác nhận thanh toán');
+      onNotify(err.message ||'Lỗi xác nhận thanh toán');
     } finally {
       setSubmitting(false);
     }
@@ -439,24 +451,24 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
       className={`fixed inset-0 z-40 flex justify-center bg-black/55 ${
         isMobile ? 'items-end p-0' : 'items-center p-4'
       }`}
-      onClick={onClose}
+      onClick={handleClose}
     >
       <div
-        className={`group-fade w-full overflow-y-auto border border-borderSubtle bg-surface shadow-[var(--shadow-float)] space-y-4 ${
+        className={`group-fade w-full overflow-y-auto bg-surface shadow-[var(--shadow-float)] space-y-4 ${
           isMobile
-            ? 'animate-sheet-up max-h-[92svh] rounded-t-2xl border-b-0 px-4 pt-2 pb-safe'
+            ? 'animate-sheet-up max-h-[92svh] rounded-t-2xl -0 px-4 pt-2 pb-safe'
             : 'max-h-[90svh] max-w-lg rounded-2xl p-6'
         }`}
         onClick={(e) => e.stopPropagation()}
       >
         {isMobile && (
-          <div className="mx-auto h-1 w-10 rounded-full bg-borderStrong" aria-hidden="true" />
+          <div className="mx-auto h-1 w-10 rounded-full bg-muted/35" aria-hidden="true"/>
         )}
-        <div className="flex items-center justify-between border-b border-borderSubtle pb-3">
+        <div className="flex items-center justify-between pb-3">
           <h2 className="text-base font-medium text-ink">Đặt mua &amp; Thanh toán UniCo</h2>
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleClose}
             aria-label="Đóng"
             className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-surfaceAlt hover:text-ink transition-colors duration-150 ease-unslop"
           >
@@ -465,7 +477,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
         </div>
 
         {!user?.verified && (
-          <div className="rounded-xl border border-warning/30 bg-warningSoft p-3.5 text-xs space-y-2">
+          <div className="rounded-xl bg-warningSoft p-3.5 text-xs space-y-2">
             <div className="flex items-center gap-1.5 font-medium text-warning">
               <AlertTriangle className="h-4 w-4 shrink-0" strokeWidth={1.5} />
               <span>
@@ -476,7 +488,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
             <button
               type="button"
               onClick={() => {
-                onClose();
+                handleClose();
                 onOpenAuth();
               }}
               className="inline-flex h-8 items-center rounded-lg bg-warning px-3 text-xs font-medium text-white shadow-[var(--shadow-warning)] hover:opacity-90"
@@ -488,7 +500,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
 
         {!lastOrder && liveItem && (
           <form onSubmit={onCreateOrder} className="space-y-4">
-            <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3 flex items-center justify-between gap-2 text-xs">
+            <div className="rounded-xl bg-surfaceAlt/60 p-3 flex items-center justify-between gap-2 text-xs">
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="font-medium text-ink truncate">{liveItem.title}</div>
                 <div className="text-secondary flex items-center gap-1.5">
@@ -506,7 +518,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                   disabled={qty <= 1}
                   onClick={() => setQty((q) => Math.max(1, q - 1))}
                   aria-label="Giảm số lượng"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-borderSubtle bg-surface text-ink hover:border-borderStrong disabled:opacity-40"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-surface text-ink disabled:opacity-40"
                 >
                   <Minus className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </button>
@@ -516,7 +528,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                   disabled={maxStock !== null && qty >= maxStock}
                   onClick={() => setQty((q) => (maxStock !== null ? Math.min(maxStock, q + 1) : q + 1))}
                   aria-label="Tăng số lượng"
-                  className="inline-flex h-7 w-7 items-center justify-center rounded-md border border-borderSubtle bg-surface text-ink hover:border-borderStrong disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-surface text-ink disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Plus className="h-3.5 w-3.5" strokeWidth={1.5} />
                 </button>
@@ -529,10 +541,10 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                 <button
                   type="button"
                   onClick={() => setPaymentMode('knospay_escrow')}
-                  className={`btn-multiline rounded-xl border p-3 text-left text-xs transition-colors duration-150 ease-unslop ${
-                    paymentMode === 'knospay_escrow'
-                      ? 'border-positive bg-positiveSoft'
-                      : 'border-borderSubtle bg-surfaceAlt/60 hover:border-borderStrong'
+                  className={`btn-multiline rounded-xl p-3 text-left text-xs transition-colors duration-150 ease-unslop ${
+                    paymentMode ==='knospay_escrow'
+                      ? 'bg-positiveSoft'
+                      : 'bg-surfaceAlt/60'
                   }`}
                 >
                   <div className="font-medium text-positive">KnosPay · Giữ tiền trung gian</div>
@@ -543,10 +555,10 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                 <button
                   type="button"
                   onClick={() => setPaymentMode('direct')}
-                  className={`btn-multiline rounded-xl border p-3 text-left text-xs transition-colors duration-150 ease-unslop ${
-                    paymentMode === 'direct'
-                      ? 'border-borderStrong bg-surfaceAlt'
-                      : 'border-borderSubtle bg-surfaceAlt/60 hover:border-borderStrong'
+                  className={`btn-multiline rounded-xl p-3 text-left text-xs transition-colors duration-150 ease-unslop ${
+                    paymentMode ==='direct'
+                      ? 'bg-surfaceAlt'
+                      : 'bg-surfaceAlt/60'
                   }`}
                 >
                   <div className="font-medium text-ink">Thanh toán trực tiếp</div>
@@ -560,15 +572,15 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
             <div className="space-y-2">
               <div className="text-xs font-medium text-ink">2. Kênh thanh toán</div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                {['VietQR', 'MoMo', 'ZaloPay', ...(paymentMode === 'direct' ? ['Campus COD'] : [])].map((m) => (
+                {['VietQR','MoMo','ZaloPay', ...(paymentMode ==='direct'? ['Campus COD'] : [])].map((m) => (
                   <button
                     key={m}
                     type="button"
                     onClick={() => setPaymentMethod(m)}
-                    className={`h-9 rounded-lg border px-2 font-medium transition-colors duration-150 ease-unslop ${
+                    className={`h-9 rounded-lg px-2 font-medium transition-colors duration-150 ease-unslop ${
                       paymentMethod === m
-                        ? 'border-ink bg-ink text-canvas'
-                        : 'border-borderSubtle bg-surfaceAlt/60 text-ink hover:border-borderStrong'
+                        ? 'bg-ink text-canvas'
+                        : 'bg-surfaceAlt/60 text-ink'
                     }`}
                   >
                     {m}
@@ -583,7 +595,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                 <input
                   value={pickupNote}
                   onChange={(e) => setPickupNote(e.target.value)}
-                  className="h-9 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-ink"
+                  className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-ink"
                 />
               </div>
               <div>
@@ -592,7 +604,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                   value={desiredDeadline}
                   onChange={(e) => setDesiredDeadline(e.target.value)}
                   placeholder="VD: Chiều thứ 6 / 17h30 cổng trường"
-                  className="h-9 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-ink placeholder:text-muted"
+                  className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
                 />
               </div>
             </div>
@@ -603,20 +615,20 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                 value={orderRequirement}
                 onChange={(e) => setOrderRequirement(e.target.value)}
                 placeholder="VD: Hoa len phối trắng-vàng, slide 15 trang"
-                className="h-9 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-ink placeholder:text-muted"
+                className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
               />
             </div>
 
-            <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-4 text-xs space-y-1.5">
+            <div className="rounded-xl bg-surfaceAlt/60 p-4 text-xs space-y-1.5">
               <div className="flex justify-between text-secondary">
                 <span>Tạm tính</span>
                 <span className="font-mono tabular-nums">{subtotal.toLocaleString('vi-VN')}₫</span>
               </div>
               <div className="flex justify-between text-secondary">
-                <span>{paymentMode === 'knospay_escrow' ? 'Phí bảo vệ KnosPay' : 'Phí trung gian'}</span>
+                <span>{paymentMode ==='knospay_escrow'? 'Phí bảo vệ KnosPay' : 'Phí trung gian'}</span>
                 <span className="font-mono tabular-nums">{knosPayFee.toLocaleString('vi-VN')}₫</span>
               </div>
-              <div className="flex justify-between font-medium text-sm text-ink pt-2 border-t border-borderSubtle">
+              <div className="flex justify-between font-medium text-sm text-ink pt-2">
                 <span>Tổng thanh toán</span>
                 <span className="font-mono tabular-nums text-accent">{estimatedTotal.toLocaleString('vi-VN')}₫</span>
               </div>
@@ -631,8 +643,8 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
             <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
-                onClick={onClose}
-                className="h-9 rounded-lg border border-borderSubtle px-3 text-xs font-medium text-secondary hover:text-ink"
+                onClick={handleClose}
+                className="h-9 rounded-lg bg-surfaceAlt px-3 text-xs font-medium text-secondary hover:bg-accentSoft hover:text-ink transition-colors"
               >
                 Hủy
               </button>
@@ -641,55 +653,70 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                 disabled={submitting || overLimit || (maxStock !== null && maxStock <= 0)}
                 className="h-9 flex-1 rounded-lg bg-accent font-medium text-xs text-white shadow-[var(--shadow-accent)] hover:bg-accentHover dark:bg-ink dark:text-canvas disabled:opacity-50"
               >
-                {submitting ? 'Đang tạo đơn' : `Đặt hàng (${estimatedTotal.toLocaleString('vi-VN')}₫)`}
+                {submitting ? 'Đang tạo đơn' :`Đặt hàng (${estimatedTotal.toLocaleString('vi-VN')}₫)`}
               </button>
             </div>
           </form>
         )}
 
         {lastOrder && (
-          <div className="rounded-xl border border-positive/30 bg-positiveSoft p-4 space-y-3 text-xs">
-            <div className="flex items-center justify-between font-medium text-ink">
+          <div className="rounded-xl bg-positiveSoft p-4 space-y-3 text-xs">
+            <div className="flex items-center justify-between gap-2 font-medium text-ink">
               <span className="font-mono tabular-nums">Đơn mới tạo: #{lastOrder.orderCode}</span>
-              <span className="text-positive">{STATUS_LABELS[lastOrder.status] || lastOrder.status}</span>
+              <span className="inline-flex items-center gap-1.5 text-positive">
+                {(lastOrder.status ==='escrow_holding'|| lastOrder.status ==='paid'|| lastOrder.status ==='completed') && (
+                  <SuccessCheck size={14} />
+                )}
+                <BlurTextSwap
+                  text={STATUS_LABELS[lastOrder.status] || lastOrder.status}
+                  swapKey={`${lastOrder.id}-${lastOrder.status}`}
+                />
+              </span>
             </div>
             <div className="text-secondary">
-              Cơ chế: <span className="font-medium text-ink">{lastOrder.paymentMode === 'knospay_escrow' ? 'KnosPay Giữ tiền trung gian' : 'Thanh toán trực tiếp'}</span> · Kênh: <span className="font-medium text-ink">{lastOrder.paymentMethod}</span> · Tổng:{' '}
+              Cơ chế: <span className="font-medium text-ink">{lastOrder.paymentMode ==='knospay_escrow'? 'KnosPay Giữ tiền trung gian' : 'Thanh toán trực tiếp'}</span> · Kênh: <span className="font-medium text-ink">{lastOrder.paymentMethod}</span> · Tổng:{''}
               <span className="font-mono font-medium tabular-nums text-ink">{Number(lastOrder.totalAmount).toLocaleString('vi-VN')}₫</span>
             </div>
             {lastOrder.paymentPayload?.qrUrl && (
               <div className="flex flex-col items-center gap-2 rounded-lg bg-white p-3 text-[#14141A]">
-                <img src={lastOrder.paymentPayload.qrUrl} alt={`QR ${lastOrder.orderCode}`} className="h-44 w-44 object-contain" />
+                <img src={lastOrder.paymentPayload.qrUrl} alt={`QR ${lastOrder.orderCode}`} className="h-44 w-44 object-contain"/>
                 <span className="font-mono text-xs font-medium">Nội dung CK: {lastOrder.paymentPayload.transferContent}</span>
               </div>
             )}
             {lastOrder.paymentPayload?.deeplinkHint && (
-              <div className="rounded-lg border border-borderSubtle bg-surface p-2.5 text-xs text-secondary">
+              <div className="rounded-lg bg-surface p-2.5 text-xs text-secondary">
                 Mô phỏng {lastOrder.paymentPayload.provider} · Nội dung: <span className="font-mono font-medium text-ink">{lastOrder.paymentPayload.transferContent}</span>
               </div>
             )}
-            <div className="flex flex-wrap gap-2 pt-1">
-              {(lastOrder.status === 'awaiting_payment' || lastOrder.status === 'confirmed_pickup') && (
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              {(lastOrder.status ==='awaiting_payment'|| lastOrder.status ==='confirmed_pickup') && (
                 <button
                   type="button"
                   disabled={submitting}
-                  onClick={onSimulatePaid}
+                  onClick={(e) => onSimulatePaid(e)}
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-positive px-3.5 font-medium text-white shadow-[var(--shadow-positive)] hover:opacity-90"
                 >
                   <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />
-                  {lastOrder.paymentMode === 'knospay_escrow' ? 'Giả lập chuyển tiền vào KnosPay' : 'Xác nhận đã thanh toán'}
+                  {lastOrder.paymentMode ==='knospay_escrow'? 'Giả lập chuyển tiền vào KnosPay' : 'Xác nhận đã thanh toán'}
                 </button>
               )}
               <button
                 type="button"
                 onClick={() => {
                   const targetId = lastOrder?.id;
-                  onClose();
+                  handleClose();
                   onOpenOrders(targetId);
                 }}
-                className="inline-flex h-9 items-center rounded-lg border border-borderSubtle bg-surface px-3.5 font-medium text-ink hover:border-borderStrong"
+                className="inline-flex h-9 items-center rounded-lg bg-surface px-3.5 font-medium text-ink"
               >
                 Theo dõi đơn và đánh giá
+              </button>
+              <button
+                type="button"
+                onClick={handleClose}
+                className="inline-flex h-9 items-center rounded-lg bg-surfaceAlt px-3 font-medium text-secondary hover:text-ink"
+              >
+                Đóng
               </button>
             </div>
           </div>

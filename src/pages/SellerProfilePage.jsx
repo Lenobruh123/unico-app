@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useMemo, useState } from'react';
+import { Link, useNavigate, useParams, useSearchParams } from'react-router-dom';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -10,15 +10,15 @@ import {
   ShieldCheck,
   ShoppingBag,
   Star
-} from 'lucide-react';
-import { useStore } from '../context/StoreContext';
-import ProductCard from '../components/ProductCard';
+} from'lucide-react';
+import { useStore } from'../context/StoreContext';
+import ProductCard from'../components/ProductCard';
 
 const TYPE_TABS = [
-  { id: 'all', label: 'Tất cả tin' },
-  { id: '2hand', label: 'Đồ 2hand' },
-  { id: 'service', label: 'Dịch vụ HSSV' },
-  { id: 'diy', label: 'Góc DIY' }
+  { id: 'all', label: 'Tất cả tin'},
+  { id: '2hand', label: 'Đồ 2hand'},
+  { id: 'service', label: 'Dịch vụ HSSV'},
+  { id: 'diy', label: 'Góc DIY'}
 ];
 
 const VERIFY_LABELS = {
@@ -46,10 +46,10 @@ export default function SellerProfilePage({ onNotify }) {
   const [activeType, setActiveType] = useState('all');
 
   const pool = allListings.length ? allListings : listings;
-  const sellerNameParam = searchParams.get('seller') || '';
+  const sellerNameParam = searchParams.get('seller') ||'';
 
   const accountListings = useMemo(() => {
-    return pool.filter((item) => (item.sellerId || 'u-local') === sellerId);
+    return pool.filter((item) => (item.sellerId ||'u-local') === sellerId);
   }, [pool, sellerId]);
 
   const sellerListings = useMemo(() => {
@@ -100,7 +100,7 @@ export default function SellerProfilePage({ onNotify }) {
   }, [sellerListings, accountListings, matchedUser, sellerNameParam, sellerId]);
 
   const filteredListings = useMemo(() => {
-    if (activeType === 'all') return sellerListings;
+    if (activeType ==='all') return sellerListings;
     return sellerListings.filter((item) => item.type === activeType);
   }, [sellerListings, activeType]);
 
@@ -110,7 +110,7 @@ export default function SellerProfilePage({ onNotify }) {
       .filter((rev) => listingMap.has(rev.listingId))
       .map((rev) => ({
         ...rev,
-        listingTitle: listingMap.get(rev.listingId)?.title || 'Sản phẩm UniCo'
+        listingTitle: listingMap.get(rev.listingId)?.title ||'Sản phẩm UniCo'
       }));
   }, [reviews, sellerListings]);
 
@@ -152,11 +152,11 @@ export default function SellerProfilePage({ onNotify }) {
   if (loading && !sellerProfile) {
     return (
       <div className="mx-auto max-w-6xl px-3 sm:px-6 py-6 space-y-5">
-        <div className="h-40 rounded-2xl bg-surfaceAlt/80" />
+        <div className="h-40 rounded-2xl bg-surfaceAlt/80"/>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="h-72 rounded-xl bg-surfaceAlt/80" />
-          <div className="h-72 rounded-xl bg-surfaceAlt/80" />
-          <div className="h-72 rounded-xl bg-surfaceAlt/80" />
+          <div className="h-72 rounded-xl bg-surfaceAlt/80"/>
+          <div className="h-72 rounded-xl bg-surfaceAlt/80"/>
+          <div className="h-72 rounded-xl bg-surfaceAlt/80"/>
         </div>
       </div>
     );
@@ -165,7 +165,7 @@ export default function SellerProfilePage({ onNotify }) {
   if (!sellerProfile) {
     return (
       <div className="mx-auto max-w-3xl px-4 sm:px-6 py-12">
-        <div className="rounded-2xl border border-borderSubtle bg-surface p-8 sm:p-12 text-center space-y-4">
+        <div className="rounded-2xl bg-surface/95 shadow-[var(--shadow-sm)] p-8 sm:p-12 text-center space-y-4">
           <h1 className="text-lg font-medium text-ink">Không tìm thấy hồ sơ người bán</h1>
           <p className="text-xs sm:text-sm text-secondary max-w-md mx-auto">
             Tài khoản này chưa có tin đăng công khai hoặc đường dẫn không hợp lệ.
@@ -199,17 +199,17 @@ export default function SellerProfilePage({ onNotify }) {
         <button
           type="button"
           onClick={handleShareShop}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-ink hover:border-borderStrong transition-colors duration-150 ease-unslop"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-ink transition-colors duration-150 ease-unslop"
         >
           <Share2 className="h-3.5 w-3.5 text-secondary" strokeWidth={1.6} />
           <span>Chia sẻ shop</span>
         </button>
       </div>
 
-      <section className="rounded-2xl border border-borderSubtle bg-surface p-4 sm:p-6 shadow-[var(--shadow-sm)] space-y-5">
+      <section className="rounded-2xl bg-surface p-4 sm:p-6 shadow-[var(--shadow-sm)] space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3.5 sm:gap-4 min-w-0">
-            <div className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-2xl border border-borderSubtle bg-surfaceAlt text-lg sm:text-xl font-medium text-ink">
+            <div className="flex h-14 w-14 sm:h-16 sm:w-16 shrink-0 items-center justify-center rounded-2xl bg-surfaceAlt text-lg sm:text-xl font-medium text-ink">
               {sellerProfile.name.trim().charAt(0).toUpperCase()}
             </div>
             <div className="min-w-0 space-y-1.5">
@@ -218,7 +218,7 @@ export default function SellerProfilePage({ onNotify }) {
                   {sellerProfile.name}
                 </h1>
                 {sellerProfile.verified && (
-                  <span className="inline-flex items-center gap-1 rounded-md border border-positive/25 bg-positiveSoft px-2 py-0.5 text-xs font-medium text-positive">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-positiveSoft px-2 py-0.5 text-xs font-medium text-positive">
                     <BadgeCheck className="h-3.5 w-3.5" strokeWidth={1.6} />
                     HSSV đã xác thực
                   </span>
@@ -232,7 +232,7 @@ export default function SellerProfilePage({ onNotify }) {
                 {sellerProfile.verifiedMethod && (
                   <span className="inline-flex items-center gap-1 text-positive">
                     <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.6} />
-                    {VERIFY_LABELS[sellerProfile.verifiedMethod] || 'Đã xác thực nội khu'}
+                    {VERIFY_LABELS[sellerProfile.verifiedMethod] ||'Đã xác thực nội khu'}
                   </span>
                 )}
               </div>
@@ -243,15 +243,15 @@ export default function SellerProfilePage({ onNotify }) {
             <button
               type="button"
               onClick={() => setSearchParams({})}
-              className="inline-flex h-8 shrink-0 items-center rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-xs font-medium text-ink hover:border-borderStrong"
+              className="inline-flex h-8 shrink-0 items-center rounded-lg bg-surfaceAlt px-3 text-xs font-medium text-ink"
             >
               Xem toàn bộ ({accountListings.length} tin)
             </button>
           )}
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 pt-2 border-t border-borderSubtle text-xs">
-          <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3 space-y-1">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 pt-2 text-xs">
+          <div className="rounded-xl bg-surfaceAlt/60 p-3 space-y-1">
             <div className="flex items-center gap-1.5 text-muted">
               <Package className="h-3.5 w-3.5" strokeWidth={1.6} />
               <span>Tin đang đăng</span>
@@ -261,7 +261,7 @@ export default function SellerProfilePage({ onNotify }) {
             </div>
           </div>
 
-          <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3 space-y-1">
+          <div className="rounded-xl bg-surfaceAlt/60 p-3 space-y-1">
             <div className="flex items-center gap-1.5 text-muted">
               <ShoppingBag className="h-3.5 w-3.5" strokeWidth={1.6} />
               <span>Lượt đã bán</span>
@@ -271,27 +271,27 @@ export default function SellerProfilePage({ onNotify }) {
             </div>
           </div>
 
-          <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3 space-y-1">
+          <div className="rounded-xl bg-surfaceAlt/60 p-3 space-y-1">
             <div className="flex items-center gap-1.5 text-muted">
               <Star className="h-3.5 w-3.5 text-warning" strokeWidth={1.6} />
               <span>Đánh giá uy tín</span>
             </div>
             <div className="font-mono text-base sm:text-lg font-medium tabular-nums text-ink">
-              {stats.ratingAvg ? `${stats.ratingAvg}/5` : 'Mới'}{' '}
+              {stats.ratingAvg ?`${stats.ratingAvg}/5`: 'Mới'}{''}
               <span className="font-sans text-xs font-normal text-muted">
                 ({stats.reviewCount} lượt)
               </span>
             </div>
           </div>
 
-          <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3 space-y-1">
+          <div className="rounded-xl bg-surfaceAlt/60 p-3 space-y-1">
             <div className="flex items-center gap-1.5 text-muted">
               <MapPin className="h-3.5 w-3.5" strokeWidth={1.6} />
               <span>Điểm hẹn chính</span>
             </div>
             <div className="text-xs font-medium text-ink line-clamp-2">
               {stats.pickupLocations.length > 0
-                ? stats.pickupLocations.join(' · ')
+                ? stats.pickupLocations.join('·')
                 : sellerProfile.school}
             </div>
           </div>
@@ -314,7 +314,7 @@ export default function SellerProfilePage({ onNotify }) {
                   className={`inline-flex h-8 shrink-0 items-center rounded-lg px-3 text-xs font-medium transition-colors duration-150 ease-unslop ${
                     active
                       ? 'bg-ink text-canvas'
-                      : 'bg-surface border border-borderSubtle text-secondary hover:text-ink'
+                      : 'bg-surface text-secondary hover:text-ink'
                   }`}
                 >
                   {t.label}
@@ -325,13 +325,13 @@ export default function SellerProfilePage({ onNotify }) {
         </div>
 
         {filteredListings.length === 0 ? (
-          <div className="rounded-xl border border-borderSubtle bg-surface p-8 text-center space-y-2">
+          <div className="rounded-xl bg-surface/95 shadow-[var(--shadow-sm)] p-8 text-center space-y-2">
             <p className="text-xs text-muted">Không có tin đăng nào trong phân loại này.</p>
-            {activeType !== 'all' && (
+            {activeType !=='all'&& (
               <button
                 type="button"
                 onClick={() => setActiveType('all')}
-                className="inline-flex h-8 items-center rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-xs font-medium text-ink hover:border-borderStrong"
+                className="inline-flex h-8 items-center rounded-lg bg-surfaceAlt px-3 text-xs font-medium text-ink"
               >
                 Xem tất cả tin của shop
               </button>
@@ -362,11 +362,11 @@ export default function SellerProfilePage({ onNotify }) {
         )}
       </section>
 
-      <section className="rounded-2xl border border-borderSubtle bg-surface p-4 sm:p-6 space-y-3">
+      <section className="rounded-2xl bg-surface/95 shadow-[var(--shadow-sm)] p-4 sm:p-6 space-y-3">
         <div className="flex items-center justify-between text-xs font-medium text-ink">
           <span className="inline-flex items-center gap-1.5 text-sm">
             <Star className="h-4 w-4 text-warning" strokeWidth={1.6} />
-            Đánh giá từ người mua{' '}
+            Đánh giá từ người mua{''}
             <span className="font-mono text-xs tabular-nums text-muted">({sellerReviews.length})</span>
           </span>
           {stats.ratingAvg && (
@@ -381,7 +381,7 @@ export default function SellerProfilePage({ onNotify }) {
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {sellerReviews.map((r) => (
-              <div key={r.id} className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 text-xs space-y-1.5">
+              <div key={r.id} className="rounded-xl bg-surfaceAlt/60 p-3.5 text-xs space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium text-ink">
                     {r.reviewerName} <span className="font-normal text-muted">({r.reviewerSchool})</span>
@@ -399,7 +399,7 @@ export default function SellerProfilePage({ onNotify }) {
                 </Link>
                 <blockquote className="hanging-quote text-secondary leading-relaxed">{r.comment}</blockquote>
                 {r.usedKnosPay && (
-                  <span className="inline-block rounded-md border border-positive/25 bg-positiveSoft px-2 py-0.5 text-[11px] font-medium text-positive">
+                  <span className="inline-block rounded-md bg-positiveSoft px-2 py-0.5 text-[11px] font-medium text-positive">
                     Đã xác thực qua KnosPay
                   </span>
                 )}

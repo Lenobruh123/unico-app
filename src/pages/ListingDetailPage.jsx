@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useMemo } from'react';
+import { Link, useNavigate, useParams } from'react-router-dom';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -11,32 +11,32 @@ import {
   ShieldCheck,
   Star,
   Store
-} from 'lucide-react';
-import { useStore } from '../context/StoreContext';
-import ProductCard from '../components/ProductCard';
+} from'lucide-react';
+import { useStore } from'../context/StoreContext';
+import ProductCard from'../components/ProductCard';
 
 const TYPE_LABELS = {
-  '2hand': 'Đồ 2hand',
+  '2hand' : 'Đồ 2hand',
   service: 'Dịch vụ HSSV',
   diy: 'Góc DIY'
 };
 
 function DetailSpecs({ item }) {
   const d = item.details || {};
-  if (item.type === 'service') {
+  if (item.type ==='service') {
     return (
-      <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-4 text-xs space-y-2">
+      <div className="rounded-xl bg-surfaceAlt/60 p-4 text-xs space-y-2">
         <div className="font-medium text-ink">Thông tin riêng · Dịch vụ HSSV</div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-0.5">
-          <div className="rounded-lg border border-borderSubtle bg-surface p-2.5">
+          <div className="rounded-lg bg-surface p-2.5">
             <div className="text-[11px] text-muted">Thời gian bàn giao</div>
             <div className="mt-0.5 font-medium text-ink">{d.turnaround || item.condition}</div>
           </div>
-          <div className="rounded-lg border border-borderSubtle bg-surface p-2.5">
+          <div className="rounded-lg bg-surface p-2.5">
             <div className="text-[11px] text-muted">Chỉnh sửa / hỗ trợ</div>
-            <div className="mt-0.5 font-medium text-ink">{d.revisions || 'Hỗ trợ chỉnh sửa theo thỏa thuận'}</div>
+            <div className="mt-0.5 font-medium text-ink">{d.revisions ||'Hỗ trợ chỉnh sửa theo thỏa thuận'}</div>
           </div>
-          <div className="rounded-lg border border-borderSubtle bg-surface p-2.5">
+          <div className="rounded-lg bg-surface p-2.5">
             <div className="text-[11px] text-muted">Hình thức giao</div>
             <div className="mt-0.5 font-medium text-ink">{d.deliveryFormat || item.location}</div>
           </div>
@@ -44,42 +44,42 @@ function DetailSpecs({ item }) {
       </div>
     );
   }
-  if (item.type === 'diy') {
+  if (item.type ==='diy') {
     return (
-      <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-4 text-xs space-y-2">
+      <div className="rounded-xl bg-surfaceAlt/60 p-4 text-xs space-y-2">
         <div className="font-medium text-ink">Thông tin riêng · Góc DIY thủ công</div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-0.5">
-          <div className="rounded-lg border border-borderSubtle bg-surface p-2.5">
+          <div className="rounded-lg bg-surface p-2.5">
             <div className="text-[11px] text-muted">Thời gian hoàn thiện</div>
             <div className="mt-0.5 font-medium text-ink">{d.leadTime || item.condition}</div>
           </div>
-          <div className="rounded-lg border border-borderSubtle bg-surface p-2.5">
+          <div className="rounded-lg bg-surface p-2.5">
             <div className="text-[11px] text-muted">Tùy chỉnh theo yêu cầu</div>
-            <div className="mt-0.5 font-medium text-ink">{d.customizable || 'Có nhận đặt theo mẫu'}</div>
+            <div className="mt-0.5 font-medium text-ink">{d.customizable ||'Có nhận đặt theo mẫu'}</div>
           </div>
-          <div className="rounded-lg border border-borderSubtle bg-surface p-2.5">
+          <div className="rounded-lg bg-surface p-2.5">
             <div className="text-[11px] text-muted">Chất liệu</div>
-            <div className="mt-0.5 font-medium text-ink">{d.material || 'Thủ công HSSV'}</div>
+            <div className="mt-0.5 font-medium text-ink">{d.material ||'Thủ công HSSV'}</div>
           </div>
         </div>
       </div>
     );
   }
   return (
-    <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-4 text-xs space-y-2">
+    <div className="rounded-xl bg-surfaceAlt/60 p-4 text-xs space-y-2">
       <div className="font-medium text-ink">Thông tin riêng · Đồ 2hand HSSV</div>
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-0.5">
-        <div className="rounded-lg border border-borderSubtle bg-surface p-2.5">
+        <div className="rounded-lg bg-surface p-2.5">
           <div className="text-[11px] text-muted">Tình trạng</div>
           <div className="mt-0.5 font-medium text-ink">{item.condition}</div>
         </div>
-        <div className="rounded-lg border border-borderSubtle bg-surface p-2.5">
+        <div className="rounded-lg bg-surface p-2.5">
           <div className="text-[11px] text-muted">Mức độ đã dùng</div>
-          <div className="mt-0.5 font-medium text-ink">{d.usageDuration || 'Đã qua sử dụng'}</div>
+          <div className="mt-0.5 font-medium text-ink">{d.usageDuration ||'Đã qua sử dụng'}</div>
         </div>
-        <div className="rounded-lg border border-borderSubtle bg-surface p-2.5">
+        <div className="rounded-lg bg-surface p-2.5">
           <div className="text-[11px] text-muted">Cam kết &amp; kiểm tra</div>
-          <div className="mt-0.5 font-medium text-ink">{d.warrantyNote || 'Kiểm tra khi nhận hàng'}</div>
+          <div className="mt-0.5 font-medium text-ink">{d.warrantyNote ||'Kiểm tra khi nhận hàng'}</div>
         </div>
       </div>
     </div>
@@ -108,9 +108,9 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
 
   const sellerListings = useMemo(() => {
     if (!item) return [];
-    const targetSellerId = item.sellerId || 'u-local';
+    const targetSellerId = item.sellerId ||'u-local';
     return pool
-      .filter((x) => x.id !== item.id && (x.sellerId || 'u-local') === targetSellerId)
+      .filter((x) => x.id !== item.id && (x.sellerId ||'u-local') === targetSellerId)
       .slice(0, 3);
   }, [pool, item]);
 
@@ -144,10 +144,10 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
   if (loading && !item) {
     return (
       <div className="mx-auto max-w-6xl px-3 sm:px-6 py-6 space-y-5">
-        <div className="h-8 w-44 rounded-lg bg-surfaceAlt/80" />
+        <div className="h-8 w-44 rounded-lg bg-surfaceAlt/80"/>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-6 h-80 sm:h-96 rounded-2xl bg-surfaceAlt/80" />
-          <div className="lg:col-span-6 h-80 sm:h-96 rounded-2xl bg-surfaceAlt/80" />
+          <div className="lg:col-span-6 h-80 sm:h-96 rounded-2xl bg-surfaceAlt/80"/>
+          <div className="lg:col-span-6 h-80 sm:h-96 rounded-2xl bg-surfaceAlt/80"/>
         </div>
       </div>
     );
@@ -156,7 +156,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
   if (!item) {
     return (
       <div className="mx-auto max-w-3xl px-4 sm:px-6 py-12">
-        <div className="rounded-2xl border border-borderSubtle bg-surface p-8 sm:p-12 text-center space-y-4">
+        <div className="rounded-2xl bg-surface/95 shadow-[var(--shadow-sm)] p-8 sm:p-12 text-center space-y-4">
           <h1 className="text-lg font-medium text-ink">Không tìm thấy tin đăng này</h1>
           <p className="text-xs sm:text-sm text-secondary max-w-md mx-auto">
             Sản phẩm hoặc dịch vụ có thể đã được người bán gỡ xuống hoặc đường dẫn không còn tồn tại.
@@ -175,12 +175,12 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
     );
   }
 
-  const remainingStock = typeof item.stock === 'number' ? item.stock : 1;
-  const isSoldOut2hand = item.type === '2hand' && remainingStock <= 0;
+  const remainingStock = typeof item.stock ==='number'? item.stock : 1;
+  const isSoldOut2hand = item.type ==='2hand'&& remainingStock <= 0;
   const liked = isFavorite(item.id);
-  const sellerProfileId = encodeURIComponent(item.sellerId || 'u-local');
-  const sellerQuery = item.sellerName ? `?seller=${encodeURIComponent(item.sellerName)}` : '';
-  const sellerProfilePath = `/seller/${sellerProfileId}${sellerQuery}`;
+  const sellerProfileId = encodeURIComponent(item.sellerId ||'u-local');
+  const sellerQuery = item.sellerName ?`?seller=${encodeURIComponent(item.sellerName)}`: '';
+  const sellerProfilePath =`/seller/${sellerProfileId}${sellerQuery}`;
 
   return (
     <div className="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-6 space-y-6">
@@ -203,7 +203,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
         <button
           type="button"
           onClick={handleShareLink}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-ink hover:border-borderStrong transition-colors duration-150 ease-unslop"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-ink transition-colors duration-150 ease-unslop"
         >
           <Share2 className="h-3.5 w-3.5 text-secondary" strokeWidth={1.6} />
           <span>Sao chép link</span>
@@ -212,7 +212,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
         <div className="lg:col-span-6 space-y-4">
-          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl border border-borderSubtle bg-surfaceAlt shadow-[var(--shadow-sm)]">
+          <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-surfaceAlt shadow-[var(--shadow-sm)]">
             <img
               src={item.image}
               alt={item.title}
@@ -234,7 +234,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
             <button
               type="button"
               aria-pressed={liked}
-              aria-label={liked ? `Bỏ tim ${item.title}` : `Tim ${item.title}`}
+              aria-label={liked ?`Bỏ tim ${item.title}`:`Tim ${item.title}`}
               onClick={() => {
                 const res = toggleFavorite(item);
                 if (onNotify && res?.message) onNotify(res.message);
@@ -254,11 +254,11 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
 
           <Link
             to={sellerProfilePath}
-            className="flex items-center justify-between gap-3 rounded-2xl border border-borderSubtle bg-surface p-4 hover:border-borderStrong transition-colors duration-150 ease-unslop group"
+            className="flex items-center justify-between gap-3 rounded-2xl bg-surface/95 shadow-[var(--shadow-sm)] p-4 transition-colors duration-150 ease-unslop group"
           >
             <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-borderSubtle bg-surfaceAlt font-medium text-sm text-ink">
-                {(item.sellerName || 'U').trim().charAt(0).toUpperCase()}
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surfaceAlt font-medium text-sm text-ink">
+                {(item.sellerName ||'U').trim().charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0 space-y-0.5">
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -266,7 +266,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
                     {item.sellerName}
                   </span>
                   {item.verifiedSeller && (
-                    <span className="inline-flex items-center gap-1 rounded-md border border-positive/25 bg-positiveSoft px-1.5 py-0.5 text-[11px] font-medium text-positive">
+                    <span className="inline-flex items-center gap-1 rounded-md bg-positiveSoft px-1.5 py-0.5 text-[11px] font-medium text-positive">
                       <BadgeCheck className="h-3.5 w-3.5" strokeWidth={1.6} />
                       HSSV xác thực
                     </span>
@@ -275,14 +275,14 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
                 <div className="text-xs text-muted truncate">{item.school}</div>
               </div>
             </div>
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-borderSubtle bg-surfaceAlt px-3 py-1.5 text-xs font-medium text-ink group-hover:border-borderStrong">
+            <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-surfaceAlt px-3 py-1.5 text-xs font-medium text-ink">
               <Store className="h-3.5 w-3.5 text-secondary" strokeWidth={1.6} />
               <span>Xem shop</span>
             </span>
           </Link>
         </div>
 
-        <div className="lg:col-span-6 rounded-2xl border border-borderSubtle bg-surface p-4 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]">
+        <div className="lg:col-span-6 rounded-2xl bg-surface p-4 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2">
               <span className="rounded-md bg-surfaceAlt px-2.5 py-0.5 font-medium text-secondary">
@@ -302,7 +302,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
             {item.title}
           </h1>
 
-          <div className="flex flex-wrap items-baseline justify-between gap-3 rounded-xl border border-borderSubtle bg-surfaceAlt/60 px-4 py-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-3 rounded-xl bg-surfaceAlt/60 px-4 py-3">
             <div className="flex items-baseline gap-2.5">
               <span className="font-mono text-2xl font-medium tabular-nums text-ink">
                 {Number(item.price).toLocaleString('vi-VN')}₫
@@ -314,7 +314,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
               )}
             </div>
             <span className="font-mono text-xs tabular-nums text-muted">
-              {remainingStock > 0 ? `Còn ${remainingStock} sản phẩm` : 'Hết hàng'}
+              {remainingStock > 0 ?`Còn ${remainingStock} sản phẩm`: 'Hết hàng'}
             </span>
           </div>
 
@@ -330,7 +330,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
 
           <DetailSpecs item={item} />
 
-          <div className="rounded-xl border border-positive/25 bg-positiveSoft p-3.5 text-xs space-y-1.5">
+          <div className="rounded-xl bg-positiveSoft p-3.5 text-xs space-y-1.5">
             <div className="font-medium text-positive">Lựa chọn bảo vệ giao dịch khi thanh toán</div>
             <div className="text-secondary">
               <span className="font-medium text-ink">KnosPay (Giữ tiền trung gian):</span> UniCo giữ tiền an toàn tới khi bạn xác nhận đã nhận hàng, file hoặc ảnh đạt yêu cầu mới giải ngân cho người bán.
@@ -340,7 +340,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-borderSubtle">
+          <div className="flex flex-wrap items-center gap-2.5 pt-2">
             <button
               type="button"
               aria-pressed={liked}
@@ -348,10 +348,10 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
                 const res = toggleFavorite(item);
                 if (onNotify && res?.message) onNotify(res.message);
               }}
-              className={`inline-flex h-10 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
+              className={`inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
                 liked
-                  ? 'border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
-                  : 'border-borderSubtle bg-surfaceAlt text-ink hover:border-borderStrong'
+                  ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                  : 'bg-surfaceAlt text-ink'
               }`}
             >
               <Heart
@@ -364,7 +364,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
             <button
               type="button"
               onClick={() => onOpenChat && onOpenChat(item)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-borderSubtle bg-surfaceAlt px-4 text-xs font-medium text-ink hover:border-borderStrong transition-colors duration-150 ease-unslop"
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-surfaceAlt px-4 text-xs font-medium text-ink transition-colors duration-150 ease-unslop"
             >
               <MessageSquare className="h-4 w-4 text-secondary" strokeWidth={1.6} />
               <span>Chat nhanh</span>
@@ -382,11 +382,11 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
         </div>
       </div>
 
-      <section className="rounded-2xl border border-borderSubtle bg-surface p-4 sm:p-6 space-y-3">
+      <section className="rounded-2xl bg-surface/95 shadow-[var(--shadow-sm)] p-4 sm:p-6 space-y-3">
         <div className="flex items-center justify-between text-xs font-medium text-ink">
           <span className="inline-flex items-center gap-1.5 text-sm">
             <Star className="h-4 w-4 text-warning" strokeWidth={1.6} />
-            Đánh giá từ cộng đồng HSSV{' '}
+            Đánh giá từ cộng đồng HSSV{''}
             <span className="font-mono text-xs tabular-nums text-muted">({itemReviews.length})</span>
           </span>
           {item.avgRating > 0 && (
@@ -401,7 +401,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {itemReviews.map((r) => (
-              <div key={r.id} className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 text-xs space-y-1.5">
+              <div key={r.id} className="rounded-xl bg-surfaceAlt/60 p-3.5 text-xs space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-medium text-ink">
                     {r.reviewerName} <span className="font-normal text-muted">({r.reviewerSchool})</span>
@@ -413,7 +413,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
                 </div>
                 <blockquote className="hanging-quote text-secondary leading-relaxed">{r.comment}</blockquote>
                 {r.usedKnosPay && (
-                  <span className="inline-block rounded-md border border-positive/25 bg-positiveSoft px-2 py-0.5 text-[11px] font-medium text-positive">
+                  <span className="inline-block rounded-md bg-positiveSoft px-2 py-0.5 text-[11px] font-medium text-positive">
                     Đã xác thực qua KnosPay
                   </span>
                 )}

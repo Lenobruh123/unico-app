@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useRef, useState } from'react';
+import { Link } from'react-router-dom';
 import {
   BadgeCheck,
   Camera,
@@ -12,22 +12,22 @@ import {
   ShieldAlert,
   ShieldCheck,
   Upload
-} from 'lucide-react';
-import { useStore } from '../context/StoreContext';
-import { compareCardAndLiveFace, ensureFaceModelsLoaded } from '../utils/faceMatcher';
+} from'lucide-react';
+import { useStore } from'../context/StoreContext';
+import { compareCardAndLiveFace, ensureFaceModelsLoaded } from'../utils/faceMatcher';
 
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const ALLOWED_IMAGE_TYPES = ['image/jpeg','image/png','image/webp','image/gif'];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 function validateImageFile(file) {
-  if (!file) return { ok: true, error: '' };
+  if (!file) return { ok: true, error: ''};
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-    return { ok: false, error: 'Chỉ chấp nhận tệp ảnh JPG, PNG, WEBP hoặc GIF' };
+    return { ok: false, error: 'Chỉ chấp nhận tệp ảnh JPG, PNG, WEBP hoặc GIF'};
   }
   if (file.size > MAX_IMAGE_SIZE) {
-    return { ok: false, error: 'Ảnh tải lên vượt quá giới hạn 5MB' };
+    return { ok: false, error: 'Ảnh tải lên vượt quá giới hạn 5MB'};
   }
-  return { ok: true, error: '' };
+  return { ok: true, error: ''};
 }
 
 const VERIFY_METHODS = [
@@ -68,10 +68,10 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
   const [expanded, setExpanded] = useState(() => defaultExpanded || !user?.verified);
   const [verifyMethod, setVerifyMethod] = useState('card_and_face');
   const [verifyForm, setVerifyForm] = useState({
-    name: user?.name || '',
-    role: user?.role || 'Học sinh THPT',
-    school: user?.school || '',
-    contact: user?.contact || '',
+    name: user?.name ||'',
+    role: user?.role ||'Học sinh THPT',
+    school: user?.school ||'',
+    contact: user?.contact ||'',
     faceMatched: Boolean(user?.verified),
     faceSimilarity: user?.faceSimilarity ?? (user?.verified ? 92 : null),
     studentCardFile: null
@@ -107,7 +107,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
       stopCamera();
       return;
     }
-    if (verifyMethod === 'card_and_face') {
+    if (verifyMethod ==='card_and_face') {
       ensureFaceModelsLoaded().catch(() => {});
     }
   }, [expanded, verifyMethod, stopCamera]);
@@ -120,10 +120,10 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
     if (!user) return;
     setVerifyForm((prev) => ({
       ...prev,
-      name: user.name || prev.name || '',
-      role: user.role || prev.role || 'Học sinh THPT',
-      school: user.school || prev.school || '',
-      contact: user.contact || prev.contact || ''
+      name: user.name || prev.name ||'',
+      role: user.role || prev.role ||'Học sinh THPT',
+      school: user.school || prev.school ||'',
+      contact: user.contact || prev.contact ||''
     }));
     if (user.verified && !defaultExpanded) {
       setExpanded(false);
@@ -160,7 +160,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
         }
       });
     } catch {
-      setFaceFeedback('Không truy cập được webcam. Bạn có thể dùng nút "Tải ảnh chân dung" bên dưới để đối chiếu.');
+      setFaceFeedback('Không truy cập được webcam. Bạn có thể dùng nút"Tải ảnh chân dung"bên dưới để đối chiếu.');
     }
   }
 
@@ -193,7 +193,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
       }
     } catch (err) {
       setVerifyForm((prev) => ({ ...prev, faceMatched: false, faceSimilarity: null }));
-      setFaceFeedback(err.message || 'Lỗi khi đối chiếu khuôn mặt.');
+      setFaceFeedback(err.message ||'Lỗi khi đối chiếu khuôn mặt.');
     } finally {
       setMatchingFace(false);
     }
@@ -220,16 +220,16 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
       }));
       setFaceFeedback(
         result.matched
-          ? `Khớp khuôn mặt với ảnh thẻ HSSV (độ tương đồng ${result.similarity}%).`
-          : `Độ tương đồng chưa đạt (${result.similarity}%). Vui lòng chọn ảnh rõ mặt hơn.`
+          ?`Khớp khuôn mặt với ảnh thẻ HSSV (độ tương đồng ${result.similarity}%).`
+          :`Độ tương đồng chưa đạt (${result.similarity}%). Vui lòng chọn ảnh rõ mặt hơn.`
       );
     } catch (err) {
       URL.revokeObjectURL(objectUrl);
       setVerifyForm((prev) => ({ ...prev, faceMatched: false, faceSimilarity: null }));
-      setFaceFeedback(err.message || 'Không thể đối chiếu ảnh chân dung.');
+      setFaceFeedback(err.message ||'Không thể đối chiếu ảnh chân dung.');
     } finally {
       setMatchingFace(false);
-      e.target.value = '';
+      e.target.value ='';
     }
   }
 
@@ -239,17 +239,17 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
   const hasCardAndFace = Boolean(verifyForm.studentCardFile) && Boolean(verifyForm.faceMatched);
   const readyToVerifyNow =
     Boolean(verifyForm.school.trim() && verifyForm.contact.trim()) &&
-    ((verifyMethod === 'edu_email' && isEduEmail) ||
-      (verifyMethod === 'card_and_face' && (hasCardAndFace || isEduEmail)) ||
-      (verifyMethod === 'student_card' && isEduEmail));
+    ((verifyMethod ==='edu_email'&& isEduEmail) ||
+      (verifyMethod ==='card_and_face'&& (hasCardAndFace || isEduEmail)) ||
+      (verifyMethod ==='student_card'&& isEduEmail));
 
   async function handleVerifySubmit(e) {
     e.preventDefault();
-    if (verifyMethod === 'edu_email' && !isEduEmail) {
+    if (verifyMethod ==='edu_email'&& !isEduEmail) {
       if (onNotify) onNotify('Vui lòng nhập email có đuôi .edu hoặc .edu.vn');
       return;
     }
-    if (verifyMethod === 'student_card' && !verifyForm.studentCardFile) {
+    if (verifyMethod ==='student_card'&& !verifyForm.studentCardFile) {
       if (onNotify) onNotify('Vui lòng tải lên ảnh thẻ HSSV');
       return;
     }
@@ -258,16 +258,16 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
       const res = await handleVerifyStudent({
         ...verifyForm,
         verifiedMethod: verifyMethod,
-        faceMatched: verifyMethod === 'card_and_face' ? verifyForm.faceMatched : false,
-        studentCardFile: verifyMethod === 'edu_email' ? null : verifyForm.studentCardFile
+        faceMatched: verifyMethod ==='card_and_face'? verifyForm.faceMatched : false,
+        studentCardFile: verifyMethod ==='edu_email'? null : verifyForm.studentCardFile
       });
-      if (onNotify) onNotify(res.message || 'Đã cập nhật xác thực HSSV');
+      if (onNotify) onNotify(res.message ||'Đã cập nhật xác thực HSSV');
       if (res.user?.verified) {
         setExpanded(false);
         if (onVerified) onVerified(res.user);
       }
     } catch (err) {
-      if (onNotify) onNotify(err.message || 'Lỗi xác thực HSSV');
+      if (onNotify) onNotify(err.message ||'Lỗi xác thực HSSV');
     } finally {
       setSubmitting(false);
     }
@@ -276,7 +276,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
   return (
     <section
       id="profile-verify"
-      className="scroll-mt-20 rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]"
+      className="scroll-mt-20 rounded-2xl bg-surface p-5 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-1 min-w-0">
@@ -287,12 +287,12 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
             />
             <h2 className="text-base font-medium text-ink">Xác thực tài khoản HSSV (eKYC nội khu)</h2>
             {user?.verified ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-positive/30 bg-positiveSoft px-2.5 py-0.5 text-[11px] font-medium text-positive">
+              <span className="inline-flex items-center gap-1 rounded-full bg-positiveSoft px-2.5 py-0.5 text-[11px] font-medium text-positive">
                 <BadgeCheck className="h-3.5 w-3.5" strokeWidth={1.7} />
                 Đã xác thực
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warningSoft px-2.5 py-0.5 text-[11px] font-medium text-warning">
+              <span className="inline-flex items-center gap-1 rounded-full bg-warningSoft px-2.5 py-0.5 text-[11px] font-medium text-warning">
                 <ShieldAlert className="h-3.5 w-3.5" strokeWidth={1.7} />
                 Chưa xác thực
               </span>
@@ -300,15 +300,15 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
           </div>
           <p className="text-xs text-secondary max-w-2xl leading-relaxed">
             {user?.verified
-              ? `Tài khoản đã mở khóa đăng bán và giao dịch không giới hạn qua ${VERIFY_METHOD_LABELS[user.verifiedMethod] || 'xác thực HSSV'}.`
-              : `Tài khoản chưa xác thực chỉ được mua đơn tối đa ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫ và chưa thể đăng bán. Hoàn tất xác thực ngay tại hồ sơ để mở khóa toàn bộ quyền.`}
+              ?`Tài khoản đã mở khóa đăng bán và giao dịch không giới hạn qua ${VERIFY_METHOD_LABELS[user.verifiedMethod] ||'xác thực HSSV'}.`
+              :`Tài khoản chưa xác thực chỉ được mua đơn tối đa ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫ và chưa thể đăng bán. Hoàn tất xác thực ngay tại hồ sơ để mở khóa toàn bộ quyền.`}
           </p>
         </div>
 
         <button
           type="button"
           onClick={() => setExpanded((prev) => !prev)}
-          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
+          className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg bg-surfaceAlt px-3 text-xs font-medium text-ink transition-colors"
         >
           <span>
             {expanded
@@ -326,7 +326,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
       </div>
 
       {!user && (
-        <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-secondary">
+        <div className="rounded-xl bg-surfaceAlt/60 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-secondary">
           <span>Bạn chưa đăng nhập tài khoản. Có thể đăng nhập trước hoặc điền trực tiếp biểu mẫu dưới đây để xác thực HSSV ngay.</span>
           <Link
             to="/auth"
@@ -338,7 +338,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
       )}
 
       {expanded && (
-        <form onSubmit={handleVerifySubmit} className="space-y-5 pt-2 border-t border-borderSubtle text-xs">
+        <form onSubmit={handleVerifySubmit} className="space-y-5 pt-2 text-xs">
           <div className="space-y-2">
             <div className="font-medium text-ink">Chọn phương thức xác thực nội khu HSSV</div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -351,19 +351,19 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
                     type="button"
                     onClick={() => {
                       setVerifyMethod(method.id);
-                      if (method.id !== 'card_and_face') stopCamera();
+                      if (method.id !=='card_and_face') stopCamera();
                     }}
-                    className={`btn-multiline whitespace-normal text-left rounded-xl border p-3.5 space-y-1.5 transition-colors flex flex-col items-start ${
+                    className={`btn-multiline whitespace-normal text-left rounded-xl p-3.5 space-y-1.5 transition-colors flex flex-col items-start ${
                       selected
-                        ? 'border-accent bg-accentSoft/60'
-                        : 'border-borderSubtle bg-surfaceAlt/50 hover:border-borderStrong'
+                        ? 'bg-accentSoft/60'
+                        : 'bg-surfaceAlt/50'
                     }`}
                   >
                     <div className="flex w-full items-center justify-between gap-2">
                       <Icon className={`h-4 w-4 shrink-0 ${selected ? 'text-accent' : 'text-secondary'}`} strokeWidth={1.6} />
                       <span
                         className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                          method.id === 'student_card'
+                          method.id ==='student_card'
                             ? 'bg-warningSoft text-warning'
                             : 'bg-positiveSoft text-positive'
                         }`}
@@ -387,7 +387,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
                 value={verifyForm.name}
                 onChange={(e) => setVerifyForm({ ...verifyForm, name: e.target.value })}
                 placeholder="VD: Nguyễn Minh Quân"
-                className="h-9 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-ink placeholder:text-muted"
+                className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
               />
             </div>
             <div>
@@ -395,7 +395,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
               <select
                 value={verifyForm.role}
                 onChange={(e) => setVerifyForm({ ...verifyForm, role: e.target.value })}
-                className="h-9 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-ink"
+                className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-ink"
               >
                 <option value="Học sinh THPT">Học sinh THPT</option>
                 <option value="Sinh viên ĐH-CĐ">Sinh viên ĐH-CĐ</option>
@@ -411,25 +411,25 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
                 value={verifyForm.school}
                 onChange={(e) => setVerifyForm({ ...verifyForm, school: e.target.value })}
                 placeholder="VD: THPT Tùng Thiện / ĐH Bách Khoa Hà Nội"
-                className="h-9 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-ink placeholder:text-muted"
+                className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
               />
             </div>
             <div>
               <label className="block font-medium text-secondary mb-1">
-                {verifyMethod === 'edu_email' ? 'Email trường (.edu / .edu.vn) *' : 'Email trường hoặc SĐT/Zalo *'}
+                {verifyMethod ==='edu_email'? 'Email trường (.edu / .edu.vn) *' : 'Email trường hoặc SĐT/Zalo *'}
               </label>
               <input
                 required
                 value={verifyForm.contact}
                 onChange={(e) => setVerifyForm({ ...verifyForm, contact: e.target.value })}
-                placeholder={verifyMethod === 'edu_email' ? 'VD: ten.sv@hust.edu.vn' : 'VD: ten@edu.vn hoặc SĐT/Zalo'}
-                className="h-9 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-ink placeholder:text-muted"
+                placeholder={verifyMethod ==='edu_email'? 'VD: ten.sv@hust.edu.vn' : 'VD: ten@edu.vn hoặc SĐT/Zalo'}
+                className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
               />
             </div>
           </div>
 
-          {verifyMethod !== 'edu_email' && (
-            <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-4 space-y-3.5">
+          {verifyMethod !=='edu_email'&& (
+            <div className="rounded-xl bg-surfaceAlt/60 p-4 space-y-3.5">
               <div className="space-y-2">
                 <label className="block font-medium text-ink">
                   1. Tải ảnh thẻ học sinh / sinh viên (JPG, PNG, WEBP, GIF, tối đa 5MB)
@@ -450,7 +450,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
                       }));
                       setSelfiePreviewUrl('');
                       setFaceFeedback('');
-                      e.target.value = '';
+                      e.target.value ='';
                       if (onNotify) onNotify(check.error);
                       return;
                     }
@@ -469,12 +469,12 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
                 />
                 {cardFileError && <p className="text-xs font-medium text-danger">{cardFileError}</p>}
                 {cardPreviewUrl && (
-                  <div className="flex items-center justify-between gap-2 rounded-lg border border-borderSubtle bg-surface p-2">
+                  <div className="flex items-center justify-between gap-2 rounded-lg bg-surface p-2">
                     <div className="flex items-center gap-2.5 min-w-0">
                       <img
                         src={cardPreviewUrl}
                         alt="Xem trước thẻ HSSV"
-                        className="h-12 w-16 shrink-0 rounded-md object-cover border border-borderSubtle"
+                        className="h-12 w-16 shrink-0 rounded-md object-cover"
                       />
                       <div className="min-w-0">
                         <div className="truncate text-xs font-medium text-ink">{verifyForm.studentCardFile?.name}</div>
@@ -504,8 +504,8 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
                 )}
               </div>
 
-              {verifyMethod === 'card_and_face' && (
-                <div className="pt-3 border-t border-borderSubtle space-y-3">
+              {verifyMethod ==='card_and_face'&& (
+                <div className="pt-3 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-medium text-ink">2. Đối chiếu khuôn mặt qua camera với ảnh thẻ</span>
                     {verifyForm.faceSimilarity !== null && (
@@ -517,8 +517,8 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
                         }`}
                       >
                         {verifyForm.faceMatched
-                          ? `Khớp ${verifyForm.faceSimilarity}%`
-                          : `Chưa đạt (${verifyForm.faceSimilarity}%)`}
+                          ?`Khớp ${verifyForm.faceSimilarity}%`
+                          :`Chưa đạt (${verifyForm.faceSimilarity}%)`}
                       </span>
                     )}
                   </div>
@@ -527,9 +527,9 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
                     <div className="grid grid-cols-2 gap-3 max-w-md">
                       <div className="space-y-1">
                         <div className="text-[11px] text-muted">Ảnh thẻ HSSV</div>
-                        <div className="aspect-[4/3] overflow-hidden rounded-lg border border-borderSubtle bg-surface">
+                        <div className="aspect-[4/3] overflow-hidden rounded-lg bg-surface">
                           {cardPreviewUrl ? (
-                            <img src={cardPreviewUrl} alt="Xem trước thẻ HSSV" className="h-full w-full object-cover" />
+                            <img src={cardPreviewUrl} alt="Xem trước thẻ HSSV" className="h-full w-full object-cover"/>
                           ) : (
                             <div className="flex h-full items-center justify-center text-[11px] text-muted">Chưa tải thẻ</div>
                           )}
@@ -537,9 +537,9 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
                       </div>
                       <div className="space-y-1">
                         <div className="text-[11px] text-muted">Ảnh chân dung đối chiếu</div>
-                        <div className="aspect-[4/3] overflow-hidden rounded-lg border border-borderSubtle bg-surface">
+                        <div className="aspect-[4/3] overflow-hidden rounded-lg bg-surface">
                           {selfiePreviewUrl ? (
-                            <img src={selfiePreviewUrl} alt="Ảnh chân dung đối chiếu" className="h-full w-full object-cover" />
+                            <img src={selfiePreviewUrl} alt="Ảnh chân dung đối chiếu" className="h-full w-full object-cover"/>
                           ) : (
                             <div className="flex h-full items-center justify-center text-[11px] text-muted">Chưa chụp</div>
                           )}
@@ -550,7 +550,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
 
                   {cameraOpen && (
                     <div className="space-y-2 max-w-md">
-                      <div className="relative aspect-[4/3] overflow-hidden rounded-lg border border-borderStrong bg-black">
+                      <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-black">
                         <video
                           ref={videoRef}
                           playsInline
@@ -571,7 +571,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
                         <button
                           type="button"
                           onClick={stopCamera}
-                          className="inline-flex h-9 items-center rounded-lg border border-borderSubtle bg-surface px-3 text-xs text-secondary hover:text-ink"
+                          className="inline-flex h-9 items-center rounded-lg bg-surface px-3 text-xs text-secondary hover:bg-accentSoft hover:text-ink transition-colors"
                         >
                           Đóng camera
                         </button>
@@ -585,7 +585,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
                         type="button"
                         onClick={startCamera}
                         disabled={!cardPreviewUrl || matchingFace}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-borderStrong bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surfaceAlt disabled:opacity-50"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-surface px-3.5 text-xs font-medium text-ink hover:bg-surfaceAlt disabled:opacity-50"
                       >
                         {verifyForm.faceMatched ? (
                           <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.6} />
@@ -596,7 +596,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
                       </button>
 
                       <label
-                        className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3.5 text-xs font-medium text-secondary hover:border-borderStrong hover:text-ink ${
+                        className={`inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-surface px-3.5 text-xs font-medium text-secondary hover:text-ink ${
                           !cardPreviewUrl || matchingFace ? 'pointer-events-none opacity-50' : ''
                         }`}
                       >
@@ -628,18 +628,18 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
           )}
 
           <div
-            className={`flex items-start gap-2 rounded-xl border px-3.5 py-3 text-xs font-medium ${
+            className={`flex items-start gap-2 rounded-xl px-3.5 py-3 text-xs font-medium ${
               readyToVerifyNow
-                ? 'border-positive/30 bg-positiveSoft text-positive'
-                : 'border-warning/30 bg-warningSoft text-warning'
+                ? 'bg-positiveSoft text-positive'
+                : 'bg-warningSoft text-warning'
             }`}
           >
             {readyToVerifyNow && <Check className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.6} />}
             <span className="leading-relaxed">
               {readyToVerifyNow
-                ? `Đủ điều kiện duyệt ngay (${isEduEmail ? 'Email .edu/.edu.vn hợp lệ' : 'Đã đối chiếu thẻ HSSV và khuôn mặt'}).`
-                : verifyMethod === 'student_card'
-                  ? 'Hồ sơ chỉ có ảnh thẻ sẽ ở trạng thái chờ duyệt. Chọn "Thẻ HSSV + Đối chiếu khuôn mặt" hoặc dùng email .edu/.edu.vn để mở khóa ngay.'
+                ?`Đủ điều kiện duyệt ngay (${isEduEmail ? 'Email .edu/.edu.vn hợp lệ' : 'Đã đối chiếu thẻ HSSV và khuôn mặt'}).`
+                : verifyMethod ==='student_card'
+                  ? 'Hồ sơ chỉ có ảnh thẻ sẽ ở trạng thái chờ duyệt. Chọn"Thẻ HSSV + Đối chiếu khuôn mặt"hoặc dùng email .edu/.edu.vn để mở khóa ngay.'
                   : 'Hãy nhập email đuôi .edu / .edu.vn hoặc tải ảnh thẻ HSSV kèm đối chiếu khuôn mặt để xác thực tức thì.'}
             </span>
           </div>

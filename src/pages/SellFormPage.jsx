@@ -1,21 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Eye, ImagePlus, ShieldCheck, Sparkles, Upload } from 'lucide-react';
-import { useStore } from '../context/StoreContext';
-import ProductCard from '../components/ProductCard';
+import { useEffect, useMemo, useState } from'react';
+import { Link, useNavigate, useParams } from'react-router-dom';
+import { ArrowLeft, Eye, ImagePlus, ShieldCheck, Sparkles, Upload } from'lucide-react';
+import { useStore } from'../context/StoreContext';
+import ProductCard from'../components/ProductCard';
 
-const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+const ALLOWED_IMAGE_TYPES = ['image/jpeg','image/png','image/webp','image/gif'];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
 
 function validateImageFile(file) {
-  if (!file) return { ok: true, error: '' };
+  if (!file) return { ok: true, error: ''};
   if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-    return { ok: false, error: 'Chỉ chấp nhận tệp ảnh JPG, PNG, WEBP hoặc GIF' };
+    return { ok: false, error: 'Chỉ chấp nhận tệp ảnh JPG, PNG, WEBP hoặc GIF'};
   }
   if (file.size > MAX_IMAGE_SIZE) {
-    return { ok: false, error: 'Ảnh tải lên vượt quá giới hạn 5MB' };
+    return { ok: false, error: 'Ảnh tải lên vượt quá giới hạn 5MB'};
   }
-  return { ok: true, error: '' };
+  return { ok: true, error: ''};
 }
 
 const EMPTY_LISTING_FORM = {
@@ -72,7 +72,7 @@ export default function SellFormPage({ onNotify }) {
           'Tài khoản chưa xác thực HSSV chỉ được xem và mua đơn tối đa 200.000₫. Vui lòng xác thực để đăng bán.'
         );
       }
-      const target = isEditing ? `/sell/edit/${id}` : '/sell/new';
+      const target = isEditing ?`/sell/edit/${id}`: '/sell/new';
       navigate(`/profile?section=verify&redirect=${encodeURIComponent(target)}`, { replace: true });
     }
   }, [user?.verified, isEditing, id, navigate, onNotify]);
@@ -82,30 +82,30 @@ export default function SellFormPage({ onNotify }) {
     if (isEditing && editingItem) {
       const d = editingItem.details || {};
       setForm({
-        title: editingItem.title || '',
-        category: editingItem.category || 'Đồ 2hand',
-        type: editingItem.type || '2hand',
-        price: String(editingItem.price || ''),
+        title: editingItem.title ||'',
+        category: editingItem.category ||'Đồ 2hand',
+        type: editingItem.type ||'2hand',
+        price: String(editingItem.price ||''),
         oldPrice: editingItem.oldPrice ? String(editingItem.oldPrice) : '',
-        stock: String(typeof editingItem.stock === 'number' ? editingItem.stock : 1),
-        school: editingItem.school || user?.school || '',
-        location: editingItem.location || 'Cổng trường / KTX',
-        condition: editingItem.condition || 'Mới 95%',
-        description: editingItem.description || '',
+        stock: String(typeof editingItem.stock ==='number'? editingItem.stock : 1),
+        school: editingItem.school || user?.school ||'',
+        location: editingItem.location ||'Cổng trường / KTX',
+        condition: editingItem.condition ||'Mới 95%',
+        description: editingItem.description ||'',
         imageFile: null,
-        usageDuration: d.usageDuration || 'Đã dùng 1 học kỳ',
-        warrantyNote: d.warrantyNote || 'Kiểm tra trực tiếp khi giao nhận',
-        turnaround: d.turnaround || '12 - 24 giờ',
-        revisions: d.revisions || 'Miễn phí 2 vòng chỉnh sửa',
-        deliveryFormat: d.deliveryFormat || 'File online / Gặp trực tiếp tại trường',
-        leadTime: d.leadTime || '1 - 2 ngày hoàn thiện',
-        customizable: d.customizable || 'Có nhận làm theo mẫu',
-        material: d.material || 'Nguyên liệu thủ công HSSV'
+        usageDuration: d.usageDuration ||'Đã dùng 1 học kỳ',
+        warrantyNote: d.warrantyNote ||'Kiểm tra trực tiếp khi giao nhận',
+        turnaround: d.turnaround ||'12 - 24 giờ',
+        revisions: d.revisions ||'Miễn phí 2 vòng chỉnh sửa',
+        deliveryFormat: d.deliveryFormat ||'File online / Gặp trực tiếp tại trường',
+        leadTime: d.leadTime ||'1 - 2 ngày hoàn thiện',
+        customizable: d.customizable ||'Có nhận làm theo mẫu',
+        material: d.material ||'Nguyên liệu thủ công HSSV'
       });
     } else if (!isEditing) {
       setForm({
         ...EMPTY_LISTING_FORM,
-        school: user?.school || ''
+        school: user?.school ||''
       });
     }
   }, [isEditing, editingItem, user?.school]);
@@ -122,15 +122,15 @@ export default function SellFormPage({ onNotify }) {
 
   function handleTypeChange(nextType) {
     const defaultCategory =
-      nextType === 'service'
+      nextType ==='service'
         ? 'Thiết Kế Slide'
-        : nextType === 'diy'
+        : nextType ==='diy'
           ? 'Hoa Len & DIY'
           : 'Sách & Đề Cương';
     const defaultCondition =
-      nextType === 'service'
+      nextType ==='service'
         ? 'Bàn giao trong 24h'
-        : nextType === 'diy'
+        : nextType ==='diy'
           ? 'Làm thủ công mới 100%'
           : 'Mới 95%';
     setForm((prev) => ({
@@ -142,14 +142,14 @@ export default function SellFormPage({ onNotify }) {
   }
 
   function buildDetailsByType() {
-    if (form.type === 'service') {
+    if (form.type ==='service') {
       return {
         turnaround: form.turnaround,
         revisions: form.revisions,
         deliveryFormat: form.deliveryFormat
       };
     }
-    if (form.type === 'diy') {
+    if (form.type ==='diy') {
       return {
         leadTime: form.leadTime,
         customizable: form.customizable,
@@ -166,24 +166,24 @@ export default function SellFormPage({ onNotify }) {
     const parsedPrice = Number(form.price) || 0;
     const parsedOldPrice = Number(form.oldPrice) || 0;
     const parsedStock =
-      form.type === '2hand' ? Math.max(0, Math.floor(Number(form.stock) || 1)) : null;
+      form.type ==='2hand'? Math.max(0, Math.floor(Number(form.stock) || 1)) : null;
 
     return {
-      id: editingItem?.id || 'preview-draft',
-      title: form.title.trim() || 'Tên sản phẩm / dịch vụ của bạn sẽ hiển thị ở đây',
-      category: form.category.trim() || 'Danh mục',
+      id: editingItem?.id ||'preview-draft',
+      title: form.title.trim() ||'Tên sản phẩm / dịch vụ của bạn sẽ hiển thị ở đây',
+      category: form.category.trim() ||'Danh mục',
       type: form.type,
       price: parsedPrice > 0 ? parsedPrice : 50000,
       oldPrice: parsedOldPrice > parsedPrice ? parsedOldPrice : undefined,
-      school: form.school.trim() || user?.school || 'Tên trường THPT / Đại học',
-      location: form.location.trim() || 'Cổng trường / KTX',
-      condition: form.condition.trim() || 'Mới 95%',
-      sellerName: user?.name || 'Thành viên UniCo',
-      sellerId: user?.id || 'u-local',
+      school: form.school.trim() || user?.school ||'Tên trường THPT / Đại học',
+      location: form.location.trim() ||'Cổng trường / KTX',
+      condition: form.condition.trim() ||'Mới 95%',
+      sellerName: user?.name ||'Thành viên UniCo',
+      sellerId: user?.id ||'u-local',
       verifiedSeller: Boolean(user?.verified),
       avgRating: editingItem?.avgRating || 5.0,
       stock: parsedStock,
-      image: imagePreviewUrl || editingItem?.image || './products/prod-01.jpg',
+      image: imagePreviewUrl || editingItem?.image ||'./products/prod-01.jpg',
       details: buildDetailsByType()
     };
   }, [form, imagePreviewUrl, editingItem, user]);
@@ -199,7 +199,7 @@ export default function SellFormPage({ onNotify }) {
     try {
       const details = buildDetailsByType();
       const parsedStock =
-        form.type === '2hand'
+        form.type ==='2hand'
           ? Math.max(isEditing ? 0 : 1, Math.floor(Number(form.stock) || 0))
           : undefined;
       const payload = {
@@ -208,7 +208,7 @@ export default function SellFormPage({ onNotify }) {
         type: form.type,
         price: Number(form.price),
         ...(Number(form.oldPrice) > Number(form.price) ? { oldPrice: Number(form.oldPrice) } : {}),
-        ...(form.type === '2hand' ? { stock: parsedStock } : {}),
+        ...(form.type ==='2hand'? { stock: parsedStock } : {}),
         school: form.school,
         location: form.location,
         condition: form.condition,
@@ -225,7 +225,7 @@ export default function SellFormPage({ onNotify }) {
       } else {
         const created = await handleCreateListing({
           ...payload,
-          sellerName: user?.name || user?.school || 'Thành viên UniCo'
+          sellerName: user?.name || user?.school ||'Thành viên UniCo'
         });
         if (onNotify) onNotify('Đã đăng tin mới lên chợ UniCo');
         if (created?.id) {
@@ -236,7 +236,7 @@ export default function SellFormPage({ onNotify }) {
         }
       }
     } catch (err) {
-      if (onNotify) onNotify(err.message || 'Lỗi lưu tin đăng');
+      if (onNotify) onNotify(err.message ||'Lỗi lưu tin đăng');
     } finally {
       setSubmitting(false);
     }
@@ -271,7 +271,7 @@ export default function SellFormPage({ onNotify }) {
         </p>
         <Link
           to={`/listing/${editingItem.id}`}
-          className="inline-flex h-9 items-center rounded-lg border border-borderSubtle bg-surface px-4 text-xs font-medium text-ink"
+          className="inline-flex h-9 items-center rounded-lg bg-surface px-4 text-xs font-medium text-ink"
         >
           Xem trang chi tiết tin
         </Link>
@@ -289,7 +289,7 @@ export default function SellFormPage({ onNotify }) {
               setWorkspaceMode('seller');
               navigate('/seller-center');
             }}
-            className="inline-flex h-8 items-center gap-1 rounded-lg border border-borderSubtle bg-surface px-2.5 text-xs font-medium text-secondary hover:border-borderStrong hover:text-ink transition-colors"
+            className="inline-flex h-8 items-center gap-1 rounded-lg bg-surface px-2.5 text-xs font-medium text-secondary hover:text-ink transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span>Kênh người bán</span>
@@ -299,7 +299,7 @@ export default function SellFormPage({ onNotify }) {
               {isEditing ? 'Chỉnh sửa tin đăng HSSV' : 'Đăng tin mới trên UniCo'}
             </h1>
             <p className="text-xs text-muted">
-              Người bán:{' '}
+              Người bán:{''}
               <span className="font-medium text-ink">
                 {user.name} · {user.school}
               </span>
@@ -307,7 +307,7 @@ export default function SellFormPage({ onNotify }) {
           </div>
         </div>
 
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-positive/30 bg-positiveSoft px-3 py-1 text-xs font-medium text-positive">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-positiveSoft px-3 py-1 text-xs font-medium text-positive">
           <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.7} />
           <span>HSSV đã xác thực</span>
         </span>
@@ -316,7 +316,7 @@ export default function SellFormPage({ onNotify }) {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <form
           onSubmit={onSubmit}
-          className="lg:col-span-7 xl:col-span-8 rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-6 space-y-4 text-xs shadow-[var(--shadow-sm)]"
+          className="lg:col-span-7 xl:col-span-8 rounded-2xl bg-surface p-5 sm:p-6 space-y-4 text-xs shadow-[var(--shadow-sm)]"
         >
           <div>
             <label className="block font-medium text-secondary mb-1">
@@ -327,7 +327,7 @@ export default function SellFormPage({ onNotify }) {
               placeholder="VD: Giáo trình Giải tích 1 / Làm slide thuyết trình / Hoa len"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="h-10 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-ink placeholder:text-muted"
+              className="h-10 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
             />
           </div>
 
@@ -337,7 +337,7 @@ export default function SellFormPage({ onNotify }) {
               <select
                 value={form.type}
                 onChange={(e) => handleTypeChange(e.target.value)}
-                className="h-10 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-ink"
+                className="h-10 w-full rounded-lg bg-surfaceAlt px-3 text-ink"
               >
                 <option value="2hand">Đồ 2hand</option>
                 <option value="service">Dịch vụ HSSV</option>
@@ -349,7 +349,7 @@ export default function SellFormPage({ onNotify }) {
               <input
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="h-10 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-ink"
+                className="h-10 w-full rounded-lg bg-surfaceAlt px-3 text-ink"
               />
             </div>
             <div>
@@ -362,7 +362,7 @@ export default function SellFormPage({ onNotify }) {
                 placeholder="50000"
                 value={form.price}
                 onChange={(e) => setForm({ ...form, price: e.target.value })}
-                className="h-10 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 font-mono tabular-nums text-ink placeholder:text-muted"
+                className="h-10 w-full rounded-lg bg-surfaceAlt px-3 font-mono tabular-nums text-ink placeholder:text-muted"
               />
             </div>
           </div>
@@ -375,7 +375,7 @@ export default function SellFormPage({ onNotify }) {
                 placeholder="VD: THPT Tùng Thiện / ĐH Bách Khoa"
                 value={form.school}
                 onChange={(e) => setForm({ ...form, school: e.target.value })}
-                className="h-10 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-ink placeholder:text-muted"
+                className="h-10 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
               />
             </div>
             <div>
@@ -384,13 +384,13 @@ export default function SellFormPage({ onNotify }) {
                 placeholder="VD: Cổng trường / KTX / Giao file online"
                 value={form.location}
                 onChange={(e) => setForm({ ...form, location: e.target.value })}
-                className="h-10 w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-ink placeholder:text-muted"
+                className="h-10 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
               />
             </div>
           </div>
 
-          {form.type === 'service' && (
-            <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-4 space-y-3">
+          {form.type ==='service'&& (
+            <div className="rounded-xl bg-surfaceAlt/60 p-4 space-y-3">
               <div className="font-medium text-ink">Thông số riêng · Dịch vụ HSSV</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -402,7 +402,7 @@ export default function SellFormPage({ onNotify }) {
                     onChange={(e) =>
                       setForm({ ...form, turnaround: e.target.value, condition: e.target.value })
                     }
-                    className="h-9 w-full rounded-lg border border-borderSubtle bg-surface px-3 text-ink"
+                    className="h-9 w-full rounded-lg bg-surface px-3 text-ink"
                   />
                 </div>
                 <div>
@@ -412,7 +412,7 @@ export default function SellFormPage({ onNotify }) {
                   <input
                     value={form.revisions}
                     onChange={(e) => setForm({ ...form, revisions: e.target.value })}
-                    className="h-9 w-full rounded-lg border border-borderSubtle bg-surface px-3 text-ink"
+                    className="h-9 w-full rounded-lg bg-surface px-3 text-ink"
                   />
                 </div>
               </div>
@@ -423,14 +423,14 @@ export default function SellFormPage({ onNotify }) {
                 <input
                   value={form.deliveryFormat}
                   onChange={(e) => setForm({ ...form, deliveryFormat: e.target.value })}
-                  className="h-9 w-full rounded-lg border border-borderSubtle bg-surface px-3 text-ink"
+                  className="h-9 w-full rounded-lg bg-surface px-3 text-ink"
                 />
               </div>
             </div>
           )}
 
-          {form.type === 'diy' && (
-            <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-4 space-y-3">
+          {form.type ==='diy'&& (
+            <div className="rounded-xl bg-surfaceAlt/60 p-4 space-y-3">
               <div className="font-medium text-ink">Thông số riêng · Góc DIY thủ công</div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -442,7 +442,7 @@ export default function SellFormPage({ onNotify }) {
                     onChange={(e) =>
                       setForm({ ...form, leadTime: e.target.value, condition: e.target.value })
                     }
-                    className="h-9 w-full rounded-lg border border-borderSubtle bg-surface px-3 text-ink"
+                    className="h-9 w-full rounded-lg bg-surface px-3 text-ink"
                   />
                 </div>
                 <div>
@@ -452,7 +452,7 @@ export default function SellFormPage({ onNotify }) {
                   <input
                     value={form.customizable}
                     onChange={(e) => setForm({ ...form, customizable: e.target.value })}
-                    className="h-9 w-full rounded-lg border border-borderSubtle bg-surface px-3 text-ink"
+                    className="h-9 w-full rounded-lg bg-surface px-3 text-ink"
                   />
                 </div>
               </div>
@@ -463,14 +463,14 @@ export default function SellFormPage({ onNotify }) {
                 <input
                   value={form.material}
                   onChange={(e) => setForm({ ...form, material: e.target.value })}
-                  className="h-9 w-full rounded-lg border border-borderSubtle bg-surface px-3 text-ink"
+                  className="h-9 w-full rounded-lg bg-surface px-3 text-ink"
                 />
               </div>
             </div>
           )}
 
-          {form.type === '2hand' && (
-            <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-4 space-y-3">
+          {form.type ==='2hand'&& (
+            <div className="rounded-xl bg-surfaceAlt/60 p-4 space-y-3">
               <div className="font-medium text-ink">Thông số riêng · Đồ 2hand HSSV</div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
@@ -480,7 +480,7 @@ export default function SellFormPage({ onNotify }) {
                   <input
                     value={form.condition}
                     onChange={(e) => setForm({ ...form, condition: e.target.value })}
-                    className="h-9 w-full rounded-lg border border-borderSubtle bg-surface px-3 text-ink"
+                    className="h-9 w-full rounded-lg bg-surface px-3 text-ink"
                   />
                 </div>
                 <div>
@@ -490,7 +490,7 @@ export default function SellFormPage({ onNotify }) {
                   <input
                     value={form.usageDuration}
                     onChange={(e) => setForm({ ...form, usageDuration: e.target.value })}
-                    className="h-9 w-full rounded-lg border border-borderSubtle bg-surface px-3 text-ink"
+                    className="h-9 w-full rounded-lg bg-surface px-3 text-ink"
                   />
                 </div>
                 <div>
@@ -503,7 +503,7 @@ export default function SellFormPage({ onNotify }) {
                     step="1"
                     value={form.stock}
                     onChange={(e) => setForm({ ...form, stock: e.target.value })}
-                    className="h-9 w-full rounded-lg border border-borderSubtle bg-surface px-3 font-mono tabular-nums text-ink"
+                    className="h-9 w-full rounded-lg bg-surface px-3 font-mono tabular-nums text-ink"
                   />
                 </div>
               </div>
@@ -514,7 +514,7 @@ export default function SellFormPage({ onNotify }) {
                 <input
                   value={form.warrantyNote}
                   onChange={(e) => setForm({ ...form, warrantyNote: e.target.value })}
-                  className="h-9 w-full rounded-lg border border-borderSubtle bg-surface px-3 text-ink"
+                  className="h-9 w-full rounded-lg bg-surface px-3 text-ink"
                 />
               </div>
             </div>
@@ -527,7 +527,7 @@ export default function SellFormPage({ onNotify }) {
                 : 'Ảnh minh họa (JPG, PNG, WEBP, GIF, tối đa 5MB)'}
             </label>
             <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-borderStrong bg-surfaceAlt px-3.5 text-xs font-medium text-ink hover:bg-surface transition-colors">
+              <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-surfaceAlt px-3.5 text-xs font-medium text-ink hover:bg-surface transition-colors">
                 <Upload className="h-3.5 w-3.5" strokeWidth={1.6} />
                 <span>{form.imageFile ? 'Chọn ảnh khác' : 'Tải ảnh sản phẩm'}</span>
                 <input
@@ -539,7 +539,7 @@ export default function SellFormPage({ onNotify }) {
                     if (!check.ok) {
                       setImageFileError(check.error);
                       setForm((prev) => ({ ...prev, imageFile: null }));
-                      e.target.value = '';
+                      e.target.value ='';
                       if (onNotify) onNotify(check.error);
                       return;
                     }
@@ -577,15 +577,15 @@ export default function SellFormPage({ onNotify }) {
               placeholder="Mô tả rõ tình trạng thực tế, quy trình làm việc, mẫu tùy chọn hoặc điểm hẹn nhận tại trường..."
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="w-full rounded-lg border border-borderSubtle bg-surfaceAlt px-3 py-2.5 text-ink placeholder:text-muted"
+              className="w-full rounded-lg bg-surfaceAlt px-3 py-2.5 text-ink placeholder:text-muted"
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-borderSubtle">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => navigate(-1)}
-              className="h-10 rounded-lg border border-borderSubtle bg-surface px-4 font-medium text-secondary hover:text-ink"
+              className="h-10 rounded-lg bg-surface px-4 font-medium text-secondary hover:text-ink"
             >
               Hủy
             </button>
@@ -604,7 +604,7 @@ export default function SellFormPage({ onNotify }) {
         </form>
 
         <aside className="lg:col-span-5 xl:col-span-4 lg:sticky lg:top-20 space-y-3">
-          <div className="rounded-2xl border border-borderSubtle bg-surface p-4 space-y-3 shadow-[var(--shadow-sm)]">
+          <div className="rounded-2xl bg-surface p-4 space-y-3 shadow-[var(--shadow-sm)]">
             <div className="flex items-center justify-between gap-2">
               <div className="inline-flex items-center gap-1.5 text-xs font-medium text-ink">
                 <Eye className="h-4 w-4 text-accent" strokeWidth={1.6} />
@@ -620,13 +620,13 @@ export default function SellFormPage({ onNotify }) {
               <ProductCard item={previewItem} onSelect={() => {}} isLiked={false} />
             </div>
 
-            <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3 text-[11px] text-secondary space-y-1">
+            <div className="rounded-xl bg-surfaceAlt/60 p-3 text-[11px] text-secondary space-y-1">
               <div className="flex items-center gap-1.5 font-medium text-ink">
                 <ImagePlus className="h-3.5 w-3.5 text-muted" strokeWidth={1.6} />
                 <span>Mẹo giúp tin bán nhanh hơn</span>
               </div>
               <p>
-                Ghi rõ tình trạng thật, điểm hẹn 0đ ship (cổng trường/KTX) và ảnh chụp rõ sáng. Tin có giá trên{' '}
+                Ghi rõ tình trạng thật, điểm hẹn 0đ ship (cổng trường/KTX) và ảnh chụp rõ sáng. Tin có giá trên{''}
                 <span className="font-mono tabular-nums font-medium text-ink">200.000₫</span> sẽ tự động hiển thị huy hiệu bảo vệ KnosPay Escrow.
               </p>
             </div>

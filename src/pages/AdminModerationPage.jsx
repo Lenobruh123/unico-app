@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from'react';
+import { Link, useNavigate } from'react-router-dom';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -14,10 +14,10 @@ import {
   Store,
   UserCheck,
   XCircle
-} from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+} from'lucide-react';
+import { useStore } from'../context/StoreContext';
 
-const QUEUE_STORAGE_KEY = 'unico_admin_ekyc_queue_v1';
+const QUEUE_STORAGE_KEY ='unico_admin_ekyc_queue_v1';
 
 const DEFAULT_EKYC_QUEUE = [
   {
@@ -82,12 +82,12 @@ export default function AdminModerationPage({ onNotify }) {
   }, [ekycQueue]);
 
   const disputedOrders = useMemo(
-    () => orders.filter((o) => o.status === 'disputed'),
+    () => orders.filter((o) => o.status ==='disputed'),
     [orders]
   );
 
   const resolvedDisputes = useMemo(
-    () => orders.filter((o) => o.status !== 'disputed' && Boolean(o.resolutionNote)),
+    () => orders.filter((o) => o.status !=='disputed'&& Boolean(o.resolutionNote)),
     [orders]
   );
 
@@ -96,19 +96,19 @@ export default function AdminModerationPage({ onNotify }) {
       orders
         .filter(
           (o) =>
-            o.paymentMode === 'knospay_escrow' &&
-            ['escrow_holding', 'delivered', 'disputed'].includes(o.status)
+            o.paymentMode ==='knospay_escrow'&&
+            ['escrow_holding','delivered','disputed'].includes(o.status)
         )
         .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0),
     [orders]
   );
 
   const currentUserPending = Boolean(
-    user && !user.verified && user.verifiedMethod === 'pending_review'
+    user && !user.verified && user.verifiedMethod ==='pending_review'
   );
 
   const pendingEkycCount =
-    ekycQueue.filter((item) => item.status === 'pending').length + (currentUserPending ? 1 : 0);
+    ekycQueue.filter((item) => item.status ==='pending').length + (currentUserPending ? 1 : 0);
 
   const filteredListings = useMemo(() => {
     const q = listingQuery.trim().toLowerCase();
@@ -116,37 +116,37 @@ export default function AdminModerationPage({ onNotify }) {
     return allListings
       .filter(
         (item) =>
-          String(item.title || '').toLowerCase().includes(q) ||
-          String(item.school || '').toLowerCase().includes(q) ||
-          String(item.sellerName || '').toLowerCase().includes(q)
+          String(item.title ||'').toLowerCase().includes(q) ||
+          String(item.school ||'').toLowerCase().includes(q) ||
+          String(item.sellerName ||'').toLowerCase().includes(q)
       )
       .slice(0, 24);
   }, [allListings, listingQuery]);
 
   async function resolveDispute(orderId, decision) {
-    const key = `dispute-${orderId}`;
+    const key =`dispute-${orderId}`;
     if (busyKey) return;
     setBusyKey(key);
-    const note = (resolutionNotes[orderId] || '').trim();
+    const note = (resolutionNotes[orderId] ||'').trim();
     try {
-      if (decision === 'refund') {
-        await handleUpdateOrderStatus(orderId, 'cancelled', {
+      if (decision ==='refund') {
+        await handleUpdateOrderStatus(orderId,'cancelled', {
           actorRole: 'arbiter',
           resolutionNote:
-            note || 'Trọng tài KnosPay chấp thuận khiếu nại và hoàn tiền 100% về người mua.'
+            note ||'Trọng tài KnosPay chấp thuận khiếu nại và hoàn tiền 100% về người mua.'
         });
         if (onNotify) onNotify('Đã phân xử hoàn tiền 100% cho người mua và khôi phục tồn kho');
       } else {
-        await handleUpdateOrderStatus(orderId, 'completed', {
+        await handleUpdateOrderStatus(orderId,'completed', {
           actorRole: 'arbiter',
           resolutionNote:
-            note || 'Trọng tài KnosPay đối chiếu đạt chuẩn và giải ngân cho người bán.'
+            note ||'Trọng tài KnosPay đối chiếu đạt chuẩn và giải ngân cho người bán.'
         });
         if (onNotify) onNotify('Đã phân xử giải ngân cho người bán');
       }
-      setResolutionNotes((prev) => ({ ...prev, [orderId]: '' }));
+      setResolutionNotes((prev) => ({ ...prev, [orderId]: ''}));
     } catch (err) {
-      if (onNotify) onNotify(err.message || 'Không thể xử lý tranh chấp');
+      if (onNotify) onNotify(err.message ||'Không thể xử lý tranh chấp');
     } finally {
       setBusyKey('');
     }
@@ -160,7 +160,7 @@ export default function AdminModerationPage({ onNotify }) {
               ...item,
               status: nextStatus,
               reviewNote:
-                nextStatus === 'approved'
+                nextStatus ==='approved'
                   ? 'Đã đối chiếu thẻ HSSV hợp lệ và mở khóa đăng bán.'
                   : 'Ảnh thẻ mờ/thiếu thông tin trường, yêu cầu tải lại.'
             }
@@ -169,7 +169,7 @@ export default function AdminModerationPage({ onNotify }) {
     );
     if (onNotify) {
       onNotify(
-        nextStatus === 'approved'
+        nextStatus ==='approved'
           ? 'Đã duyệt hồ sơ thẻ HSSV trong hàng đợi'
           : 'Đã từ chối hồ sơ thẻ HSSV và gửi yêu cầu bổ sung'
       );
@@ -190,7 +190,7 @@ export default function AdminModerationPage({ onNotify }) {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-secondary hover:border-borderStrong hover:text-ink transition-colors"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-secondary hover:text-ink transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
           <span>Quay lại</span>
@@ -198,23 +198,23 @@ export default function AdminModerationPage({ onNotify }) {
         <div className="flex items-center gap-2">
           <Link
             to="/knospay"
-            className="inline-flex h-8 items-center rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-secondary hover:text-ink"
+            className="inline-flex h-8 items-center rounded-lg bg-surface px-3 text-xs font-medium text-secondary hover:text-ink"
           >
             Trung tâm KnosPay
           </Link>
           <Link
             to="/seller-center"
-            className="inline-flex h-8 items-center rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-ink hover:border-borderStrong"
+            className="inline-flex h-8 items-center rounded-lg bg-surface px-3 text-xs font-medium text-ink"
           >
             Kênh người bán
           </Link>
         </div>
       </div>
 
-      <section className="rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-4">
+      <section className="rounded-2xl bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-warning/30 bg-warningSoft px-3 py-0.5 text-[11px] font-medium text-warning">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-warningSoft px-3 py-0.5 text-[11px] font-medium text-warning">
               <Scale className="h-3.5 w-3.5" strokeWidth={1.7} />
               <span>Bảng điều phối vận hành &amp; Kiểm duyệt UniCo</span>
             </div>
@@ -228,21 +228,21 @@ export default function AdminModerationPage({ onNotify }) {
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <div className="rounded-xl border border-warning/30 bg-warningSoft/40 p-3.5 space-y-1">
+          <div className="rounded-xl bg-warningSoft/40 p-3.5 space-y-1">
             <div className="text-[11px] text-secondary">Tranh chấp cần phân xử</div>
             <div className="font-mono text-2xl font-medium text-warning">{disputedOrders.length}</div>
           </div>
-          <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 space-y-1">
+          <div className="rounded-xl bg-surfaceAlt/60 p-3.5 space-y-1">
             <div className="text-[11px] text-muted">Tiền KnosPay đang giữ</div>
             <div className="font-mono text-lg sm:text-xl font-medium text-positive">
               {escrowHoldingVolume.toLocaleString('vi-VN')}₫
             </div>
           </div>
-          <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 space-y-1">
+          <div className="rounded-xl bg-surfaceAlt/60 p-3.5 space-y-1">
             <div className="text-[11px] text-muted">Hồ sơ thẻ HSSV chờ duyệt</div>
             <div className="font-mono text-2xl font-medium text-ink">{pendingEkycCount}</div>
           </div>
-          <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 space-y-1">
+          <div className="rounded-xl bg-surfaceAlt/60 p-3.5 space-y-1">
             <div className="text-[11px] text-muted">Tin đăng toàn hệ thống</div>
             <div className="font-mono text-2xl font-medium text-ink">{allListings.length}</div>
           </div>
@@ -250,18 +250,18 @@ export default function AdminModerationPage({ onNotify }) {
 
         <div className="flex flex-wrap gap-2 pt-1">
           {[
-            { id: 'disputes', label: `Trọng tài KnosPay (${disputedOrders.length})` },
-            { id: 'ekyc', label: `Duyệt thẻ HSSV (${pendingEkycCount})` },
-            { id: 'listings', label: `Giám sát tin đăng (${allListings.length})` }
+            { id: 'disputes', label:`Trọng tài KnosPay (${disputedOrders.length})`},
+            { id: 'ekyc', label:`Duyệt thẻ HSSV (${pendingEkycCount})`},
+            { id: 'listings', label:`Giám sát tin đăng (${allListings.length})`}
           ].map((tab) => (
             <button
               key={tab.id}
               type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`rounded-lg border px-3.5 py-2 text-xs font-medium transition-colors ${
+              className={`rounded-lg px-3.5 py-2 text-xs font-medium transition-colors ${
                 activeTab === tab.id
-                  ? 'border-accent bg-accentSoft text-ink'
-                  : 'border-borderSubtle bg-surfaceAlt/60 text-secondary hover:border-borderStrong'
+                  ? 'bg-accentSoft text-ink'
+                  : 'bg-surfaceAlt/60 text-secondary'
               }`}
             >
               {tab.label}
@@ -270,9 +270,9 @@ export default function AdminModerationPage({ onNotify }) {
         </div>
       </section>
 
-      {activeTab === 'disputes' && (
+      {activeTab ==='disputes'&& (
         <div className="space-y-4">
-          <section className="rounded-2xl border border-borderSubtle bg-surface p-5 space-y-4 shadow-[var(--shadow-sm)]">
+          <section className="rounded-2xl bg-surface p-5 space-y-4 shadow-[var(--shadow-sm)]">
             <div className="flex items-center gap-2">
               <Scale className="h-4 w-4 text-warning" strokeWidth={1.7} />
               <h2 className="text-sm font-medium text-ink">
@@ -281,7 +281,7 @@ export default function AdminModerationPage({ onNotify }) {
             </div>
 
             {disputedOrders.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-borderSubtle bg-surfaceAlt/40 p-8 text-center text-xs text-secondary space-y-1.5">
+              <div className="rounded-xl bg-surfaceAlt/40 p-8 text-center text-xs text-secondary space-y-1.5">
                 <CheckCircle2 className="mx-auto h-6 w-6 text-positive" strokeWidth={1.6} />
                 <div className="font-medium text-ink">Không còn đơn tranh chấp tồn đọng</div>
                 <p className="text-muted">
@@ -293,7 +293,7 @@ export default function AdminModerationPage({ onNotify }) {
                 {disputedOrders.map((ord) => (
                   <div
                     key={ord.id}
-                    className="rounded-xl border border-warning/30 bg-warningSoft/45 p-4 space-y-3 text-xs"
+                    className="rounded-xl bg-warningSoft/45 p-4 space-y-3 text-xs"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
@@ -314,33 +314,33 @@ export default function AdminModerationPage({ onNotify }) {
                     </div>
 
                     <div className="text-secondary">
-                      Người mua: <strong className="text-ink">{ord.buyerName}</strong> ({ord.buyerSchool}) · Món:{' '}
+                      Người mua: <strong className="text-ink">{ord.buyerName}</strong> ({ord.buyerSchool}) · Món:{''}
                       <strong className="text-ink">
-                        {(ord.items || []).map((i) => i.title).join(', ')}
+                        {(ord.items || []).map((i) => i.title).join(',')}
                       </strong>
                     </div>
 
-                    <div className="rounded-lg border border-borderSubtle bg-surface p-3 space-y-1">
+                    <div className="rounded-lg bg-surface p-3 space-y-1">
                       <div className="font-medium text-secondary">Nội dung khiếu nại từ người mua:</div>
                       <blockquote className="hanging-quote text-ink leading-relaxed">
-                        {ord.disputeReason || 'Yêu cầu kiểm tra tình trạng bàn giao đơn hàng.'}
+                        {ord.disputeReason ||'Yêu cầu kiểm tra tình trạng bàn giao đơn hàng.'}
                       </blockquote>
                     </div>
 
                     <input
-                      value={resolutionNotes[ord.id] || ''}
+                      value={resolutionNotes[ord.id] ||''}
                       onChange={(e) =>
                         setResolutionNotes((prev) => ({ ...prev, [ord.id]: e.target.value }))
                       }
                       placeholder="Nhập ghi chú kết luận đối chiếu của Trọng tài KnosPay (tùy chọn)..."
-                      className="h-9 w-full rounded-lg border border-borderSubtle bg-surface px-3 text-xs text-ink placeholder:text-muted"
+                      className="h-9 w-full rounded-lg bg-surface px-3 text-xs text-ink placeholder:text-muted"
                     />
 
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                        disabled={busyKey === `dispute-${ord.id}`}
-                        onClick={() => resolveDispute(ord.id, 'refund')}
+                        disabled={busyKey ===`dispute-${ord.id}`}
+                        onClick={() => resolveDispute(ord.id,'refund')}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-danger px-3.5 font-medium text-white hover:opacity-90 disabled:opacity-50"
                       >
                         <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.6} />
@@ -348,8 +348,8 @@ export default function AdminModerationPage({ onNotify }) {
                       </button>
                       <button
                         type="button"
-                        disabled={busyKey === `dispute-${ord.id}`}
-                        onClick={() => resolveDispute(ord.id, 'release')}
+                        disabled={busyKey ===`dispute-${ord.id}`}
+                        onClick={() => resolveDispute(ord.id,'release')}
                         className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-positive px-3.5 font-medium text-white hover:opacity-90 disabled:opacity-50"
                       >
                         <PackageCheck className="h-3.5 w-3.5" strokeWidth={1.6} />
@@ -363,7 +363,7 @@ export default function AdminModerationPage({ onNotify }) {
           </section>
 
           {resolvedDisputes.length > 0 && (
-            <section className="rounded-2xl border border-borderSubtle bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)] text-xs">
+            <section className="rounded-2xl bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)] text-xs">
               <h3 className="text-sm font-medium text-ink">
                 Lịch sử tranh chấp đã phân xử ({resolvedDisputes.length})
               </h3>
@@ -371,7 +371,7 @@ export default function AdminModerationPage({ onNotify }) {
                 {resolvedDisputes.map((ord) => (
                   <div
                     key={ord.id}
-                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-borderSubtle bg-surfaceAlt/50 p-3"
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surfaceAlt/50 p-3"
                   >
                     <div className="space-y-0.5 min-w-0">
                       <div className="font-mono font-medium text-ink">
@@ -393,8 +393,8 @@ export default function AdminModerationPage({ onNotify }) {
         </div>
       )}
 
-      {activeTab === 'ekyc' && (
-        <section className="rounded-2xl border border-borderSubtle bg-surface p-5 space-y-4 shadow-[var(--shadow-sm)] text-xs">
+      {activeTab ==='ekyc'&& (
+        <section className="rounded-2xl bg-surface p-5 space-y-4 shadow-[var(--shadow-sm)] text-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <UserCheck className="h-4 w-4 text-positive" strokeWidth={1.7} />
@@ -408,7 +408,7 @@ export default function AdminModerationPage({ onNotify }) {
                 setEkycQueue(DEFAULT_EKYC_QUEUE);
                 if (onNotify) onNotify('Đã đặt lại hàng đợi duyệt thẻ HSSV mẫu');
               }}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border border-borderSubtle bg-surfaceAlt px-2.5 text-[11px] font-medium text-secondary hover:text-ink"
+              className="inline-flex h-8 items-center gap-1 rounded-lg bg-surfaceAlt px-2.5 text-[11px] font-medium text-secondary hover:text-ink"
             >
               <RotateCcw className="h-3 w-3" strokeWidth={1.6} />
               <span>Đặt lại danh sách mẫu</span>
@@ -416,7 +416,7 @@ export default function AdminModerationPage({ onNotify }) {
           </div>
 
           {currentUserPending && (
-            <div className="rounded-xl border border-accent/40 bg-accentSoft/50 p-4 space-y-3">
+            <div className="rounded-xl bg-accentSoft/50 p-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <ShieldAlert className="h-4 w-4 text-warning" strokeWidth={1.7} />
@@ -446,7 +446,7 @@ export default function AdminModerationPage({ onNotify }) {
             {ekycQueue.map((req) => (
               <div
                 key={req.id}
-                className="rounded-xl border border-borderSubtle bg-surfaceAlt/50 p-4 space-y-2.5"
+                className="rounded-xl bg-surfaceAlt/50 p-4 space-y-2.5"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
@@ -456,17 +456,17 @@ export default function AdminModerationPage({ onNotify }) {
                     </div>
                   </div>
                   <span
-                    className={`rounded-full border px-2.5 py-0.5 text-[11px] font-medium ${
-                      req.status === 'approved'
-                        ? 'border-positive/30 bg-positiveSoft text-positive'
-                        : req.status === 'rejected'
-                          ? 'border-danger/30 bg-dangerSoft text-danger'
-                          : 'border-warning/30 bg-warningSoft text-warning'
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                      req.status ==='approved'
+                        ? 'bg-positiveSoft text-positive'
+                        : req.status ==='rejected'
+                          ? 'bg-dangerSoft text-danger'
+                          : 'bg-warningSoft text-warning'
                     }`}
                   >
-                    {req.status === 'approved'
+                    {req.status ==='approved'
                       ? 'Đã duyệt'
-                      : req.status === 'rejected'
+                      : req.status ==='rejected'
                         ? 'Từ chối'
                         : 'Chờ duyệt'}
                   </span>
@@ -475,16 +475,16 @@ export default function AdminModerationPage({ onNotify }) {
                 <p className="text-secondary leading-relaxed">{req.note}</p>
 
                 {req.reviewNote && (
-                  <div className="rounded-lg border border-borderSubtle bg-surface px-3 py-2 text-[11px] text-ink">
+                  <div className="rounded-lg bg-surface px-3 py-2 text-[11px] text-ink">
                     Ghi chú duyệt: {req.reviewNote}
                   </div>
                 )}
 
-                {req.status === 'pending' && (
+                {req.status ==='pending'&& (
                   <div className="flex flex-wrap gap-2 pt-1">
                     <button
                       type="button"
-                      onClick={() => handleModerateEkyc(req.id, 'approved')}
+                      onClick={() => handleModerateEkyc(req.id,'approved')}
                       className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-positive px-3 font-medium text-white hover:opacity-90"
                     >
                       <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.7} />
@@ -492,8 +492,8 @@ export default function AdminModerationPage({ onNotify }) {
                     </button>
                     <button
                       type="button"
-                      onClick={() => handleModerateEkyc(req.id, 'rejected')}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-danger/30 bg-dangerSoft px-3 font-medium text-danger hover:opacity-90"
+                      onClick={() => handleModerateEkyc(req.id,'rejected')}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-dangerSoft px-3 font-medium text-danger hover:opacity-90"
                     >
                       <XCircle className="h-3.5 w-3.5" strokeWidth={1.7} />
                       <span>Yêu cầu tải lại</span>
@@ -506,8 +506,8 @@ export default function AdminModerationPage({ onNotify }) {
         </section>
       )}
 
-      {activeTab === 'listings' && (
-        <section className="rounded-2xl border border-borderSubtle bg-surface p-5 space-y-4 shadow-[var(--shadow-sm)] text-xs">
+      {activeTab ==='listings'&& (
+        <section className="rounded-2xl bg-surface p-5 space-y-4 shadow-[var(--shadow-sm)] text-xs">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Store className="h-4 w-4 text-accent" strokeWidth={1.7} />
@@ -515,7 +515,7 @@ export default function AdminModerationPage({ onNotify }) {
                 Giám sát tin đăng nội khu ({allListings.length})
               </h2>
             </div>
-            <div className="input-shell flex h-9 w-full sm:w-72 items-center gap-2 rounded-lg border border-borderSubtle bg-surfaceAlt px-3">
+            <div className="input-shell flex h-9 w-full sm:w-72 items-center gap-2 rounded-lg bg-surfaceAlt px-3">
               <Search className="h-3.5 w-3.5 text-muted shrink-0" strokeWidth={1.6} />
               <input
                 type="text"
@@ -528,9 +528,9 @@ export default function AdminModerationPage({ onNotify }) {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left">
               <thead>
-                <tr className="border-b border-borderSubtle text-muted">
+                <tr className="text-muted">
                   <th className="py-2 pr-3 font-medium">Tin đăng</th>
                   <th className="py-2 px-3 font-medium">Trường</th>
                   <th className="py-2 px-3 font-medium">Người bán</th>
@@ -538,7 +538,7 @@ export default function AdminModerationPage({ onNotify }) {
                   <th className="py-2 pl-3 font-medium text-right">Thao tác</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-borderSubtle">
+              <tbody className="space-y-2">
                 {filteredListings.map((item) => (
                   <tr key={item.id} className="hover:bg-surfaceAlt/40">
                     <td className="py-2.5 pr-3">

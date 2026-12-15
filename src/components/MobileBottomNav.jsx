@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Compass, MessageSquare, Package, PlusCircle, Store } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import SqueezePillNav from './SqueezePillNav';
 
 export default function MobileBottomNav({ onOpenSell }) {
   const navigate = useNavigate();
@@ -38,13 +39,27 @@ export default function MobileBottomNav({ onOpenSell }) {
     }).length;
   }, [orders, user, allListings]);
 
-  if (!isMobile) return null;
-
-  const isExploreActive = location.pathname === '/' || location.pathname === '/schools' || location.pathname.startsWith('/campus/');
+  const isExploreActive =
+    location.pathname === '/' ||
+    location.pathname === '/schools' ||
+    location.pathname.startsWith('/campus/') ||
+    location.pathname.startsWith('/listing/');
   const isMessagesActive = location.pathname === '/messages';
   const isOrdersActive = location.pathname === '/orders' || location.pathname.startsWith('/orders/');
   const isSellActive = location.pathname.startsWith('/sell/');
   const isSellerActive = location.pathname === '/seller-center';
+
+  const activeMobileId = isMessagesActive
+    ? 'messages'
+    : isOrdersActive
+      ? 'orders'
+      : isSellActive
+        ? 'sell'
+        : isSellerActive
+          ? 'seller'
+          : isExploreActive
+            ? 'explore'
+            : 'explore';
 
   function scrollToTop() {
     if (typeof window !== 'undefined') {
@@ -52,116 +67,92 @@ export default function MobileBottomNav({ onOpenSell }) {
     }
   }
 
+  const mobileItems = useMemo(
+    () => [
+      {
+        id: 'explore',
+        label: 'Khám phá',
+        icon: Compass,
+        ariaLabel: 'Khám phá chợ UniCo',
+        onClick: () => {
+          setWorkspaceMode('buyer');
+          if (location.pathname !== '/') navigate('/');
+          scrollToTop();
+        }
+      },
+      {
+        id: 'messages',
+        label: 'Tin nhắn',
+        icon: MessageSquare,
+        badge: unreadMessagesCount,
+        ariaLabel: 'Hộp thư tin nhắn',
+        onClick: () => {
+          if (!isMessagesActive) navigate('/messages');
+          scrollToTop();
+        }
+      },
+      {
+        id: 'orders',
+        label: 'Đơn mua',
+        icon: Package,
+        badge: activeBuyerOrdersCount,
+        ariaLabel: 'Đơn hàng của tôi',
+        onClick: () => {
+          if (location.pathname !== '/orders') navigate('/orders');
+          scrollToTop();
+        }
+      },
+      {
+        id: 'sell',
+        label: 'Đăng bán',
+        icon: PlusCircle,
+        ariaLabel: 'Đăng bán tin mới',
+        onClick: () => {
+          if (onOpenSell) onOpenSell();
+          else navigate('/sell/new');
+          scrollToTop();
+        }
+      },
+      {
+        id: 'seller',
+        label: 'Kênh bán',
+        icon: Store,
+        badge: activeSellerOrdersCount,
+        badgeTone: 'positive',
+        ariaLabel: 'Kênh người bán',
+        onClick: () => {
+          setWorkspaceMode('seller');
+          if (!isSellerActive) navigate('/seller-center');
+          scrollToTop();
+        }
+      }
+    ],
+    [
+      setWorkspaceMode,
+      location.pathname,
+      navigate,
+      unreadMessagesCount,
+      isMessagesActive,
+      activeBuyerOrdersCount,
+      onOpenSell,
+      activeSellerOrdersCount,
+      isSellerActive
+    ]
+  );
+
+  if (!isMobile) return null;
+
   return (
-    <nav
-      aria-label="Điều hướng di động UniCo"
-      className="fixed inset-x-0 bottom-0 z-30 border-t border-borderSubtle bg-surface/95 backdrop-blur-md pb-safe md:hidden"
-    >
-      <div className="mx-auto grid max-w-md grid-cols-5 gap-0.5 px-1.5 pt-1.5">
-        <button
-          type="button"
-          onClick={() => {
-            setWorkspaceMode('buyer');
-            if (location.pathname !== '/') navigate('/');
-            scrollToTop();
-          }}
-          className={`flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-medium transition-colors duration-150 ease-unslop ${
-            isExploreActive
-              ? 'bg-accentSoft text-accent'
-              : 'text-secondary hover:text-ink'
-          }`}
-        >
-          <Compass className="h-5 w-5" strokeWidth={isExploreActive ? 2 : 1.6} />
-          <span>Khám phá</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            if (!isMessagesActive) navigate('/messages');
-            scrollToTop();
-          }}
-          className={`relative flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-medium transition-colors duration-150 ease-unslop ${
-            isMessagesActive
-              ? 'bg-accentSoft text-accent'
-              : 'text-secondary hover:text-ink'
-          }`}
-        >
-          <span className="relative inline-flex">
-            <MessageSquare className="h-5 w-5" strokeWidth={isMessagesActive ? 2 : 1.6} />
-            {unreadMessagesCount > 0 && (
-              <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 font-mono text-[10px] font-medium tabular-nums text-white">
-                {unreadMessagesCount}
-              </span>
-            )}
-          </span>
-          <span>Tin nhắn</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            if (location.pathname !== '/orders') navigate('/orders');
-            scrollToTop();
-          }}
-          className={`relative flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors duration-150 ease-unslop ${
-            isOrdersActive
-              ? 'bg-accentSoft text-accent'
-              : 'text-secondary hover:text-ink'
-          }`}
-        >
-          <span className="relative inline-flex">
-            <Package className="h-5 w-5" strokeWidth={isOrdersActive ? 2 : 1.6} />
-            {activeBuyerOrdersCount > 0 && (
-              <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-accent px-1 font-mono text-[10px] font-medium tabular-nums text-white">
-                {activeBuyerOrdersCount}
-              </span>
-            )}
-          </span>
-          <span>Đơn mua</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            if (onOpenSell) onOpenSell();
-            else navigate('/sell/new');
-            scrollToTop();
-          }}
-          className={`flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors duration-150 ease-unslop ${
-            isSellActive
-              ? 'bg-accentSoft text-accent'
-              : 'text-secondary hover:text-ink'
-          }`}
-        >
-          <PlusCircle className="h-5 w-5 text-accent" strokeWidth={1.8} />
-          <span className="text-ink">Đăng bán</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => {
-            setWorkspaceMode('seller');
-            if (!isSellerActive) navigate('/seller-center');
-            scrollToTop();
-          }}
-          className={`relative flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors duration-150 ease-unslop ${
-            isSellerActive
-              ? 'bg-accentSoft text-accent'
-              : 'text-secondary hover:text-ink'
-          }`}
-        >
-          <span className="relative inline-flex">
-            <Store className="h-5 w-5" strokeWidth={isSellerActive ? 2 : 1.6} />
-            {activeSellerOrdersCount > 0 && (
-              <span className="absolute -right-2.5 -top-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-positive px-1 font-mono text-[10px] font-medium tabular-nums text-white">
-                {activeSellerOrdersCount}
-              </span>
-            )}
-          </span>
-          <span>Kênh bán</span>
-        </button>
-      </div>
-    </nav>
+    <div className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-3 pb-safe md:hidden">
+      <SqueezePillNav
+        items={mobileItems}
+        activeId={activeMobileId}
+        followHover={false}
+        layoutGroupId="mobile-squeeze-nav"
+        size="md"
+        ariaLabel="Điều hướng di động UniCo"
+        className="pointer-events-auto max-w-full backdrop-blur-md shadow-float"
+      />
+    </div>
   );
 }

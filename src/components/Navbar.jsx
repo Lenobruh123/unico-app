@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
+  Compass,
   Heart,
   Sun,
   Moon,
@@ -13,6 +14,8 @@ import {
   Store
 } from 'lucide-react';
 import UnicoLogo from './UnicoLogo';
+import { DissolveInput } from './MotionPrimitives';
+import SqueezePillNav from './SqueezePillNav';
 import { useStore } from '../context/StoreContext';
 
 export default function Navbar({ onOpenFavorites }) {
@@ -46,22 +49,104 @@ export default function Navbar({ onOpenFavorites }) {
   }, [orders, user]);
 
   const displayUserLabel = useMemo(() => {
-    if (!user?.name) return 'Đăng nhập / Đăng ký';
+    if (!user?.name) return 'Đăng nhập';
+    const parts = user.name.trim().split(/\s+/);
     if (viewport?.isCompactPhone) {
-      const parts = user.name.trim().split(/\s+/);
       return parts[parts.length - 1];
     }
-    return user.name;
+    return parts.length > 2 ? parts.slice(-2).join(' ') : user.name;
   }, [user, viewport?.isCompactPhone]);
 
   const accountTarget = user ? '/profile' : '/auth';
   const isAccountActive = location.pathname === '/profile' || location.pathname === '/auth';
   const isSchoolsActive = location.pathname === '/schools' || location.pathname.startsWith('/campus/');
-  const isSellerCenterActive = location.pathname === '/seller-center';
+  const isSellerCenterActive =
+    location.pathname === '/seller-center' || location.pathname.startsWith('/sell/');
+  const isMessagesActive = location.pathname === '/messages';
   const isOrdersActive = location.pathname === '/orders' || location.pathname.startsWith('/orders/');
+  const isExploreActive =
+    location.pathname === '/' || location.pathname.startsWith('/listing/');
+
+  const activeDesktopNavId = isSchoolsActive
+    ? 'schools'
+    : isSellerCenterActive
+      ? 'seller'
+      : isMessagesActive
+        ? 'messages'
+        : isOrdersActive
+          ? 'orders'
+          : isAccountActive
+            ? 'account'
+            : isExploreActive
+              ? 'home'
+              : null;
+
+  const desktopNavItems = useMemo(
+    () => [
+      {
+        id: 'home',
+        label: 'Khám phá',
+        icon: Compass,
+        ariaLabel: 'Trang chủ UniCo',
+        onClick: () => {
+          setWorkspaceMode('buyer');
+          if (location.pathname !== '/') navigate('/');
+        }
+      },
+      {
+        id: 'schools',
+        label: 'Trường',
+        icon: School,
+        ariaLabel: 'Khám phá theo trường',
+        onClick: () => navigate('/schools')
+      },
+      {
+        id: 'seller',
+        label: 'Kênh bán',
+        icon: Store,
+        ariaLabel: 'Kênh người bán',
+        onClick: () => navigate('/seller-center')
+      },
+      {
+        id: 'messages',
+        label: 'Tin nhắn',
+        icon: MessageSquare,
+        badge: unreadMessagesCount,
+        ariaLabel: 'Hộp thư tin nhắn',
+        onClick: () => navigate('/messages')
+      },
+      {
+        id: 'orders',
+        label: 'Đơn mua',
+        icon: Package,
+        badge: activeOrdersCount,
+        ariaLabel: 'Đơn hàng của tôi',
+        onClick: () => navigate('/orders')
+      },
+      {
+        id: 'account',
+        label: displayUserLabel,
+        icon: isVerified ? ShieldCheck : User,
+        iconClassName: isVerified ? 'text-positive' : '',
+        ariaLabel: user ? 'Hồ sơ cá nhân' : 'Đăng nhập hoặc đăng ký tài khoản',
+        onClick: () => navigate(accountTarget)
+      }
+    ],
+    [
+      setWorkspaceMode,
+      location.pathname,
+      navigate,
+      unreadMessagesCount,
+      activeOrdersCount,
+      displayUserLabel,
+      isVerified,
+      user,
+      accountTarget
+    ]
+  );
 
   return (
-    <header className="sticky top-0 z-30 border-b border-borderSubtle bg-surface/95 backdrop-blur-sm">
+    <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md shadow-[var(--shadow-sm)]">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 py-2.5 sm:py-3">
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
@@ -104,30 +189,40 @@ export default function Navbar({ onOpenFavorites }) {
         </div>
 
         {!isMobile && (
-          <div className="input-shell flex h-9 flex-1 max-w-sm items-center gap-2 rounded-lg border border-borderSubtle bg-surfaceAlt px-3 transition-colors duration-150 ease-unslop focus-within:border-borderStrong">
-            <Search className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.5} />
-            <input
-              type="text"
-              value={filters.q}
-              onChange={(e) => {
-                const val = e.target.value;
-                setFilters((f) => ({ ...f, q: val }));
-                setWorkspaceMode('buyer');
-                if (location.pathname !== '/') navigate('/');
-              }}
-              placeholder="Tìm sách, slide, DIY hoặc trường"
-              aria-label="Tìm kiếm tin đăng"
-              className="w-full bg-transparent text-xs text-ink placeholder:text-muted"
-            />
-          </div>
+          <DissolveInput
+            value={filters.q}
+            onChange={(e) => {
+              const val = e.target.value;
+              setFilters((f) => ({ ...f, q: val }));
+              setWorkspaceMode('buyer');
+              if (location.pathname !== '/') navigate('/');
+            }}
+            onClear={() => setFilters((f) => ({ ...f, q: '' }))}
+            placeholder="Tìm sách, slide, DIY hoặc trường"
+            ariaLabel="Tìm kiếm tin đăng"
+            leftIcon={<Search className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.5} />}
+            shellClassName="h-9 flex-1 max-w-[260px] lg:max-w-xs rounded-full bg-surfaceAlt px-3.5 transition-colors duration-150 ease-unslop focus-within:bg-accentSoft"
+            inputClassName="text-xs text-ink placeholder:text-muted"
+          />
         )}
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {!isMobile && (
+            <SqueezePillNav
+              items={desktopNavItems}
+              activeId={activeDesktopNavId}
+              followHover
+              layoutGroupId="desktop-squeeze-nav"
+              size="sm"
+              ariaLabel="Điều hướng chính UniCo"
+            />
+          )}
+
           <button
             type="button"
             onClick={toggleTheme}
             aria-label="Đổi giao diện sáng tối"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-borderSubtle bg-surfaceAlt text-secondary hover:border-borderStrong hover:text-ink transition-colors duration-150 ease-unslop"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surfaceAlt text-secondary hover:bg-accentSoft hover:text-ink transition-colors duration-150 ease-unslop"
           >
             {theme === 'light' ? (
               <Moon className="h-4 w-4" strokeWidth={1.5} />
@@ -136,107 +231,35 @@ export default function Navbar({ onOpenFavorites }) {
             )}
           </button>
 
-          {!isMobile && (
+          {isMobile && (
             <button
               type="button"
-              onClick={() => navigate('/schools')}
-              aria-label="Khám phá theo trường"
-              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
-                isSchoolsActive
-                  ? 'border-accent/40 bg-accentSoft text-accent'
-                  : 'border-borderSubtle bg-surfaceAlt text-ink hover:border-borderStrong'
+              onClick={() => navigate(accountTarget)}
+              aria-label={user ? 'Hồ sơ cá nhân' : 'Đăng nhập hoặc đăng ký tài khoản'}
+              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
+                isVerified
+                  ? 'bg-positiveSoft text-positive hover:opacity-90'
+                  : isAccountActive
+                    ? 'bg-accentSoft text-accent'
+                    : 'bg-surfaceAlt text-ink hover:bg-accentSoft'
               }`}
             >
-              <School className="h-4 w-4 text-secondary" strokeWidth={1.5} />
-              <span className="hidden xl:inline">Trường</span>
-            </button>
-          )}
-
-          {!isMobile && (
-            <button
-              type="button"
-              onClick={() => navigate('/seller-center')}
-              aria-label="Kênh người bán"
-              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
-                isSellerCenterActive
-                  ? 'border-positive/40 bg-positiveSoft text-positive'
-                  : 'border-borderSubtle bg-surfaceAlt text-ink hover:border-borderStrong'
-              }`}
-            >
-              <Store className="h-4 w-4 text-secondary" strokeWidth={1.5} />
-              <span className="hidden xl:inline">Kênh bán</span>
-            </button>
-          )}
-
-          {!isMobile && (
-            <button
-              type="button"
-              onClick={() => navigate('/messages')}
-              aria-label="Hộp thư tin nhắn"
-              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
-                location.pathname === '/messages'
-                  ? 'border-accent/40 bg-accentSoft text-accent'
-                  : 'border-borderSubtle bg-surfaceAlt text-ink hover:border-borderStrong'
-              }`}
-            >
-              <MessageSquare className="h-4 w-4 text-secondary" strokeWidth={1.5} />
-              <span className="hidden lg:inline">Tin nhắn</span>
-              {unreadMessagesCount > 0 && (
-                <span className="rounded-full bg-accent px-1.5 py-0.2 font-mono text-[11px] tabular-nums text-white">
-                  {unreadMessagesCount}
-                </span>
+              {isVerified ? (
+                <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={1.5} />
+              ) : (
+                <User className="h-4 w-4 shrink-0 text-secondary" strokeWidth={1.5} />
               )}
+              <span className="max-w-[96px] truncate">
+                {displayUserLabel}
+              </span>
             </button>
           )}
-
-          {!isMobile && (
-            <button
-              type="button"
-              onClick={() => navigate('/orders')}
-              aria-label="Đơn hàng của tôi"
-              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
-                isOrdersActive
-                  ? 'border-accent/40 bg-accentSoft text-accent'
-                  : 'border-borderSubtle bg-surfaceAlt text-ink hover:border-borderStrong'
-              }`}
-            >
-              <Package className="h-4 w-4 text-secondary" strokeWidth={1.5} />
-              <span className="hidden lg:inline">Đơn mua</span>
-              {activeOrdersCount > 0 && (
-                <span className="rounded-full bg-accentSoft px-1.5 py-0.2 font-mono text-[11px] tabular-nums text-accent">
-                  {activeOrdersCount}
-                </span>
-              )}
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => navigate(accountTarget)}
-            aria-label={user ? 'Hồ sơ cá nhân' : 'Đăng nhập hoặc đăng ký tài khoản'}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 sm:px-3 text-xs font-medium transition-colors duration-150 ease-unslop ${
-              isVerified
-                ? 'border-positive/30 bg-positiveSoft text-positive hover:border-positive/50'
-                : isAccountActive
-                  ? 'border-accent/40 bg-accentSoft text-accent'
-                  : 'border-borderSubtle bg-surfaceAlt text-ink hover:border-borderStrong'
-            }`}
-          >
-            {isVerified ? (
-              <ShieldCheck className="h-4 w-4 shrink-0" strokeWidth={1.5} />
-            ) : (
-              <User className="h-4 w-4 shrink-0 text-secondary" strokeWidth={1.5} />
-            )}
-            <span className="max-w-[96px] sm:max-w-[150px] truncate">
-              {displayUserLabel}
-            </span>
-          </button>
 
           <button
             type="button"
             onClick={onOpenFavorites}
             aria-label="Sản phẩm đã tim"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surfaceAlt px-2.5 text-xs font-medium text-ink hover:border-borderStrong transition-colors duration-150 ease-unslop"
+            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surfaceAlt px-3 text-xs font-medium text-ink hover:bg-accentSoft transition-colors duration-150 ease-unslop"
           >
             <Heart
               className={`h-4 w-4 transition-colors ${

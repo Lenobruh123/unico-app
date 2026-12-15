@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useMemo, useState } from'react';
+import { Link, useNavigate } from'react-router-dom';
 import {
   ArrowLeft,
   BookOpen,
@@ -9,8 +9,8 @@ import {
   Search,
   ShieldCheck,
   XCircle
-} from 'lucide-react';
-import { useStore } from '../context/StoreContext';
+} from'lucide-react';
+import { useStore } from'../context/StoreContext';
 
 const ALLOWED_ITEMS = [
   'Giáo trình đại học, sách ôn thi THPT, đề cương photo sạch đẹp, máy tính cầm tay.',
@@ -65,42 +65,42 @@ export default function HelpPage() {
     () => [
       {
         cat: 'verify',
-        q: 'Tại sao phải xác thực HSSV mới được đăng bán hoặc mua đơn giá trị cao?',
-        a: `UniCo là chợ nội khu dành riêng cho học sinh THPT và sinh viên. Việc giới hạn tài khoản chưa xác thực ở mức tối đa ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫ và chỉ cho phép tài khoản đã xác thực đăng bán giúp chặn nick ảo và lừa đảo ngay từ đầu.`
+        q: 'Tại sao phải xác thực HSSV mới được đăng bán hoặc mua đơn giá trị cao? ',
+        a:`UniCo là chợ nội khu dành riêng cho học sinh THPT và sinh viên. Việc giới hạn tài khoản chưa xác thực ở mức tối đa ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫ và chỉ cho phép tài khoản đã xác thực đăng bán giúp chặn nick ảo và lừa đảo ngay từ đầu.`
       },
       {
         cat: 'verify',
-        q: 'Học sinh THPT không có email .edu.vn thì xác thực bằng cách nào?',
-        a: 'Bạn vào Hồ sơ cá nhân → mục Xác thực tài khoản HSSV, chọn phương thức "Thẻ HSSV + Đối chiếu khuôn mặt". Chỉ cần tải ảnh thẻ học sinh và bật camera (hoặc tải ảnh chân dung) để hệ thống đối chiếu trực tiếp trên trình duyệt và duyệt ngay lập tức.'
+        q: 'Học sinh THPT không có email .edu.vn thì xác thực bằng cách nào? ',
+        a: 'Bạn vào Hồ sơ cá nhân → mục Xác thực tài khoản HSSV, chọn phương thức"Thẻ HSSV + Đối chiếu khuôn mặt". Chỉ cần tải ảnh thẻ học sinh và bật camera (hoặc tải ảnh chân dung) để hệ thống đối chiếu trực tiếp trên trình duyệt và duyệt ngay lập tức.'
       },
       {
         cat: 'verify',
-        q: 'Ảnh khuôn mặt chụp qua webcam có bị lưu trữ trên máy chủ không?',
+        q: 'Ảnh khuôn mặt chụp qua webcam có bị lưu trữ trên máy chủ không? ',
         a: 'Không. Mô hình đối chiếu khuôn mặt chạy hoàn toàn cục bộ trên trình duyệt của bạn để tính điểm tương đồng. Chỉ ảnh thẻ HSSV (nếu bạn tải lên) mới được lưu trong kho lưu trữ bảo mật riêng tư.'
       },
       {
         cat: 'knospay',
-        q: 'Phí KnosPay 5% do ai trả và khi nào người bán nhận được tiền?',
-        a: `Phí bảo vệ ${feePercent}% được cộng vào phần thanh toán của người mua khi chọn chế độ KnosPay Escrow. Người bán nhận trọn 100% giá niêm yết ngay sau khi người mua xác nhận đã nhận đúng hàng/dịch vụ.`
+        q: 'Phí KnosPay 5% do ai trả và khi nào người bán nhận được tiền? ',
+        a:`Phí bảo vệ ${feePercent}% được cộng vào phần thanh toán của người mua khi chọn chế độ KnosPay Escrow. Người bán nhận trọn 100% giá niêm yết ngay sau khi người mua xác nhận đã nhận đúng hàng/dịch vụ.`
       },
       {
         cat: 'knospay',
-        q: 'Nếu người bán không giao đúng hẹn hoặc đồ bị lỗi thì sao?',
-        a: 'Với đơn dùng KnosPay, bạn vào trang Đơn mua → mở chi tiết đơn hàng → bấm "Khiếu nại · đóng băng tiền" và nêu rõ lý do. Dòng tiền sẽ bị giữ lại để Trọng tài UniCo đối chiếu và hoàn tiền 100% nếu khiếu nại hợp lệ.'
+        q: 'Nếu người bán không giao đúng hẹn hoặc đồ bị lỗi thì sao? ',
+        a: 'Với đơn dùng KnosPay, bạn vào trang Đơn mua → mở chi tiết đơn hàng → bấm"Khiếu nại · đóng băng tiền"và nêu rõ lý do. Dòng tiền sẽ bị giữ lại để Trọng tài UniCo đối chiếu và hoàn tiền 100% nếu khiếu nại hợp lệ.'
       },
       {
         cat: 'trade',
-        q: 'Tôi có thể vừa là Người mua vừa là Người bán trên cùng một tài khoản không?',
+        q: 'Tôi có thể vừa là Người mua vừa là Người bán trên cùng một tài khoản không? ',
         a: 'Có. Sau khi xác thực HSSV thành công, bạn có thể chuyển qua lại bất kỳ lúc nào giữa trang Khám phá và Kênh người bán (/seller-center) để đăng bán đồ 2hand, dịch vụ hoặc đồ DIY.'
       },
       {
         cat: 'trade',
-        q: 'Làm sao để giao dịch 0đ ship ngay tại trường của mình?',
+        q: 'Làm sao để giao dịch 0đ ship ngay tại trường của mình? ',
         a: 'Bạn có thể dùng trang Khám phá theo Trường (/schools) hoặc bộ lọc Trường trên trang chủ để tìm các tin đăng cùng trường THPT / Đại học và hẹn gặp trực tiếp tại cổng trường hoặc KTX.'
       },
       {
         cat: 'service',
-        q: 'Đăng bán dịch vụ HSSV và đồ DIY khác gì với đồ 2hand?',
+        q: 'Đăng bán dịch vụ HSSV và đồ DIY khác gì với đồ 2hand? ',
         a: 'Đồ 2hand có quản lý số lượng tồn kho (hết hàng sẽ tự động ẩn nút đặt mua). Dịch vụ HSSV và đồ DIY cho phép nhận đơn liên tục kèm thông tin riêng như thời gian hoàn thiện, số lần chỉnh sửa và hình thức bàn giao.'
       }
     ],
@@ -110,7 +110,7 @@ export default function HelpPage() {
   const filteredFaqs = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return faqs.filter((item) => {
-      if (category !== 'all' && item.cat !== category) return false;
+      if (category !=='all'&& item.cat !== category) return false;
       if (!needle) return true;
       return item.q.toLowerCase().includes(needle) || item.a.toLowerCase().includes(needle);
     });
@@ -122,7 +122,7 @@ export default function HelpPage() {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-secondary hover:border-borderStrong hover:text-ink transition-colors"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-secondary hover:text-ink transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
           <span>Quay lại</span>
@@ -130,7 +130,7 @@ export default function HelpPage() {
         <div className="flex items-center gap-2">
           <Link
             to="/knospay"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-ink transition-colors"
           >
             <ShieldCheck className="h-3.5 w-3.5 text-positive" strokeWidth={1.7} />
             <span>Trung tâm KnosPay</span>
@@ -144,9 +144,9 @@ export default function HelpPage() {
         </div>
       </div>
 
-      <section className="rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-7 shadow-[var(--shadow-sm)] space-y-4">
+      <section className="rounded-2xl bg-surface p-5 sm:p-7 shadow-[var(--shadow-sm)] space-y-4">
         <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-borderSubtle bg-surfaceAlt px-3 py-1 text-[11px] font-medium text-secondary">
+          <div className="inline-flex items-center gap-1.5 rounded-full bg-surfaceAlt px-3 py-1 text-[11px] font-medium text-secondary">
             <BookOpen className="h-3.5 w-3.5" strokeWidth={1.7} />
             <span>Quy định cộng đồng &amp; Trung tâm trợ giúp UniCo</span>
           </div>
@@ -159,7 +159,7 @@ export default function HelpPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-          <div className="rounded-xl border border-positive/30 bg-positiveSoft/40 p-4 space-y-2.5">
+          <div className="rounded-xl bg-positiveSoft/40 p-4 space-y-2.5">
             <div className="flex items-center gap-2 text-xs font-medium text-positive">
               <CheckCircle2 className="h-4 w-4" strokeWidth={1.75} />
               <span>Danh mục khuyến khích &amp; được phép</span>
@@ -167,14 +167,14 @@ export default function HelpPage() {
             <ul className="space-y-2 text-xs text-secondary leading-relaxed">
               {ALLOWED_ITEMS.map((text) => (
                 <li key={text} className="flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-positive" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-positive"/>
                   <span>{text}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="rounded-xl border border-danger/30 bg-dangerSoft/40 p-4 space-y-2.5">
+          <div className="rounded-xl bg-dangerSoft/40 p-4 space-y-2.5">
             <div className="flex items-center gap-2 text-xs font-medium text-danger">
               <XCircle className="h-4 w-4" strokeWidth={1.75} />
               <span>Danh mục hạn chế &amp; nghiêm cấm</span>
@@ -182,7 +182,7 @@ export default function HelpPage() {
             <ul className="space-y-2 text-xs text-secondary leading-relaxed">
               {PROHIBITED_ITEMS.map((text) => (
                 <li key={text} className="flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-danger" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-danger"/>
                   <span>{text}</span>
                 </li>
               ))}
@@ -195,13 +195,13 @@ export default function HelpPage() {
         {CHECKLISTS.map((box) => (
           <div
             key={box.title}
-            className="rounded-2xl border border-borderSubtle bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)]"
+            className="rounded-2xl bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)]"
           >
             <h2 className="text-sm font-medium text-ink leading-snug">{box.title}</h2>
             <ul className="space-y-2 text-xs text-secondary leading-relaxed">
               {box.points.map((pt) => (
                 <li key={pt} className="flex items-start gap-2">
-                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent"/>
                   <span>{pt}</span>
                 </li>
               ))}
@@ -210,14 +210,14 @@ export default function HelpPage() {
         ))}
       </section>
 
-      <section className="rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]">
+      <section className="rounded-2xl bg-surface p-5 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
             <HelpCircle className="h-4 w-4 text-accent" strokeWidth={1.7} />
             <h2 className="text-base font-medium text-ink">Câu hỏi thường gặp (FAQ)</h2>
           </div>
 
-          <div className="input-shell flex h-9 w-full sm:w-72 items-center gap-2 rounded-lg border border-borderSubtle bg-surfaceAlt px-3">
+          <div className="input-shell flex h-9 w-full sm:w-72 items-center gap-2 rounded-lg bg-surfaceAlt px-3">
             <Search className="h-3.5 w-3.5 text-muted shrink-0" strokeWidth={1.6} />
             <input
               type="text"
@@ -231,11 +231,11 @@ export default function HelpPage() {
 
         <div className="flex flex-wrap gap-1.5">
           {[
-            { id: 'all', label: 'Tất cả' },
-            { id: 'verify', label: 'Xác thực HSSV' },
-            { id: 'knospay', label: 'KnosPay & Tranh chấp' },
-            { id: 'trade', label: 'Mua & Bán' },
-            { id: 'service', label: 'Dịch vụ & DIY' }
+            { id: 'all', label: 'Tất cả'},
+            { id: 'verify', label: 'Xác thực HSSV'},
+            { id: 'knospay', label: 'KnosPay & Tranh chấp'},
+            { id: 'trade', label: 'Mua & Bán'},
+            { id: 'service', label: 'Dịch vụ & DIY'}
           ].map((tab) => (
             <button
               key={tab.id}
@@ -244,10 +244,10 @@ export default function HelpPage() {
                 setCategory(tab.id);
                 setOpenIdx(0);
               }}
-              className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                 category === tab.id
-                  ? 'border-accent bg-accentSoft text-ink'
-                  : 'border-borderSubtle bg-surfaceAlt/60 text-secondary hover:border-borderStrong'
+                  ? 'bg-accentSoft text-ink'
+                  : 'bg-surfaceAlt/60 text-secondary'
               }`}
             >
               {tab.label}
@@ -257,7 +257,7 @@ export default function HelpPage() {
 
         <div className="space-y-2">
           {filteredFaqs.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-borderSubtle p-6 text-center text-xs text-muted">
+            <div className="rounded-xl bg-surfaceAlt/80 p-6 text-center text-xs text-muted">
               Không tìm thấy câu hỏi phù hợp với từ khóa của bạn.
             </div>
           ) : (
@@ -266,7 +266,7 @@ export default function HelpPage() {
               return (
                 <div
                   key={item.q}
-                  className="rounded-xl border border-borderSubtle bg-surfaceAlt/40 overflow-hidden"
+                  className="rounded-xl bg-surfaceAlt/40 overflow-hidden"
                 >
                   <button
                     type="button"
@@ -282,7 +282,7 @@ export default function HelpPage() {
                     />
                   </button>
                   {isOpen && (
-                    <div className="border-t border-borderSubtle px-4 py-3 text-xs text-secondary leading-relaxed bg-surface/70">
+                    <div className="px-4 py-3 text-xs text-secondary leading-relaxed bg-surface/70">
                       {item.a}
                     </div>
                   )}

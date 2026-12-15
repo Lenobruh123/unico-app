@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
-import { BadgeCheck, MapPin, Heart, Star, ShieldCheck, Clock, Store } from 'lucide-react';
+import { BadgeCheck, MapPin, Star, ShieldCheck, Clock, Store } from 'lucide-react';
+import { LikeButton } from './MotionPrimitives';
 
 const TYPE_LABELS = {
-  '2hand': 'Đồ 2hand',
+  '2hand' : 'Đồ 2hand',
   service: 'Dịch vụ HSSV',
   diy: 'Góc DIY'
 };
@@ -20,7 +21,7 @@ export default function ProductCard({ item, onSelect, isLiked = false, onToggleF
   return (
     <article
       onClick={() => onSelect(item)}
-      className="group cursor-pointer overflow-hidden rounded-xl border border-borderSubtle bg-surface shadow-[var(--shadow-sm)] flex flex-col transition-colors duration-150 ease-unslop hover:border-borderStrong active:scale-[0.99]"
+      className="group cursor-pointer overflow-hidden rounded-xl bg-surface/95 shadow-[var(--shadow-sm)] flex flex-col transition-all duration-150 ease-unslop hover:bg-surface hover:shadow-[var(--shadow-float)] active:scale-[0.99]"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-surfaceAlt">
         <img
@@ -50,27 +51,15 @@ export default function ProductCard({ item, onSelect, isLiked = false, onToggleF
           )
         )}
 
-        <button
-          type="button"
-          aria-pressed={isLiked}
-          aria-label={isLiked ? `Bỏ tim ${item.title}` : `Tim ${item.title}`}
-          onClick={(e) => {
-            e.stopPropagation();
+        <LikeButton
+          liked={isLiked}
+          compact={compact}
+          ariaLabel={isLiked ? `Bỏ tim ${item.title}` : `Tim ${item.title}`}
+          onToggle={() => {
             if (onToggleFavorite) onToggleFavorite(item);
           }}
-          className={`absolute z-10 inline-flex items-center justify-center bg-transparent p-1.5 transition-transform duration-150 ease-unslop hover:scale-110 active:scale-90 focus-visible:rounded-full ${
-            compact ? 'right-1.5 top-1.5' : 'right-2.5 top-2.5'
-          }`}
-        >
-          <Heart
-            className={`${compact ? 'h-5 w-5' : 'h-[22px] w-[22px]'} transition-colors duration-150 drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)] ${
-              isLiked
-                ? 'fill-rose-500 text-rose-500'
-                : 'fill-transparent text-white hover:text-rose-200'
-            }`}
-            strokeWidth={2}
-          />
-        </button>
+          className={`absolute z-10 ${compact ? 'right-1.5 top-1.5' : 'right-2.5 top-2.5'}`}
+        />
       </div>
 
       <div className={`${compact ? 'p-2.5 space-y-2' : 'p-4 space-y-3'} flex-1 flex flex-col justify-between`}>
@@ -136,8 +125,8 @@ export default function ProductCard({ item, onSelect, isLiked = false, onToggleF
         </div>
 
         <div
-          className={`flex items-center justify-between gap-1.5 border-t border-borderSubtle ${
-            compact ? 'pt-2' : 'pt-3'
+          className={`flex items-center justify-between gap-1.5 rounded-lg bg-surfaceAlt/75 ${
+            compact ? 'px-2 py-1.5' : 'px-3 py-2'
           }`}
         >
           <span

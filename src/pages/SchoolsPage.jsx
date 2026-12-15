@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useMemo, useState } from'react';
+import { Link, useNavigate, useParams } from'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
@@ -9,16 +9,16 @@ import {
   School,
   Search,
   Users
-} from 'lucide-react';
-import { useStore } from '../context/StoreContext';
-import ProductCard from '../components/ProductCard';
+} from'lucide-react';
+import { useStore } from'../context/StoreContext';
+import ProductCard from'../components/ProductCard';
 
 function classifySchoolLevel(name) {
-  const lower = String(name || '').toLowerCase();
+  const lower = String(name ||'').toLowerCase();
   if (lower.includes('thpt') || lower.includes('chuyên') || lower.includes('cấp 3')) {
-    return 'thpt';
+    return'thpt';
   }
-  return 'uni';
+  return'uni';
 }
 
 export default function SchoolsPage({ onNotify }) {
@@ -44,7 +44,7 @@ export default function SchoolsPage({ onNotify }) {
   const schoolSummaries = useMemo(() => {
     const map = new Map();
     for (const item of pool) {
-      const name = String(item.school || 'Trường HSSV').trim();
+      const name = String(item.school ||'Trường HSSV').trim();
       if (!map.has(name)) {
         map.set(name, {
           name,
@@ -60,8 +60,8 @@ export default function SchoolsPage({ onNotify }) {
       }
       const entry = map.get(name);
       entry.total += 1;
-      if (item.type === 'service') entry.service += 1;
-      else if (item.type === 'diy') entry.diy += 1;
+      if (item.type ==='service') entry.service += 1;
+      else if (item.type ==='diy') entry.diy += 1;
       else entry.twoHand += 1;
       if (item.sellerId) entry.sellers.add(item.sellerId);
       if (item.location) {
@@ -93,7 +93,7 @@ export default function SchoolsPage({ onNotify }) {
   const filteredSchools = useMemo(() => {
     const needle = search.trim().toLowerCase();
     return schoolSummaries.filter((s) => {
-      if (levelFilter !== 'all' && s.level !== levelFilter) return false;
+      if (levelFilter !=='all'&& s.level !== levelFilter) return false;
       if (!needle) return true;
       return (
         s.name.toLowerCase().includes(needle) ||
@@ -123,9 +123,9 @@ export default function SchoolsPage({ onNotify }) {
     if (!selectedSchool) return [];
     return pool.filter((item) => {
       const sameSchool =
-        String(item.school || '').trim().toLowerCase() === selectedSchool.trim().toLowerCase();
+        String(item.school ||'').trim().toLowerCase() === selectedSchool.trim().toLowerCase();
       if (!sameSchool) return false;
-      if (typeFilter !== 'all' && item.type !== typeFilter) return false;
+      if (typeFilter !=='all'&& item.type !== typeFilter) return false;
       return true;
     });
   }, [pool, selectedSchool, typeFilter]);
@@ -136,7 +136,7 @@ export default function SchoolsPage({ onNotify }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             to="/schools"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-secondary hover:border-borderStrong hover:text-ink transition-colors"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-secondary hover:text-ink transition-colors"
           >
             <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
             <span>Tất cả trường nội khu</span>
@@ -145,21 +145,21 @@ export default function SchoolsPage({ onNotify }) {
             type="button"
             onClick={() => {
               setWorkspaceMode('buyer');
-              setFilters((f) => ({ ...f, school: activeSchoolInfo.name, type: 'all' }));
+              setFilters((f) => ({ ...f, school: activeSchoolInfo.name, type: 'all'}));
               navigate('/');
             }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-ink transition-colors"
           >
             <span>Lọc trường này ở Trang chủ</span>
             <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.7} />
           </button>
         </div>
 
-        <section className="rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-4">
+        <section className="rounded-2xl bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-4">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div className="flex items-start gap-3.5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-borderSubtle bg-surfaceAlt text-ink">
-                {activeSchoolInfo.level === 'thpt' ? (
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-surfaceAlt text-ink">
+                {activeSchoolInfo.level ==='thpt'? (
                   <School className="h-5 w-5" strokeWidth={1.6} />
                 ) : (
                   <GraduationCap className="h-5 w-5" strokeWidth={1.6} />
@@ -170,7 +170,7 @@ export default function SchoolsPage({ onNotify }) {
                   <h1 className="text-lg sm:text-2xl font-medium text-ink">
                     {activeSchoolInfo.name}
                   </h1>
-                  <span className="rounded-full border border-positive/30 bg-positiveSoft px-2.5 py-0.5 text-[11px] font-medium text-positive">
+                  <span className="rounded-full bg-positiveSoft px-2.5 py-0.5 text-[11px] font-medium text-positive">
                     Giao nội khu · 0đ ship
                   </span>
                 </div>
@@ -181,13 +181,13 @@ export default function SchoolsPage({ onNotify }) {
             </div>
 
             <div className="flex flex-wrap gap-2 text-xs">
-              <span className="rounded-lg border border-borderSubtle bg-surfaceAlt px-3 py-1.5 font-mono">
+              <span className="rounded-lg bg-surfaceAlt px-3 py-1.5 font-mono">
                 2hand: <strong>{activeSchoolInfo.twoHand}</strong>
               </span>
-              <span className="rounded-lg border border-borderSubtle bg-surfaceAlt px-3 py-1.5 font-mono">
+              <span className="rounded-lg bg-surfaceAlt px-3 py-1.5 font-mono">
                 Dịch vụ: <strong>{activeSchoolInfo.service}</strong>
               </span>
-              <span className="rounded-lg border border-borderSubtle bg-surfaceAlt px-3 py-1.5 font-mono">
+              <span className="rounded-lg bg-surfaceAlt px-3 py-1.5 font-mono">
                 DIY: <strong>{activeSchoolInfo.diy}</strong>
               </span>
             </div>
@@ -202,7 +202,7 @@ export default function SchoolsPage({ onNotify }) {
               {activeSchoolInfo.topLocations.map((loc) => (
                 <span
                   key={loc}
-                  className="rounded-full border border-borderSubtle bg-surfaceAlt px-2.5 py-0.5 text-[11px] text-secondary"
+                  className="rounded-full bg-surfaceAlt px-2.5 py-0.5 text-[11px] text-secondary"
                 >
                   {loc}
                 </span>
@@ -214,19 +214,19 @@ export default function SchoolsPage({ onNotify }) {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1.5">
             {[
-              { id: 'all', label: `Tất cả (${activeSchoolInfo.total})` },
-              { id: '2hand', label: `Đồ 2hand (${activeSchoolInfo.twoHand})` },
-              { id: 'service', label: `Dịch vụ (${activeSchoolInfo.service})` },
-              { id: 'diy', label: `Góc DIY (${activeSchoolInfo.diy})` }
+              { id: 'all', label:`Tất cả (${activeSchoolInfo.total})`},
+              { id: '2hand', label:`Đồ 2hand (${activeSchoolInfo.twoHand})`},
+              { id: 'service', label:`Dịch vụ (${activeSchoolInfo.service})`},
+              { id: 'diy', label:`Góc DIY (${activeSchoolInfo.diy})`}
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setTypeFilter(tab.id)}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                   typeFilter === tab.id
-                    ? 'border-accent bg-accentSoft text-ink'
-                    : 'border-borderSubtle bg-surface text-secondary hover:border-borderStrong'
+                    ? 'bg-accentSoft text-ink'
+                    : 'bg-surface text-secondary'
                 }`}
               >
                 {tab.label}
@@ -243,7 +243,7 @@ export default function SchoolsPage({ onNotify }) {
         </div>
 
         {schoolListings.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-borderSubtle bg-surface p-8 text-center text-xs text-secondary space-y-2">
+          <div className="rounded-2xl bg-surface/95 shadow-[var(--shadow-sm)] p-8 text-center text-xs text-secondary space-y-2">
             <p>Chưa có tin đăng nào thuộc phân loại này tại {activeSchoolInfo.name}.</p>
             <button
               type="button"
@@ -280,23 +280,23 @@ export default function SchoolsPage({ onNotify }) {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-secondary hover:border-borderStrong hover:text-ink transition-colors"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-secondary hover:text-ink transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
           <span>Quay lại</span>
         </button>
         <Link
           to="/knospay"
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
+          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-ink transition-colors"
         >
           <span>An toàn giao dịch KnosPay</span>
         </Link>
       </div>
 
-      <section className="rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-4">
+      <section className="rounded-2xl bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-borderSubtle bg-surfaceAlt px-3 py-1 text-[11px] font-medium text-secondary">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-surfaceAlt px-3 py-1 text-[11px] font-medium text-secondary">
               <Building2 className="h-3.5 w-3.5" strokeWidth={1.7} />
               <span>Chợ nội khu theo Trường THPT &amp; Đại học</span>
             </div>
@@ -307,7 +307,7 @@ export default function SchoolsPage({ onNotify }) {
               Chọn đúng trường của bạn để xem giáo trình, đồ 2hand, quà DIY và dịch vụ từ chính các bạn cùng trường hoặc khu KTX lân cận.
             </p>
           </div>
-          <div className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 px-4 py-2.5 text-right">
+          <div className="rounded-xl bg-surfaceAlt/60 px-4 py-2.5 text-right">
             <div className="font-mono text-xl font-medium text-ink">{schoolSummaries.length}</div>
             <div className="text-[11px] text-muted">Trường đang hoạt động</div>
           </div>
@@ -316,24 +316,24 @@ export default function SchoolsPage({ onNotify }) {
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="flex flex-wrap gap-1.5">
             {[
-              { id: 'all', label: `Tất cả (${schoolSummaries.length})` },
+              { id: 'all', label:`Tất cả (${schoolSummaries.length})`},
               {
                 id: 'thpt',
-                label: `THPT (${schoolSummaries.filter((s) => s.level === 'thpt').length})`
+                label:`THPT (${schoolSummaries.filter((s) => s.level ==='thpt').length})`
               },
               {
                 id: 'uni',
-                label: `Đại học & CĐ (${schoolSummaries.filter((s) => s.level === 'uni').length})`
+                label:`Đại học & CĐ (${schoolSummaries.filter((s) => s.level ==='uni').length})`
               }
             ].map((tab) => (
               <button
                 key={tab.id}
                 type="button"
                 onClick={() => setLevelFilter(tab.id)}
-                className={`rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
                   levelFilter === tab.id
-                    ? 'border-accent bg-accentSoft text-ink'
-                    : 'border-borderSubtle bg-surfaceAlt/60 text-secondary hover:border-borderStrong'
+                    ? 'bg-accentSoft text-ink'
+                    : 'bg-surfaceAlt/60 text-secondary'
                 }`}
               >
                 {tab.label}
@@ -341,7 +341,7 @@ export default function SchoolsPage({ onNotify }) {
             ))}
           </div>
 
-          <div className="input-shell flex h-9 w-full sm:w-72 items-center gap-2 rounded-lg border border-borderSubtle bg-surfaceAlt px-3">
+          <div className="input-shell flex h-9 w-full sm:w-72 items-center gap-2 rounded-lg bg-surfaceAlt px-3">
             <Search className="h-3.5 w-3.5 text-muted shrink-0" strokeWidth={1.6} />
             <input
               type="text"
@@ -355,7 +355,7 @@ export default function SchoolsPage({ onNotify }) {
       </section>
 
       {filteredSchools.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-borderSubtle bg-surface p-10 text-center text-xs text-muted">
+        <div className="rounded-2xl bg-surface/95 shadow-[var(--shadow-sm)] p-10 text-center text-xs text-muted">
           Không tìm thấy trường học phù hợp với từ khóa tìm kiếm.
         </div>
       ) : (
@@ -364,18 +364,18 @@ export default function SchoolsPage({ onNotify }) {
             <Link
               key={s.name}
               to={`/campus/${encodeURIComponent(s.name)}`}
-              className="group rounded-2xl border border-borderSubtle bg-surface p-5 shadow-[var(--shadow-sm)] hover:border-borderStrong transition-colors flex flex-col justify-between gap-4"
+              className="group rounded-2xl bg-surface p-5 shadow-[var(--shadow-sm)] transition-colors flex flex-col justify-between gap-4"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-borderSubtle bg-surfaceAlt text-ink">
-                    {s.level === 'thpt' ? (
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surfaceAlt text-ink">
+                    {s.level ==='thpt'? (
                       <School className="h-4 w-4" strokeWidth={1.6} />
                     ) : (
                       <GraduationCap className="h-4 w-4" strokeWidth={1.6} />
                     )}
                   </div>
-                  <span className="rounded-full border border-borderSubtle bg-surfaceAlt px-2.5 py-0.5 font-mono text-[11px] font-medium text-ink">
+                  <span className="rounded-full bg-surfaceAlt px-2.5 py-0.5 font-mono text-[11px] font-medium text-ink">
                     {s.total} tin
                   </span>
                 </div>
@@ -402,7 +402,7 @@ export default function SchoolsPage({ onNotify }) {
                     {s.topLocations.slice(0, 2).map((loc) => (
                       <span
                         key={loc}
-                        className="inline-flex items-center gap-1 rounded-md border border-borderSubtle bg-surfaceAlt/60 px-2 py-0.5 text-[10px] text-secondary truncate max-w-full"
+                        className="inline-flex items-center gap-1 rounded-md bg-surfaceAlt/60 px-2 py-0.5 text-[10px] text-secondary truncate max-w-full"
                       >
                         <MapPin className="h-2.5 w-2.5 shrink-0 text-muted" strokeWidth={1.6} />
                         <span className="truncate">{loc}</span>
@@ -412,7 +412,7 @@ export default function SchoolsPage({ onNotify }) {
                 )}
               </div>
 
-              <div className="flex items-center justify-between border-t border-borderSubtle pt-3 text-[11px] text-secondary">
+              <div className="flex items-center justify-between pt-3 text-[11px] text-secondary">
                 <span>
                   {s.twoHand} 2hand · {s.service} dịch vụ · {s.diy} DIY
                 </span>
