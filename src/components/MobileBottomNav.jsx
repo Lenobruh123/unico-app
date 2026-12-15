@@ -8,7 +8,6 @@ export default function MobileBottomNav({ onOpenSell }) {
   const location = useLocation();
   const {
     isMobile,
-    workspaceMode,
     setWorkspaceMode,
     orders,
     unreadMessagesCount,
@@ -41,16 +40,11 @@ export default function MobileBottomNav({ onOpenSell }) {
 
   if (!isMobile) return null;
 
-  const isHomeRoute = location.pathname === '/';
-  const isMessagesRoute = location.pathname === '/messages';
-  const isOrdersRoute = location.pathname === '/orders';
-  const isSellRoute = location.pathname.startsWith('/sell/');
-
-  const isExploreActive = isHomeRoute && workspaceMode === 'buyer';
-  const isMessagesActive = isMessagesRoute;
-  const isOrdersActive = isOrdersRoute;
-  const isSellActive = isSellRoute;
-  const isSellerActive = isHomeRoute && workspaceMode === 'seller';
+  const isExploreActive = location.pathname === '/' || location.pathname === '/schools' || location.pathname.startsWith('/campus/');
+  const isMessagesActive = location.pathname === '/messages';
+  const isOrdersActive = location.pathname === '/orders' || location.pathname.startsWith('/orders/');
+  const isSellActive = location.pathname.startsWith('/sell/');
+  const isSellerActive = location.pathname === '/seller-center';
 
   function scrollToTop() {
     if (typeof window !== 'undefined') {
@@ -68,7 +62,7 @@ export default function MobileBottomNav({ onOpenSell }) {
           type="button"
           onClick={() => {
             setWorkspaceMode('buyer');
-            if (!isHomeRoute) navigate('/');
+            if (location.pathname !== '/') navigate('/');
             scrollToTop();
           }}
           className={`flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-medium transition-colors duration-150 ease-unslop ${
@@ -84,7 +78,7 @@ export default function MobileBottomNav({ onOpenSell }) {
         <button
           type="button"
           onClick={() => {
-            if (!isMessagesRoute) navigate('/messages');
+            if (!isMessagesActive) navigate('/messages');
             scrollToTop();
           }}
           className={`relative flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[10px] font-medium transition-colors duration-150 ease-unslop ${
@@ -107,7 +101,7 @@ export default function MobileBottomNav({ onOpenSell }) {
         <button
           type="button"
           onClick={() => {
-            if (!isOrdersRoute) navigate('/orders');
+            if (location.pathname !== '/orders') navigate('/orders');
             scrollToTop();
           }}
           className={`relative flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors duration-150 ease-unslop ${
@@ -148,7 +142,7 @@ export default function MobileBottomNav({ onOpenSell }) {
           type="button"
           onClick={() => {
             setWorkspaceMode('seller');
-            if (!isHomeRoute) navigate('/');
+            if (!isSellerActive) navigate('/seller-center');
             scrollToTop();
           }}
           className={`relative flex min-h-[46px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 text-[11px] font-medium transition-colors duration-150 ease-unslop ${

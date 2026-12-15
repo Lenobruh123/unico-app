@@ -73,7 +73,7 @@ export default function SellFormPage({ onNotify }) {
         );
       }
       const target = isEditing ? `/sell/edit/${id}` : '/sell/new';
-      navigate(`/auth?tab=verify&redirect=${encodeURIComponent(target)}`, { replace: true });
+      navigate(`/profile?section=verify&redirect=${encodeURIComponent(target)}`, { replace: true });
     }
   }, [user?.verified, isEditing, id, navigate, onNotify]);
 
@@ -192,7 +192,7 @@ export default function SellFormPage({ onNotify }) {
     e.preventDefault();
     if (!user?.verified) {
       if (onNotify) onNotify('Vui lòng xác thực HSSV trước khi đăng bán.');
-      navigate('/auth?tab=verify');
+      navigate('/profile?section=verify');
       return;
     }
     setSubmitting(true);
@@ -221,7 +221,7 @@ export default function SellFormPage({ onNotify }) {
         await handleUpdateListing(editingItem.id, payload);
         if (onNotify) onNotify('Đã cập nhật tin đăng thành công');
         setWorkspaceMode('seller');
-        navigate('/');
+        navigate('/seller-center');
       } else {
         const created = await handleCreateListing({
           ...payload,
@@ -232,7 +232,7 @@ export default function SellFormPage({ onNotify }) {
           navigate(`/listing/${created.id}`);
         } else {
           setWorkspaceMode('seller');
-          navigate('/');
+          navigate('/seller-center');
         }
       }
     } catch (err) {
@@ -252,7 +252,7 @@ export default function SellFormPage({ onNotify }) {
           Tin đăng có thể đã bị xóa hoặc đường dẫn không hợp lệ.
         </p>
         <Link
-          to="/"
+          to="/seller-center"
           onClick={() => setWorkspaceMode('seller')}
           className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-xs font-medium text-white"
         >
@@ -287,7 +287,7 @@ export default function SellFormPage({ onNotify }) {
             type="button"
             onClick={() => {
               setWorkspaceMode('seller');
-              navigate('/');
+              navigate('/seller-center');
             }}
             className="inline-flex h-8 items-center gap-1 rounded-lg border border-borderSubtle bg-surface px-2.5 text-xs font-medium text-secondary hover:border-borderStrong hover:text-ink transition-colors"
           >

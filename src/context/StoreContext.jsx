@@ -341,6 +341,17 @@ export function StoreProvider({ children }) {
     return res;
   }
 
+  function handleApproveCurrentUserVerification() {
+    setUser((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        verified: true,
+        verifiedMethod: prev.verifiedMethod === 'edu_email' ? 'edu_email' : 'student_card'
+      };
+    });
+  }
+
   async function handleCheckoutOrder({ items = [], paymentMode, paymentMethod, pickupNote, orderRequirement, desiredDeadline }) {
     const orderItems = Array.isArray(items) ? items : [];
     if (orderItems.length === 0) {
@@ -534,6 +545,7 @@ export function StoreProvider({ children }) {
     handleUpdateListing,
     handleDeleteListing,
     handleVerifyStudent,
+    handleApproveCurrentUserVerification,
     handleCheckoutOrder,
     handleConfirmPayment,
     handleUpdateOrderStatus,

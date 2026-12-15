@@ -1,6 +1,17 @@
 import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Heart, Sun, Moon, ShieldCheck, Search, Package, MessageSquare, User } from 'lucide-react';
+import {
+  Heart,
+  Sun,
+  Moon,
+  ShieldCheck,
+  Search,
+  Package,
+  MessageSquare,
+  User,
+  School,
+  Store
+} from 'lucide-react';
 import UnicoLogo from './UnicoLogo';
 import { useStore } from '../context/StoreContext';
 
@@ -12,7 +23,6 @@ export default function Navbar({ onOpenFavorites }) {
     isMobile,
     theme,
     toggleTheme,
-    workspaceMode,
     setWorkspaceMode,
     filters,
     setFilters,
@@ -36,7 +46,7 @@ export default function Navbar({ onOpenFavorites }) {
   }, [orders, user]);
 
   const displayUserLabel = useMemo(() => {
-    if (!user?.name) return 'Đăng nhập / HSSV';
+    if (!user?.name) return 'Đăng nhập / Đăng ký';
     if (viewport?.isCompactPhone) {
       const parts = user.name.trim().split(/\s+/);
       return parts[parts.length - 1];
@@ -46,10 +56,13 @@ export default function Navbar({ onOpenFavorites }) {
 
   const accountTarget = user ? '/profile' : '/auth';
   const isAccountActive = location.pathname === '/profile' || location.pathname === '/auth';
+  const isSchoolsActive = location.pathname === '/schools' || location.pathname.startsWith('/campus/');
+  const isSellerCenterActive = location.pathname === '/seller-center';
+  const isOrdersActive = location.pathname === '/orders' || location.pathname.startsWith('/orders/');
 
   return (
     <header className="sticky top-0 z-30 border-b border-borderSubtle bg-surface/95 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6 py-2.5 sm:py-3">
+      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 py-2.5 sm:py-3">
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
             type="button"
@@ -91,7 +104,7 @@ export default function Navbar({ onOpenFavorites }) {
         </div>
 
         {!isMobile && (
-          <div className="input-shell flex h-9 flex-1 max-w-md items-center gap-2 rounded-lg border border-borderSubtle bg-surfaceAlt px-3 transition-colors duration-150 ease-unslop focus-within:border-borderStrong">
+          <div className="input-shell flex h-9 flex-1 max-w-sm items-center gap-2 rounded-lg border border-borderSubtle bg-surfaceAlt px-3 transition-colors duration-150 ease-unslop focus-within:border-borderStrong">
             <Search className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.5} />
             <input
               type="text"
@@ -99,7 +112,7 @@ export default function Navbar({ onOpenFavorites }) {
               onChange={(e) => {
                 const val = e.target.value;
                 setFilters((f) => ({ ...f, q: val }));
-                if (workspaceMode !== 'buyer') setWorkspaceMode('buyer');
+                setWorkspaceMode('buyer');
                 if (location.pathname !== '/') navigate('/');
               }}
               placeholder="Tìm sách, slide, DIY hoặc trường"
@@ -122,6 +135,38 @@ export default function Navbar({ onOpenFavorites }) {
               <Sun className="h-4 w-4" strokeWidth={1.5} />
             )}
           </button>
+
+          {!isMobile && (
+            <button
+              type="button"
+              onClick={() => navigate('/schools')}
+              aria-label="Khám phá theo trường"
+              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
+                isSchoolsActive
+                  ? 'border-accent/40 bg-accentSoft text-accent'
+                  : 'border-borderSubtle bg-surfaceAlt text-ink hover:border-borderStrong'
+              }`}
+            >
+              <School className="h-4 w-4 text-secondary" strokeWidth={1.5} />
+              <span className="hidden xl:inline">Trường</span>
+            </button>
+          )}
+
+          {!isMobile && (
+            <button
+              type="button"
+              onClick={() => navigate('/seller-center')}
+              aria-label="Kênh người bán"
+              className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
+                isSellerCenterActive
+                  ? 'border-positive/40 bg-positiveSoft text-positive'
+                  : 'border-borderSubtle bg-surfaceAlt text-ink hover:border-borderStrong'
+              }`}
+            >
+              <Store className="h-4 w-4 text-secondary" strokeWidth={1.5} />
+              <span className="hidden xl:inline">Kênh bán</span>
+            </button>
+          )}
 
           {!isMobile && (
             <button
@@ -150,7 +195,7 @@ export default function Navbar({ onOpenFavorites }) {
               onClick={() => navigate('/orders')}
               aria-label="Đơn hàng của tôi"
               className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
-                location.pathname === '/orders'
+                isOrdersActive
                   ? 'border-accent/40 bg-accentSoft text-accent'
                   : 'border-borderSubtle bg-surfaceAlt text-ink hover:border-borderStrong'
               }`}
@@ -168,7 +213,7 @@ export default function Navbar({ onOpenFavorites }) {
           <button
             type="button"
             onClick={() => navigate(accountTarget)}
-            aria-label={user ? 'Hồ sơ cá nhân' : 'Đăng nhập hoặc xác thực HSSV'}
+            aria-label={user ? 'Hồ sơ cá nhân' : 'Đăng nhập hoặc đăng ký tài khoản'}
             className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-2.5 sm:px-3 text-xs font-medium transition-colors duration-150 ease-unslop ${
               isVerified
                 ? 'border-positive/30 bg-positiveSoft text-positive hover:border-positive/50'
@@ -182,7 +227,7 @@ export default function Navbar({ onOpenFavorites }) {
             ) : (
               <User className="h-4 w-4 shrink-0 text-secondary" strokeWidth={1.5} />
             )}
-            <span className="max-w-[96px] sm:max-w-[180px] truncate">
+            <span className="max-w-[96px] sm:max-w-[150px] truncate">
               {displayUserLabel}
             </span>
           </button>

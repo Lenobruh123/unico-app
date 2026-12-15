@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
   Trash2,
   Plus,
@@ -428,7 +429,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                             <div key={ord.id} className="rounded-lg border border-borderSubtle bg-surfaceAlt/60 p-3.5 sm:p-4 space-y-2.5 text-xs">
                               <div className="flex flex-wrap items-center justify-between gap-2">
                                 <span className="font-medium text-ink">
-                                  <span className="font-mono tabular-nums">#{ord.orderCode}</span> · {isEscrow ? 'KnosPay Escrow' : 'Trực tiếp'} ({ord.paymentMethod})
+                                  <Link to={`/orders/${encodeURIComponent(ord.id)}`} className="font-mono tabular-nums hover:text-accent hover:underline">#{ord.orderCode}</Link> · {isEscrow ? 'KnosPay Escrow' : 'Trực tiếp'} ({ord.paymentMethod})
                                 </span>
                                 <span className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${STATUS_BADGE_STYLES[ord.status] || 'bg-surface text-ink border-borderSubtle'}`}>
                                   {STATUS_LABELS[ord.status] || ord.status}
@@ -586,14 +587,14 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
             </h2>
           </div>
           <p className="text-xs text-secondary">
-            Khu vực mô phỏng bộ phận vận hành UniCo phân xử tranh chấp khi người mua yêu cầu KnosPay giữ tiền kiểm tra.
+            Khu vực mô phỏng bộ phận vận hành UniCo phân xử tranh chấp khi người mua yêu cầu KnosPay giữ tiền kiểm tra. Xem đầy đủ tại <Link to="/admin" className="font-medium text-accent hover:underline">Bảng kiểm duyệt Quản trị →</Link>
           </p>
           <div className="space-y-3">
             {disputedOrders.map((ord) => (
               <div key={ord.id} className="rounded-lg border border-warning/30 bg-warningSoft p-4 space-y-2.5 text-xs">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-mono font-medium tabular-nums text-ink">
-                    #{ord.orderCode} · {Number(ord.totalAmount).toLocaleString('vi-VN')}₫
+                    <Link to={`/orders/${encodeURIComponent(ord.id)}`} className="hover:text-accent hover:underline">#{ord.orderCode}</Link> · {Number(ord.totalAmount).toLocaleString('vi-VN')}₫
                   </span>
                   <span className="font-medium text-warning">Đang đóng băng tiền</span>
                 </div>

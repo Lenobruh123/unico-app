@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import Navbar from './components/Navbar';
@@ -18,7 +18,12 @@ const MessagesPage = lazy(() => import('./pages/MessagesPage'));
 const AuthPage = lazy(() => import('./pages/AuthPage'));
 const ProfilePage = lazy(() => import('./pages/ProfilePage'));
 const OrdersPage = lazy(() => import('./pages/OrdersPage'));
+const OrderDetailPage = lazy(() => import('./pages/OrderDetailPage'));
 const SellFormPage = lazy(() => import('./pages/SellFormPage'));
+const KnosPayPage = lazy(() => import('./pages/KnosPayPage'));
+const SchoolsPage = lazy(() => import('./pages/SchoolsPage'));
+const HelpPage = lazy(() => import('./pages/HelpPage'));
+const AdminModerationPage = lazy(() => import('./pages/AdminModerationPage'));
 
 function RouteFallback() {
   return (
@@ -39,7 +44,7 @@ function RouteFallback() {
 function UniCoShell() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isMobile, workspaceMode, setWorkspaceMode, user, allListings } = useStore();
+  const { isMobile, setWorkspaceMode, user, allListings, orders } = useStore();
 
   const [chatListing, setChatListing] = useState(null);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
@@ -60,11 +65,18 @@ function UniCoShell() {
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
-  }, [location.pathname]);
+    if (location.pathname === '/seller-center') {
+      setWorkspaceMode('seller');
+    } else if (location.pathname === '/') {
+      setWorkspaceMode('buyer');
+    }
+  }, [location.pathname, setWorkspaceMode]);
 
   useEffect(() => {
-    let pageTitle = workspaceMode === 'seller' ? 'Kênh người bán' : 'Trang chủ';
-    if (location.pathname.startsWith('/listing/')) {
+    let pageTitle = 'Trang chủ';
+    if (location.pathname === '/seller-center') {
+      pageTitle = 'Kênh người bán';
+    } else if (location.pathname.startsWith('/listing/')) {
       const listingId = decodeURIComponent(location.pathname.slice('/listing/'.length));
       const matched = allListings.find((x) => x.id === listingId);
       pageTitle = matched?.title || 'Chi tiết sản phẩm';
@@ -74,15 +86,30 @@ function UniCoShell() {
     } else if (location.pathname === '/messages') {
       pageTitle = 'Hộp thư tin nhắn';
     } else if (location.pathname === '/auth') {
-      pageTitle = 'Tài khoản & Xác thực HSSV';
+      pageTitle = 'Đăng nhập & Đăng ký';
     } else if (location.pathname === '/profile') {
       pageTitle = 'Hồ sơ cá nhân';
     } else if (location.pathname === '/orders') {
       pageTitle = 'Đơn hàng & KnosPay';
+    } else if (location.pathname.startsWith('/orders/')) {
+      const oid = decodeURIComponent(location.pathname.slice('/orders/'.length));
+      const matchedOrd = orders.find((o) => o.id === oid || o.orderCode === oid);
+      pageTitle = matchedOrd ? `Đơn #${matchedOrd.orderCode}` : 'Chi tiết đơn hàng';
     } else if (location.pathname === '/sell/new') {
       pageTitle = 'Đăng tin mới';
     } else if (location.pathname.startsWith('/sell/edit/')) {
       pageTitle = 'Chỉnh sửa tin đăng';
+    } else if (location.pathname === '/knospay') {
+      pageTitle = 'Trung tâm An toàn KnosPay';
+    } else if (location.pathname === '/schools') {
+      pageTitle = 'Khám phá theo Trường';
+    } else if (location.pathname.startsWith('/campus/')) {
+      const schoolName = decodeURIComponent(location.pathname.slice('/campus/'.length));
+      pageTitle = `Chợ nội khu ${schoolName}`;
+    } else if (location.pathname === '/help') {
+      pageTitle = 'Quy định & Hỏi đáp';
+    } else if (location.pathname === '/admin') {
+      pageTitle = 'Kiểm duyệt & Trọng tài KnosPay';
     }
 
     if (chatListing) pageTitle = 'Nhắn tin';
@@ -92,8 +119,8 @@ function UniCoShell() {
   }, [
     location.pathname,
     location.search,
-    workspaceMode,
     allListings,
+    orders,
     chatListing,
     checkoutItem,
     favoritesOpen
@@ -121,7 +148,7 @@ function UniCoShell() {
       notify(
         'Tài khoản chưa xác thực HSSV chỉ được xem và mua đơn tối đa 200.000₫. Vui lòng xác thực để đăng bán'
       );
-      navigate('/auth?tab=verify&redirect=%2Fsell%2Fnew');
+      navigate('/profile?section=verify&redirect=%2Fsell%2Fnew');
       return;
     }
     navigate('/sell/new');
@@ -142,21 +169,23 @@ function UniCoShell() {
             <Route
               path="/"
               element={
-                workspaceMode === 'buyer' ? (
-                  <HomePage
-                    onSelectListing={(item) => {
-                      if (item?.id) navigate(`/listing/${item.id}`);
-                    }}
-                    onNotify={notify}
-                  />
-                ) : (
-                  <SellerDashboard
-                    onOpenSell={openCreateSell}
-                    onEditListing={openEditSell}
-                    onOpenAuth={() => navigate('/auth?tab=verify')}
-                    onNotify={notify}
-                  />
-                )
+                <HomePage
+                  onSelectListing={(item) => {
+                    if (item?.id) navigate(`/listing/${item.id}`);
+                  }}
+                  onNotify={notify}
+                />
+              }
+            />
+            <Route
+              path="/seller-center"
+              element={
+                <SellerDashboard
+                  onOpenSell={openCreateSell}
+                  onEditListing={openEditSell}
+                  onOpenAuth={() => navigate('/profile?section=verify')}
+                  onNotify={notify}
+                />
               }
             />
             <Route
@@ -185,28 +214,39 @@ function UniCoShell() {
             <Route path="/auth" element={<AuthPage onNotify={notify} />} />
             <Route path="/profile" element={<ProfilePage onNotify={notify} />} />
             <Route path="/orders" element={<OrdersPage onNotify={notify} />} />
+            <Route path="/orders/:orderId" element={<OrderDetailPage onNotify={notify} />} />
             <Route path="/sell/new" element={<SellFormPage onNotify={notify} />} />
             <Route path="/sell/edit/:id" element={<SellFormPage onNotify={notify} />} />
+            <Route path="/knospay" element={<KnosPayPage />} />
+            <Route path="/schools" element={<SchoolsPage onNotify={notify} />} />
+            <Route path="/campus/:school" element={<SchoolsPage onNotify={notify} />} />
+            <Route path="/help" element={<HelpPage />} />
+            <Route path="/admin" element={<AdminModerationPage onNotify={notify} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
       </main>
 
-      <footer className="border-t border-borderSubtle bg-surface py-4 text-xs text-muted">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
-          <span>UniCo · Nền tảng giao dịch 2hand, Dịch vụ HSSV &amp; DIY tích hợp bảo vệ KnosPay</span>
-          {!isMobile && (
-            <button
-              type="button"
-              onClick={() => {
-                setWorkspaceMode(workspaceMode === 'buyer' ? 'seller' : 'buyer');
-                if (location.pathname !== '/') navigate('/');
-              }}
-              className="font-medium text-ink hover:text-accent transition-colors duration-150 ease-unslop"
-            >
-              Chuyển sang {workspaceMode === 'buyer' ? 'Kênh người bán' : 'Trang khám phá'}
-            </button>
-          )}
+      <footer className="border-t border-borderSubtle bg-surface py-5 text-xs text-muted">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span>UniCo · Chợ nội khu 2hand, Dịch vụ HSSV &amp; DIY tích hợp KnosPay</span>
+          <nav aria-label="Liên kết nhanh chân trang" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link to="/schools" className="hover:text-ink transition-colors">
+              Trường nội khu
+            </Link>
+            <Link to="/knospay" className="hover:text-ink transition-colors">
+              An toàn KnosPay
+            </Link>
+            <Link to="/help" className="hover:text-ink transition-colors">
+              Quy định &amp; FAQ
+            </Link>
+            <Link to="/seller-center" className="hover:text-ink transition-colors">
+              Kênh người bán
+            </Link>
+            <Link to="/admin" className="hover:text-ink transition-colors">
+              Kiểm duyệt Admin
+            </Link>
+          </nav>
         </div>
       </footer>
 
@@ -231,9 +271,9 @@ function UniCoShell() {
       <DirectCheckoutModal
         item={checkoutItem}
         onClose={() => setCheckoutItem(null)}
-        onOpenAuth={() => navigate('/auth?tab=verify')}
+        onOpenAuth={() => navigate('/profile?section=verify')}
         onOpenOrders={(orderId) =>
-          navigate(orderId ? `/orders?orderId=${encodeURIComponent(orderId)}` : '/orders')
+          navigate(orderId ? `/orders/${encodeURIComponent(orderId)}` : '/orders')
         }
         onNotify={notify}
       />

@@ -288,7 +288,7 @@ export default function OrdersPage({ onNotify }) {
 
   async function copyOrderLink(ord) {
     setSearchParams({ orderId: ord.id }, { replace: true });
-    const url = `${window.location.origin}${window.location.pathname}#/orders?orderId=${encodeURIComponent(ord.id)}`;
+    const url = `${window.location.origin}${window.location.pathname}#/orders/${encodeURIComponent(ord.id)}`;
     try {
       if (navigator.clipboard?.writeText) { 
         await navigator.clipboard.writeText(url);
@@ -437,9 +437,12 @@ export default function OrdersPage({ onNotify }) {
               >
                 <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-borderSubtle">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-sm font-medium tabular-nums text-ink">
+                    <Link
+                      to={`/orders/${encodeURIComponent(ord.id)}`}
+                      className="font-mono text-sm font-medium tabular-nums text-ink hover:text-accent hover:underline"
+                    >
                       #{ord.orderCode}
-                    </span>
+                    </Link>
                     <span
                       className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${
                         isEscrow
@@ -465,6 +468,12 @@ export default function OrdersPage({ onNotify }) {
                     >
                       {STATUS_LABELS[ord.status] || ord.status}
                     </span>
+                    <Link
+                      to={`/orders/${encodeURIComponent(ord.id)}`}
+                      className="inline-flex h-7 items-center rounded-md border border-borderSubtle bg-surfaceAlt px-2 text-[11px] font-medium text-ink hover:border-borderStrong"
+                    >
+                      Chi tiết
+                    </Link>
                     <button
                       type="button"
                       onClick={() => copyOrderLink(ord)}
@@ -585,7 +594,7 @@ export default function OrdersPage({ onNotify }) {
                     <p className="text-ink">{ord.disputeReason}</p>
                     {ord.status === 'disputed' && (
                       <p className="text-[11px] text-secondary">
-                        Tiền đang được đóng băng an toàn. Bạn có thể chuyển sang Kênh người bán để mô phỏng bước phân xử của Trọng tài KnosPay.
+                        Tiền đang được đóng băng an toàn. Bạn có thể mở trang Kiểm duyệt & Trọng tài (/admin) để mô phỏng bước phân xử của Trọng tài KnosPay.
                       </p>
                     )}
                   </div>

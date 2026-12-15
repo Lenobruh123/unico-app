@@ -1,5 +1,5 @@
-import { useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   BadgeCheck,
@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import ProductCard from '../components/ProductCard';
+import StudentVerifyPanel from '../components/StudentVerifyPanel';
 
 const VERIFY_METHOD_LABELS = {
   edu_email: 'Email học đường (.edu / .edu.vn)',
@@ -30,6 +31,8 @@ const VERIFY_METHOD_LABELS = {
 
 export default function ProfilePage({ onNotify }) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
   const {
     isMobile,
     user,
@@ -47,6 +50,28 @@ export default function ProfilePage({ onNotify }) {
     switchDemoUser,
     logoutUser
   } = useStore();
+
+  const requestedVerify =
+    searchParams.get('section') === 'verify' ||
+    location.hash === '#verify' ||
+    location.hash === '#profile-verify';
+  const redirectPath = searchParams.get('redirect') || '';
+  const [verifyFocusTick, setVerifyFocusTick] = useState(() => (requestedVerify ? 1 : 0));
+
+  useEffect(() => {
+    if (requestedVerify) {
+      setVerifyFocusTick((n) => n + 1);
+    }
+  }, [requestedVerify]);
+
+  useEffect(() => {
+    if (verifyFocusTick > 0) {
+      const timer = setTimeout(() => {
+        document.getElementById('profile-verify')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+      return () => clearTimeout(timer);
+    }
+  }, [verifyFocusTick]);
 
   const currentBuyerId = user?.id || 'guest';
 
@@ -80,7 +105,11 @@ export default function ProfilePage({ onNotify }) {
           : 'Đã chuyển sang không gian Người mua'
       );
     }
-    navigate('/');
+    navigate(nextMode === 'seller' ? '/seller-center' : '/');
+  }
+
+  function scrollToVerify() {
+    setVerifyFocusTick((n) => n + 1);
   }
 
   return (
@@ -138,16 +167,17 @@ export default function ProfilePage({ onNotify }) {
 
           <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
             {!user?.verified && (
-              <Link
-                to="/auth?tab=verify"
+              <button
+                type="button"
+                onClick={scrollToVerify}
                 className="inline-flex h-9 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas transition-colors"
               >
                 <ShieldCheck className="h-4 w-4" strokeWidth={1.6} />
                 <span>Xác thực HSSV ngay</span>
-              </Link>
+              </button>
             )}
             <Link
-              to="/auth?tab=account"
+              to="/auth"
               className="inline-flex h-9 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg border border-borderSubtle bg-surfaceAlt px-3.5 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
             >
               <UserCog className="h-4 w-4 text-secondary" strokeWidth={1.6} />
@@ -168,30 +198,6 @@ export default function ProfilePage({ onNotify }) {
             )}
           </div>
         </div>
-
-        {!user?.verified && (
-          <div className="rounded-xl border border-warning/30 bg-warningSoft/70 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <div className="space-y-0.5">
-              <div className="font-medium text-ink">
-                Nâng cấp tài khoản HSSV để mở khóa toàn bộ tính năng
-              </div>
-              <p className="text-secondary">
-                Xác thực bằng email .edu/.edu.vn hoặc ảnh thẻ HSSV + khuôn mặt để đăng bán và mua đơn trên{' '}
-                <span className="font-mono tabular-nums font-medium text-ink">
-                  {unverifiedOrderLimit.toLocaleString('vi-VN')}₫
-                </span>
-                .
-              </p>
-            </div>
-            <Link
-              to="/auth?tab=verify"
-              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-surface px-3 font-medium text-ink border border-borderStrong hover:bg-surfaceAlt transition-colors"
-            >
-              <span>Mở eKYC HSSV</span>
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.7} />
-            </Link>
-          </div>
-        )}
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 pt-1">
           <Link
@@ -243,7 +249,7 @@ export default function ProfilePage({ onNotify }) {
           <button
             type="button"
             onClick={() => handleSwitchRole('seller')}
-            className="text-left rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 hover:border-borderStrong transition-colors space-y-1"
+            className="btn-multiline whitespace-normal text-left rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 hover:border-borderStrong transition-colors space-y-1"
           >
             <div className="flex items-center justify-between text-xs text-muted">
               <span>Tin đang bán</span>
@@ -256,6 +262,16 @@ export default function ProfilePage({ onNotify }) {
           </button>
         </div>
       </section>
+
+      <StudentVerifyPanel
+        defaultExpanded={requestedVerify || verifyFocusTick > 0}
+        onNotify={onNotify}
+        onVerified={() => {
+          if (redirectPath) {
+            navigate(redirectPath);
+          }
+        }}
+      />
 
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-7 rounded-2xl border border-borderSubtle bg-surface p-5 space-y-3.5 shadow-[var(--shadow-sm)]">
@@ -270,39 +286,39 @@ export default function ProfilePage({ onNotify }) {
             <button
               type="button"
               onClick={() => handleSwitchRole('buyer')}
-              className={`flex items-center justify-between gap-2 rounded-xl border p-3.5 text-left transition-colors ${
+              className={`btn-multiline whitespace-normal flex items-center justify-between gap-2 rounded-xl border p-3.5 text-left transition-colors ${
                 workspaceMode === 'buyer'
                   ? 'border-accent/40 bg-accentSoft/60'
                   : 'border-borderSubtle bg-surfaceAlt/50 hover:border-borderStrong'
               }`}
             >
               <div className="flex items-center gap-2.5">
-                <Compass className="h-4 w-4 text-accent" strokeWidth={1.7} />
+                <Compass className="h-4 w-4 shrink-0 text-accent" strokeWidth={1.7} />
                 <div>
                   <div className="text-xs font-medium text-ink">Chế độ Người mua</div>
                   <div className="text-[11px] text-muted">Khám phá đồ 2hand, dịch vụ, DIY</div>
                 </div>
               </div>
-              <ArrowRight className="h-4 w-4 text-muted" strokeWidth={1.6} />
+              <ArrowRight className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.6} />
             </button>
 
             <button
               type="button"
               onClick={() => handleSwitchRole('seller')}
-              className={`flex items-center justify-between gap-2 rounded-xl border p-3.5 text-left transition-colors ${
+              className={`btn-multiline whitespace-normal flex items-center justify-between gap-2 rounded-xl border p-3.5 text-left transition-colors ${
                 workspaceMode === 'seller'
                   ? 'border-positive/40 bg-positiveSoft/70'
                   : 'border-borderSubtle bg-surfaceAlt/50 hover:border-borderStrong'
               }`}
             >
               <div className="flex items-center gap-2.5">
-                <Store className="h-4 w-4 text-positive" strokeWidth={1.7} />
+                <Store className="h-4 w-4 shrink-0 text-positive" strokeWidth={1.7} />
                 <div>
                   <div className="text-xs font-medium text-ink">Kênh người bán</div>
                   <div className="text-[11px] text-muted">Quản lý kho tin, đơn &amp; KnosPay</div>
                 </div>
               </div>
-              <ArrowRight className="h-4 w-4 text-muted" strokeWidth={1.6} />
+              <ArrowRight className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.6} />
             </button>
           </div>
 
@@ -356,7 +372,7 @@ export default function ProfilePage({ onNotify }) {
                     switchDemoUser(demo);
                     if (onNotify) onNotify(`Đã chuyển sang ${demo.name} (${demo.school})`);
                   }}
-                  className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs transition-colors ${
+                  className={`btn-multiline whitespace-normal w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs transition-colors ${
                     active
                       ? 'border-positive/40 bg-positiveSoft/70 text-ink'
                       : 'border-borderSubtle bg-surfaceAlt/50 text-secondary hover:border-borderStrong hover:text-ink'
