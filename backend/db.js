@@ -280,6 +280,54 @@ function toDbEscrowStatus(order) {
   return 'holding';
 }
 
+function createSupabaseError(table, err) {
+  const code = err?.code || '';
+  const rawMsg = err?.message || String(err || 'Unknown Supabase error');
+  const isPermError = code === '42501' || /permission denied/i.test(rawMsg);
+  const hint = isPermError
+    ? ' (Hãy kiểm tra SUPABASE_SERVICE_ROLE_KEY trên Render và chạy backend/sql/fix-permissions.sql trong Supabase SQL Editor)'
+    : '';
+  const wrapped = new Error(`Lỗi truy vấn bảng ${table} trên Supabase: ${rawMsg}${hint}`);
+  wrapped.statusCode = isPermError ? 503 : 500;
+  wrapped.code = code;
+  wrapped.isPermissionDenied = isPermError;
+  return wrapped;
+}
+
+export async function checkDatabaseHealth() {
+  if (!isSupabaseEnabled() || !supabase) {
+    return { ok: true, mode: 'local-json', error: null, permissionDenied: false };
+  }
+  const startedAt = Date.now();
+  const checks = await Promise.all([
+    supabase.from('users').select('id', { count: 'exact', head: true }),
+    supabase.from('listings').select('id', { count: 'exact', head: true })
+  ]);
+  const failed = checks.find((c) => c.error);
+  if (failed?.error) {
+    const err = createSupabaseError(failed === checks[0] ? 'users' : 'listings', failed.error);
+    return {
+      ok: false,
+      mode: 'supabase-relational',
+      error: err.message,
+      code: err.code || null,
+      permissionDenied: Boolean(err.isPermissionDenied),
+      latencyMs: Date.now() - startedAt
+    };
+  }
+  return {
+    ok: true,
+    mode: 'supabase-relational',
+    error: null,
+    permissionDenied: false,
+    counts: {
+      users: checks[0].count ?? 0,
+      listings: checks[1].count ?? 0
+    },
+    latencyMs: Date.now() - startedAt
+  };
+}
+
 export async function readRelationalDb() {
   const [
     { data: userRows, error: uErr },
@@ -309,7 +357,7 @@ export async function readRelationalDb() {
     ['reviews', rErr]
   ]) {
     if (err) {
-      throw new Error(`Lỗi truy vấn bảng ${label} trên Supabase: ${err.message}`);
+      throw createSupabaseError(label, err);
     }
   }
 
@@ -326,7 +374,11 @@ export async function readRelationalDb() {
     })
   );
 
-  const userByUuid = new Map(users.map((u) => [u.id, u]));
+  const userByUuid = new Map();
+  for (const u of users) {
+    if (u.id) userByUuid.set(u.id, u);
+    if (u._uuid) userByUuid.set(u._uuid, u);
+  }
   const listings = (listRows || []).map((row) => mapListingFromRow(row, userByUuid));
   const listingByUuid = new Map(listings.map((l) => [l._uuid, l]));
   const listingByLegacyId = new Map(listings.map((l) => [l.id, l]));
@@ -383,22 +435,28 @@ export async function ensureUserInDb(userObj) {
   const contact = String(userObj.contact || userObj.email || `${userObj.id}@unico.local`).trim();
   const isEdu = /\.edu(\.[a-z]{2})?$/i.test(contact);
   const email = contact.includes('@') ? contact.toLowerCase() : `${userUuid}@unico.local`;
-  const { error } = await supabase
-    .from('users')
-    .upsert({
-      id: userUuid,
-      email,
-      password_hash: 'managed_by_unico_auth',
-      full_name: String(userObj.name || 'Thành viên UniCo').trim(),
-      school_name: userObj.school || null,
-      role: String(userObj.role || '').toLowerCase().includes('admin') ? 'admin' : 'seller',
-      avatar_url: userObj.avatarUrl || null,
-      verification_status: userObj.verified ? 'verified' : (userObj.verificationStatus || 'unverified'),
-      edu_email: isEdu ? contact.toLowerCase() : null,
-      updated_at: new Date().toISOString()
-    }, { onConflict: 'id' });
+  const row = {
+    id: userUuid,
+    email,
+    password_hash: 'managed_by_unico_auth',
+    full_name: String(userObj.name || 'Thành viên UniCo').trim(),
+    school_name: userObj.school || null,
+    role: String(userObj.role || '').toLowerCase().includes('admin') ? 'admin' : 'seller',
+    avatar_url: userObj.avatarUrl || null,
+    verification_status: userObj.verified ? 'verified' : (userObj.verificationStatus || 'unverified'),
+    edu_email: isEdu ? contact.toLowerCase() : null,
+    updated_at: new Date().toISOString()
+  };
+  const { error } = await supabase.from('users').upsert(row, { onConflict: 'id' });
   if (error) {
-    throw new Error(`Lỗi đồng bộ tài khoản vào bảng users: ${error.message}`);
+    if (error.code === '23505') {
+      const { error: retryErr } = await supabase
+        .from('users')
+        .upsert({ ...row, email: `${userUuid}@unico.local` }, { onConflict: 'id' });
+      if (retryErr) throw createSupabaseError('users', retryErr);
+    } else {
+      throw createSupabaseError('users', error);
+    }
   }
   return { ...userObj, id: userUuid };
 }
@@ -410,7 +468,7 @@ export async function recordStudentVerification({ userId, name, role, school, co
     ? String(contact).trim().toLowerCase()
     : `${uUuid}@unico.local`;
 
-  await supabase.from('users').upsert({
+  const { error: userErr } = await supabase.from('users').upsert({
     id: uUuid,
     email,
     password_hash: 'managed_by_unico_auth',
@@ -421,11 +479,29 @@ export async function recordStudentVerification({ userId, name, role, school, co
     edu_email: isEdu ? String(contact).trim().toLowerCase() : null,
     updated_at: new Date().toISOString()
   }, { onConflict: 'id' });
+  if (userErr) {
+    if (userErr.code === '23505') {
+      const { error: retryErr } = await supabase.from('users').upsert({
+        id: uUuid,
+        email: `${uUuid}@unico.local`,
+        password_hash: 'managed_by_unico_auth',
+        full_name: String(name || 'Thành viên HSSV').trim(),
+        school_name: String(school || '').trim(),
+        role: 'seller',
+        verification_status: verified ? 'verified' : 'pending',
+        edu_email: isEdu ? String(contact).trim().toLowerCase() : null,
+        updated_at: new Date().toISOString()
+      }, { onConflict: 'id' });
+      if (retryErr) throw createSupabaseError('users', retryErr);
+    } else {
+      throw createSupabaseError('users', userErr);
+    }
+  }
 
   const scoreSuffix = faceSimilarity !== null && faceSimilarity !== undefined ? ` | Face similarity: ${faceSimilarity}%` : '';
 
   if (cardPath) {
-    await supabase.from('student_verifications').insert({
+    const { error: verErr } = await supabase.from('student_verifications').insert({
       user_id: uUuid,
       school_name: String(school || '').trim(),
       edu_email: isEdu ? String(contact).trim().toLowerCase() : null,
@@ -434,6 +510,7 @@ export async function recordStudentVerification({ userId, name, role, school, co
       reviewer_note: `Method: ${verifiedMethod}${scoreSuffix}`,
       reviewed_at: verified ? new Date().toISOString() : null
     });
+    if (verErr) throw createSupabaseError('student_verifications', verErr);
   }
 
   const signedUrl = cardPath ? await getSignedStudentCardUrl(cardPath, 300) : null;

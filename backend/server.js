@@ -10,6 +10,7 @@ import {
   SEED_DATA,
   STUDENT_CARDS_BUCKET,
   UNVERIFIED_ORDER_LIMIT,
+  checkDatabaseHealth,
   createOrdersRelational,
   deleteListingRelational,
   insertListingRelational,
@@ -148,11 +149,18 @@ app.get('/', (_req, res) => {
   });
 });
 
-app.get('/api/health', (_req, res) => {
-  res.json({
-    ok: true,
+app.get('/api/health', async (_req, res) => {
+  const dbHealth = await checkDatabaseHealth();
+  const statusCode = dbHealth.ok ? 200 : 503;
+  res.status(statusCode).json({
+    ok: dbHealth.ok,
+    dbOk: dbHealth.ok,
+    dbError: dbHealth.error || null,
+    permissionDenied: Boolean(dbHealth.permissionDenied),
+    dbLatencyMs: dbHealth.latencyMs ?? null,
+    counts: dbHealth.counts || null,
     service: 'unico-backend',
-    storageMode: isSupabaseEnabled() ? 'supabase-relational' : 'local-json',
+    storageMode: dbHealth.mode,
     buckets: {
       listings: LISTING_IMAGES_BUCKET,
       studentCards: STUDENT_CARDS_BUCKET

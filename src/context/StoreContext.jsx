@@ -202,17 +202,41 @@ export function StoreProvider({ children }) {
   }
 
   useEffect(() => {
-    checkBackendHealth().then((info) => {
+    let cancelled = false;
+    let recoveryTimer = null;
+
+    async function initBackend() {
+      const info = await checkBackendHealth();
+      if (cancelled) return;
       setUnverifiedOrderLimit(info.unverifiedOrderLimit);
       setKnosPayFeeRate(info.knosPayFeeRate);
       if (info.demoUsers?.length) setDemoUsers(info.demoUsers);
-      if (!info.ok) {
-        setBackendStatus((prev) => (prev === 'online' ? 'online' : 'offline'));
+
+      if (info.ok) {
+        setBackendStatus('online');
+        await Promise.all([refreshOrders(), refreshMessages(), refreshReviews()]);
+        return;
       }
-    });
-    refreshOrders();
-    refreshMessages();
-    refreshReviews();
+
+      setBackendStatus((prev) => (prev === 'online' ? 'online' : 'offline'));
+      await Promise.all([refreshOrders(), refreshMessages(), refreshReviews()]);
+
+      // Nếu Render vẫn đang đánh thức (cold-start) thì tự ping ngầm lại sau 15s để chuyển mượt sang API
+      if (info.isWakeup && !info.permissionDenied) {
+        recoveryTimer = setTimeout(async () => {
+          const retryInfo = await checkBackendHealth({ quick: true });
+          if (cancelled || !retryInfo.ok) return;
+          setBackendStatus('online');
+          await refreshAll();
+        }, 15000);
+      }
+    }
+
+    initBackend();
+    return () => {
+      cancelled = true;
+      if (recoveryTimer) clearTimeout(recoveryTimer);
+    };
   }, []);
 
   useEffect(() => {

@@ -28,10 +28,34 @@ function loadEnvFile(filePath) {
 loadEnvFile(path.join(ROOT_DIR, '.env'));
 loadEnvFile(path.join(ROOT_DIR, '.env.local'));
 
+function detectKeyType(key) {
+  if (!key) return 'none';
+  if (key.startsWith('sb_secret_')) return 'service_secret';
+  if (key.startsWith('sb_publishable_')) return 'publishable_anon';
+  const parts = key.split('.');
+  if (parts.length === 3) {
+    try {
+      const payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8'));
+      if (payload?.role) return String(payload.role);
+    } catch {
+      // ignore non-JWT keys
+    }
+  }
+  return 'custom';
+}
+
 const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim();
 const SUPABASE_KEY = String(
   process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_KEY || ''
 ).trim();
+
+export const SUPABASE_KEY_TYPE = detectKeyType(SUPABASE_KEY);
+
+if (SUPABASE_URL && SUPABASE_KEY && (SUPABASE_KEY_TYPE === 'anon' || SUPABASE_KEY_TYPE === 'publishable_anon')) {
+  console.warn(
+    '[Supabase] CẢNH BÁO: Backend đang dùng key anon/publishable thay vì SUPABASE_SERVICE_ROLE_KEY (sb_secret_...). Điều này sẽ gây lỗi 42501 permission denied khi RLS bật.'
+  );
+}
 
 export const supabase = SUPABASE_URL && SUPABASE_KEY
   ? createClient(SUPABASE_URL, SUPABASE_KEY, {

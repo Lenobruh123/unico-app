@@ -135,12 +135,21 @@ function isNetworkFallbackError(err) {
 }
 
 const TRANSIENT_WAKEUP_STATUSES = new Set([502, 503, 504, 520, 521, 522, 524]);
+const COLD_START_RETRY_DELAYS = [1500, 3000, 4500, 6000, 8000];
+const COLD_START_TIMEOUTS = [12000, 15000, 18000, 20000, 20000, 20000];
+
+let backendReady = false;
+let inflightWakeupPromise = null;
+
+export function hasRemoteApi() {
+  return Boolean(API_BASE_URL);
+}
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
+async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
   if (typeof AbortController === 'undefined') {
     return fetch(url, options);
   }
@@ -153,30 +162,49 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 12000) {
   }
 }
 
-async function requestJson(url, options = {}) {
+async function requestJson(url, options = {}, config = {}) {
   const targetUrl = resolveApiUrl(url);
   const method = String(options.method || 'GET').toUpperCase();
-  const isReadOrHealth = method === 'GET' || url.startsWith('/api/health');
-  const canRetryWakeup = Boolean(API_BASE_URL) && isReadOrHealth;
-  const maxAttempts = canRetryWakeup ? 4 : 1;
-  const retryDelays = [1200, 2500, 4000];
-  const timeouts = [10000, 12000, 15000, 15000];
+  const isHealthCheck = url.startsWith('/api/health');
+  const isReadOrHealth = method === 'GET' || isHealthCheck;
+  const canRetryWakeup = Boolean(API_BASE_URL) && (isReadOrHealth || config.allowRetry);
+  const maxAttempts = canRetryWakeup ? (config.maxAttempts || (isHealthCheck ? 6 : 5)) : 1;
+
+  // Khi Render vừa ngủ đông và có nhiều GET song song lúc mở trang, đợi health wake-up dùng chung
+  if (!isHealthCheck && Boolean(API_BASE_URL) && !backendReady && inflightWakeupPromise && isReadOrHealth) {
+    try {
+      await inflightWakeupPromise;
+    } catch {
+      // Tiếp tục thử gọi trực tiếp để có thể fallback sạch nếu offline
+    }
+  }
 
   let res = null;
   let lastErr = null;
+  let lastJson = null;
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     try {
-      res = await fetchWithTimeout(targetUrl, options, timeouts[attempt] || 12000);
-      if (canRetryWakeup && TRANSIENT_WAKEUP_STATUSES.has(res.status) && attempt < maxAttempts - 1) {
-        await sleep(retryDelays[attempt] || 2000);
-        continue;
+      res = await fetchWithTimeout(targetUrl, options, COLD_START_TIMEOUTS[attempt] || 18000);
+      if (TRANSIENT_WAKEUP_STATUSES.has(res.status)) {
+        const ct = res.headers.get('content-type') || '';
+        if (ct.includes('application/json')) { 
+          lastJson = await res.clone().json().catch(() => null);
+          // Nếu backend đã tỉnh nhưng báo lỗi quyền Supabase 42501, không cần chờ retry cold-start
+          if (lastJson?.permissionDenied) {
+            break;
+          }
+        }
+        if (canRetryWakeup && attempt < maxAttempts - 1) {
+          await sleep(COLD_START_RETRY_DELAYS[attempt] || 4000);
+          continue;
+        }
       }
       break;
     } catch (err) {
       lastErr = err;
       if (canRetryWakeup && attempt < maxAttempts - 1) {
-        await sleep(retryDelays[attempt] || 2000);
+        await sleep(COLD_START_RETRY_DELAYS[attempt] || 4000);
         continue;
       }
       const netErr = new Error('Không thể kết nối máy chủ API.');
@@ -191,42 +219,80 @@ async function requestJson(url, options = {}) {
     throw netErr;
   }
 
-  if (TRANSIENT_WAKEUP_STATUSES.has(res.status)) {
-    const wakeupErr = new Error(`Máy chủ Render đang khởi động (${res.status}).`);
-    wakeupErr.isNetworkOrStatic = true;
-    throw wakeupErr;
-  }
-
   const contentType = res.headers.get('content-type') || '';
   if (!contentType.includes('application/json')) {
+    if (TRANSIENT_WAKEUP_STATUSES.has(res.status)) {
+      const wakeupErr = new Error(`Máy chủ Render đang khởi động (${res.status}).`);
+      wakeupErr.isNetworkOrStatic = true;
+      throw wakeupErr;
+    }
     const staticErr = new Error('Đang chạy ở chế độ bản tĩnh GitHub Pages.');
     staticErr.isNetworkOrStatic = true;
     throw staticErr;
   }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.error || `Lỗi kết nối API (${res.status})`);
+
+  const data = lastJson || (await res.json().catch(() => ({})));
+
+  if (TRANSIENT_WAKEUP_STATUSES.has(res.status)) {
+    if (data?.permissionDenied) {
+      const permErr = new Error(data.dbError || data.error || 'Lỗi phân quyền Supabase (42501).');
+      permErr.status = res.status;
+      permErr.permissionDenied = true;
+      throw permErr;
+    }
+    const wakeupErr = new Error(data.dbError || data.error || `Máy chủ Render đang khởi động (${res.status}).`);
+    wakeupErr.isNetworkOrStatic = true;
+    throw wakeupErr;
   }
+
+  if (!res.ok) {
+    const apiErr = new Error(data.error || data.dbError || `Lỗi kết nối API (${res.status})`);
+    apiErr.status = res.status;
+    throw apiErr;
+  }
+
+  backendReady = true;
   return data;
 }
 
-export async function checkBackendHealth() {
-  try {
-    const data = await requestJson('/api/health');
-    return {
-      ok: Boolean(data.ok),
-      unverifiedOrderLimit: Number(data.unverifiedOrderLimit) || UNVERIFIED_ORDER_LIMIT,
-      knosPayFeeRate: Number(data.knosPayFeeRate) || KNOSPAY_FEE_RATE,
-      demoUsers: Array.isArray(data.demoUsers) ? data.demoUsers : DEMO_USERS
-    };
-  } catch {
-    return {
-      ok: false,
-      unverifiedOrderLimit: UNVERIFIED_ORDER_LIMIT,
-      knosPayFeeRate: KNOSPAY_FEE_RATE,
-      demoUsers: DEMO_USERS
-    };
+export async function checkBackendHealth({ quick = false } = {}) {
+  const run = async () => {
+    try {
+      const data = await requestJson('/api/health', {}, { maxAttempts: quick ? 2 : 6 });
+      const ok = Boolean(data.ok) && data.dbOk !== false;
+      backendReady = ok;
+      return {
+        ok,
+        dbOk: data.dbOk !== false,
+        dbError: data.dbError || null,
+        permissionDenied: Boolean(data.permissionDenied),
+        storageMode: data.storageMode || 'supabase-relational',
+        unverifiedOrderLimit: Number(data.unverifiedOrderLimit) || UNVERIFIED_ORDER_LIMIT,
+        knosPayFeeRate: Number(data.knosPayFeeRate) || KNOSPAY_FEE_RATE,
+        demoUsers: Array.isArray(data.demoUsers) ? data.demoUsers : DEMO_USERS
+      };
+    } catch (err) {
+      backendReady = false;
+      return {
+        ok: false,
+        dbOk: false,
+        dbError: err?.message || null,
+        permissionDenied: Boolean(err?.permissionDenied),
+        isWakeup: Boolean(err?.isNetworkOrStatic),
+        unverifiedOrderLimit: UNVERIFIED_ORDER_LIMIT,
+        knosPayFeeRate: KNOSPAY_FEE_RATE,
+        demoUsers: DEMO_USERS
+      };
+    }
+  };
+
+  if (!quick && !inflightWakeupPromise) {
+    inflightWakeupPromise = run().finally(() => {
+      inflightWakeupPromise = null;
+    });
+    return inflightWakeupPromise;
   }
+  return run();
 }
 
 export async function resetDemoData() {
