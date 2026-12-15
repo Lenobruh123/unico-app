@@ -1,12 +1,11 @@
 import { useMemo, useState } from 'react';
-import { motion } from 'motion/react';
 import {
   SlidersHorizontal,
   RotateCcw,
-  ArrowUpRight,
   Search,
   LayoutGrid,
   Rows3,
+  Heart,
   X
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
@@ -16,11 +15,22 @@ const TABS = [
   { id: 'all', label: 'Tất cả' },
   { id: '2hand', label: 'Đồ 2hand' },
   { id: 'service', label: 'Dịch vụ HSSV' },
-  { id: 'diy', label: 'Góc DIY' }
+  { id: 'diy', label: 'Góc DIY' },
+  { id: 'favorites', label: 'Đã tim' }
 ];
 
-export default function HomePage({ onSelectListing, onOpenSell, onNotify }) {
-  const { isMobile, listings, allListings, loading, filters, setFilters, addToCart, user } = useStore();
+export default function HomePage({ onSelectListing, onNotify }) {
+  const {
+    isMobile,
+    listings,
+    allListings,
+    loading,
+    filters,
+    setFilters,
+    favoritesCount,
+    isFavorite,
+    toggleFavorite
+  } = useStore();
   const [selectedSchool, setSelectedSchool] = useState('all');
   const [maxPrice, setMaxPrice] = useState('');
   const [mobileGridCols, setMobileGridCols] = useState('2');
@@ -33,24 +43,15 @@ export default function HomePage({ onSelectListing, onOpenSell, onNotify }) {
     return ['all', ...Array.from(set)];
   }, [baseListings]);
 
-  const categoryCounts = useMemo(() => {
-    let service = 0;
-    let diy = 0;
-    for (const item of baseListings) {
-      if (item.type === 'service') service += 1;
-      else if (item.type === 'diy') diy += 1;
-    }
-    return { service, diy };
-  }, [baseListings]);
-
   const filteredListings = useMemo(() => {
     return listings.filter((item) => {
+      const matchFavorite = filters.type !== 'favorites' || isFavorite(item.id);
       const matchSchool = selectedSchool === 'all' || item.school === selectedSchool;
       const numericMax = Number(maxPrice);
       const matchPrice = !numericMax || numericMax <= 0 || Number(item.price) <= numericMax;
-      return matchSchool && matchPrice;
+      return matchFavorite && matchSchool && matchPrice;
     });
-  }, [listings, selectedSchool, maxPrice]);
+  }, [listings, filters.type, isFavorite, selectedSchool, maxPrice]);
 
   const hasActiveFilter =
     filters.type !== 'all' || Boolean(filters.q) || selectedSchool !== 'all' || Boolean(maxPrice);
@@ -63,118 +64,12 @@ export default function HomePage({ onSelectListing, onOpenSell, onNotify }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-8 space-y-5 sm:space-y-8">
-      <motion.section
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-        className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8 items-end pb-5 sm:pb-8 border-b border-borderSubtle"
-      >
-        <div className="lg:col-span-7 space-y-3 sm:space-y-4">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 font-mono text-[11px] sm:text-xs text-muted">
-            <span>Chợ học sinh THPT và sinh viên</span>
-            {user && (
-              <span className="inline-flex items-center gap-1.5 text-secondary">
-                <span className={`h-1.5 w-1.5 rounded-full ${user.verified ? 'bg-positive' : 'bg-warning'}`} />
-                {user.school} · {user.verified ? 'Đã xác thực' : 'Chưa xác thực'}
-              </span>
-            )}
-          </div>
-
-          <h1 className="text-2xl sm:text-4xl font-medium tracking-[-0.02em] leading-[1.16] text-ink">
-            Trao đổi đồ 2hand, đặt dịch vụ HSSV và quà DIY ngay tại trường
-          </h1>
-
-          {!isMobile && (
-            <p className="text-sm text-secondary max-w-xl leading-relaxed">
-              Kết nối mua bán giáo trình, đồ dùng học tập, sản phẩm thủ công và dịch vụ thiết kế slide, chụp ảnh, quay video giữa học sinh THPT và sinh viên.
-            </p>
-          )}
-
-          <div className="pt-1 sm:pt-2 flex flex-wrap gap-2.5 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => setFilters((f) => ({ ...f, type: 'all' }))}
-              className="inline-flex h-10 items-center rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas dark:hover:bg-ink/90 transition-colors duration-150 ease-unslop active:scale-[0.98]"
-            >
-              Xem tất cả tin đăng
-            </button>
-            <button
-              type="button"
-              onClick={onOpenSell}
-              className="inline-flex h-10 items-center rounded-lg border border-borderSubtle bg-surface px-4 text-xs font-medium text-ink hover:border-borderStrong transition-colors duration-150 ease-unslop active:scale-[0.98]"
-            >
-              Đăng bán nhanh
-            </button>
-          </div>
-        </div>
-
-        <div
-          className={`lg:col-span-5 rounded-xl border border-borderSubtle bg-surface ${
-            isMobile
-              ? 'grid grid-cols-2 divide-x divide-borderSubtle'
-              : 'divide-y divide-borderSubtle'
-          }`}
-        >
-          <button
-            type="button"
-            onClick={() => setFilters((f) => ({ ...f, type: 'service' }))}
-            className={`group w-full text-left flex items-start justify-between gap-2 sm:gap-4 hover:bg-surfaceAlt/60 transition-colors duration-150 ease-unslop ${
-              isMobile ? 'p-3 rounded-l-xl' : 'p-4 rounded-t-xl'
-            }`}
-          >
-            <div className="space-y-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs sm:text-sm font-medium text-ink">Dịch vụ HSSV</span>
-                <span className="font-mono text-[11px] sm:text-xs tabular-nums text-muted">
-                  {categoryCounts.service} tin
-                </span>
-              </div>
-              <p className="text-[11px] sm:text-xs text-secondary line-clamp-2">
-                {isMobile
-                  ? 'Slide, kỷ yếu, video đặt lịch cùng bạn học'
-                  : 'Slide, kỷ yếu và video — đặt lịch linh hoạt cùng bạn học sinh, sinh viên'}
-              </p>
-            </div>
-            <ArrowUpRight
-              className="h-4 w-4 shrink-0 text-muted group-hover:text-ink transition-colors duration-150 ease-unslop mt-0.5"
-              strokeWidth={1.5}
-            />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setFilters((f) => ({ ...f, type: 'diy' }))}
-            className={`group w-full text-left flex items-start justify-between gap-2 sm:gap-4 hover:bg-surfaceAlt/60 transition-colors duration-150 ease-unslop ${
-              isMobile ? 'p-3 rounded-r-xl' : 'p-4 rounded-b-xl'
-            }`}
-          >
-            <div className="space-y-1 min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-xs sm:text-sm font-medium text-ink">Góc DIY</span>
-                <span className="font-mono text-[11px] sm:text-xs tabular-nums text-muted">
-                  {categoryCounts.diy} tin
-                </span>
-              </div>
-              <p className="text-[11px] sm:text-xs text-secondary line-clamp-2">
-                {isMobile
-                  ? 'Hoa len, quà thủ công giao tại trường & KTX'
-                  : 'Hoa len và quà thủ công — làm theo yêu cầu, hẹn giao tại trường và KTX'}
-              </p>
-            </div>
-            <ArrowUpRight
-              className="h-4 w-4 shrink-0 text-muted group-hover:text-ink transition-colors duration-150 ease-unslop mt-0.5"
-              strokeWidth={1.5}
-            />
-          </button>
-        </div>
-      </motion.section>
-
+    <div className="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
       <section className="space-y-3 sm:space-y-4">
         <div className="rounded-xl border border-borderSubtle bg-surface p-2.5 sm:p-3 space-y-2.5 sm:space-y-3">
           {isMobile && (
             <div className="flex items-center gap-2">
-              <div className="flex h-10 flex-1 items-center gap-2 rounded-lg border border-borderSubtle bg-surfaceAlt px-3">
+              <div className="input-shell flex h-10 flex-1 items-center gap-2 rounded-lg border border-borderSubtle bg-surfaceAlt px-3 focus-within:border-borderStrong">
                 <Search className="h-4 w-4 text-muted shrink-0" strokeWidth={1.5} />
                 <input
                   type="text"
@@ -182,7 +77,7 @@ export default function HomePage({ onSelectListing, onOpenSell, onNotify }) {
                   onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
                   placeholder="Tìm sách, slide, DIY, trường..."
                   aria-label="Tìm kiếm tin đăng"
-                  className="w-full bg-transparent text-xs text-ink placeholder:text-muted focus:outline-none"
+                  className="w-full bg-transparent text-xs text-ink placeholder:text-muted"
                 />
                 {filters.q && (
                   <button
@@ -219,18 +114,40 @@ export default function HomePage({ onSelectListing, onOpenSell, onNotify }) {
             <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-0.5 sm:pb-0 no-scrollbar">
               {TABS.map((t) => {
                 const active = filters.type === t.id;
+                const isFavTab = t.id === 'favorites';
                 return (
                   <button
                     key={t.id}
                     type="button"
                     onClick={() => setFilters((f) => ({ ...f, type: t.id }))}
-                    className={`inline-flex h-8 shrink-0 items-center rounded-lg px-3 text-xs font-medium transition-colors duration-150 ease-unslop ${
+                    className={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-medium transition-colors duration-150 ease-unslop ${
                       active
                         ? 'bg-ink text-canvas'
                         : 'bg-surfaceAlt text-secondary hover:text-ink'
                     }`}
                   >
-                    {t.label}
+                    {isFavTab && (
+                      <Heart
+                        className={`h-3.5 w-3.5 ${
+                          favoritesCount > 0
+                            ? 'fill-rose-500 text-rose-500'
+                            : active
+                              ? 'text-canvas'
+                              : 'text-secondary'
+                        }`}
+                        strokeWidth={1.75}
+                      />
+                    )}
+                    <span>{t.label}</span>
+                    {isFavTab && favoritesCount > 0 && (
+                      <span
+                        className={`font-mono text-[11px] tabular-nums ${
+                          active ? 'text-canvas/85' : 'text-muted'
+                        }`}
+                      >
+                        ({favoritesCount})
+                      </span>
+                    )}
                   </button>
                 );
               })}
@@ -274,7 +191,7 @@ export default function HomePage({ onSelectListing, onOpenSell, onNotify }) {
                 value={filters.sort}
                 onChange={(e) => setFilters((f) => ({ ...f, sort: e.target.value }))}
                 aria-label="Sắp xếp tin đăng"
-                className="h-8 rounded-lg border border-borderSubtle bg-surfaceAlt px-2.5 sm:px-3 text-xs font-medium text-ink focus:outline-none"
+                className="h-8 rounded-lg border border-borderSubtle bg-surfaceAlt px-2.5 sm:px-3 text-xs font-medium text-ink"
               >
                 <option value="newest">Mới nhất</option>
                 <option value="popular">Bán chạy nhất</option>
@@ -297,7 +214,7 @@ export default function HomePage({ onSelectListing, onOpenSell, onNotify }) {
                 value={selectedSchool}
                 onChange={(e) => setSelectedSchool(e.target.value)}
                 aria-label="Lọc theo trường học"
-                className="h-9 sm:h-8 w-full sm:w-auto rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-xs text-ink focus:outline-none"
+                className="h-9 sm:h-8 w-full sm:w-auto rounded-lg border border-borderSubtle bg-surfaceAlt px-3 text-xs text-ink"
               >
                 <option value="all">Tất cả trường HSSV</option>
                 {schoolOptions.filter((s) => s !== 'all').map((school) => (
@@ -315,7 +232,7 @@ export default function HomePage({ onSelectListing, onOpenSell, onNotify }) {
                 onChange={(e) => setMaxPrice(e.target.value)}
                 placeholder="Ngân sách tối đa (₫)"
                 aria-label="Ngân sách tối đa"
-                className="h-9 sm:h-8 flex-1 sm:flex-none sm:w-44 rounded-lg border border-borderSubtle bg-surfaceAlt px-3 font-mono text-xs tabular-nums text-ink placeholder:font-sans placeholder:text-muted focus:outline-none"
+                className="h-9 sm:h-8 flex-1 sm:flex-none sm:w-44 rounded-lg border border-borderSubtle bg-surfaceAlt px-3 font-mono text-xs tabular-nums text-ink placeholder:font-sans placeholder:text-muted"
               />
 
               {hasActiveFilter && (
@@ -351,7 +268,11 @@ export default function HomePage({ onSelectListing, onOpenSell, onNotify }) {
           </div>
         ) : filteredListings.length === 0 ? (
           <div className="rounded-xl border border-borderSubtle bg-surface p-8 sm:p-12 text-center space-y-3">
-            <p className="text-sm font-medium text-ink">Chưa có tin đăng phù hợp bộ lọc hiện tại</p>
+            <p className="text-sm font-medium text-ink">
+              {filters.type === 'favorites' && !filters.q && !hasSecondaryFilter
+                ? 'Bạn chưa tim sản phẩm nào'
+                : 'Chưa có tin đăng phù hợp bộ lọc hiện tại'}
+            </p>
             <button
               type="button"
               onClick={handleResetFilters}
@@ -375,9 +296,10 @@ export default function HomePage({ onSelectListing, onOpenSell, onNotify }) {
                 key={item.id}
                 item={item}
                 compact={isMobile && mobileGridCols === '2'}
+                isLiked={isFavorite(item.id)}
                 onSelect={onSelectListing}
-                onAddToCart={(prod, qty) => {
-                  const res = addToCart(prod, qty);
+                onToggleFavorite={(prod) => {
+                  const res = toggleFavorite(prod);
                   if (onNotify && res?.message) onNotify(res.message);
                 }}
               />

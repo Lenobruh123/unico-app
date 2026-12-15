@@ -1,14 +1,21 @@
-import * as faceapi from '@vladmandic/face-api';
-
 const LOCAL_MODEL_URL = `${import.meta.env.BASE_URL}models`;
 const CDN_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api/model';
 
+let faceApiModulePromise = null;
 let modelsLoadPromise = null;
+
+async function getFaceApi() {
+  if (!faceApiModulePromise) {
+    faceApiModulePromise = import('@vladmandic/face-api');
+  }
+  return faceApiModulePromise;
+}
 
 export async function ensureFaceModelsLoaded() {
   if (modelsLoadPromise) return modelsLoadPromise;
 
   modelsLoadPromise = (async () => {
+    const faceapi = await getFaceApi();
     try {
       await Promise.all([
         faceapi.nets.tinyFaceDetector.loadFromUri(LOCAL_MODEL_URL),
@@ -42,6 +49,7 @@ function loadImageElement(src) {
 
 export async function extractFaceDescriptorFromSource(input) {
   await ensureFaceModelsLoaded();
+  const faceapi = await getFaceApi();
   const source = typeof input === 'string' ? await loadImageElement(input) : input;
 
   const inputSizes = [320, 416, 224];
@@ -63,6 +71,7 @@ export async function extractFaceDescriptorFromSource(input) {
 }
 
 export async function compareCardAndLiveFace(cardImageUrl, liveSource) {
+  const faceapi = await getFaceApi();
   const cardDescriptor = await extractFaceDescriptorFromSource(cardImageUrl);
   if (!cardDescriptor) {
     throw new Error('Không tìm thấy khuôn mặt rõ nét trên ảnh thẻ HSSV. Hãy tải ảnh thẻ chụp thẳng, đủ sáng.');

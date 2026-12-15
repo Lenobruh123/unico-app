@@ -1,5 +1,6 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import useViewport from '../hooks/useViewport';
+import { SEED_DATA } from '../data/seedData';
 import {
   checkBackendHealth,
   confirmOrderPayment,
@@ -19,6 +20,8 @@ import {
 } from '../services/api';
 
 const StoreContext = createContext(null);
+
+const READ_THREADS_KEY = 'unico_read_threads_v1';
 
 const DEFAULT_DEMO_USERS = [
   {
@@ -65,14 +68,6 @@ export function StoreProvider({ children }) {
     sort: 'newest'
   });
 
-  const [cart, setCart] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem('unico_cart') || '[]');
-    } catch {
-      return [];
-    }
-  });
-
   const [user, setUser] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('unico_user') || 'null');
@@ -81,9 +76,54 @@ export function StoreProvider({ children }) {
     }
   });
 
+  const [favoriteIdsByUser, setFavoriteIdsByUser] = useState(() => {
+    const defaults = SEED_DATA.favoriteIdsByUser || {};
+    try {
+      const savedMap = JSON.parse(localStorage.getItem('unico_favorites_by_user_v1') || 'null');
+      if (savedMap && typeof savedMap === 'object') {
+        return { ...defaults, ...savedMap };
+      }
+      const legacy = JSON.parse(localStorage.getItem('unico_favorites') || 'null');
+      if (Array.isArray(legacy) && legacy.length > 0) {
+        return { ...defaults, guest: legacy };
+      }
+      return { ...defaults };
+    } catch {
+      return { ...defaults };
+    }
+  });
+
+  const activeFavKey = user?.id || 'guest';
+  const favoriteIds = useMemo(
+    () => (Array.isArray(favoriteIdsByUser[activeFavKey]) ? favoriteIdsByUser[activeFavKey] : []),
+    [favoriteIdsByUser, activeFavKey]
+  );
+
+  const setFavoriteIds = useCallback(
+    (updater) => {
+      setFavoriteIdsByUser((prev) => {
+        const cur = Array.isArray(prev[activeFavKey]) ? prev[activeFavKey] : [];
+        const next = typeof updater === 'function' ? updater(cur) : updater;
+        return { ...prev, [activeFavKey]: next };
+      });
+    },
+    [activeFavKey]
+  );
+
+  const [readThreadsByUser, setReadThreadsByUser] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(READ_THREADS_KEY) || '{}');
+      return saved && typeof saved === 'object' ? saved : {};
+    } catch {
+      return {};
+    }
+  });
+
   const hasLoadedListingsRef = useRef(false);
-  const cartRef = useRef(cart);
-  cartRef.current = cart;
+  const favoriteIdsRef = useRef(favoriteIds);
+  favoriteIdsRef.current = favoriteIds;
+
+  const currentUserKey = user?.id || 'guest';
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
@@ -92,28 +132,43 @@ export function StoreProvider({ children }) {
   }, [theme]);
 
   useEffect(() => {
-    localStorage.setItem('unico_cart', JSON.stringify(cart));
-  }, [cart]);
+    localStorage.setItem('unico_favorites', JSON.stringify(favoriteIds));
+    try {
+      localStorage.setItem('unico_favorites_by_user_v1', JSON.stringify(favoriteIdsByUser));
+    } catch {
+      // Bỏ qua nếu bộ nhớ trình duyệt đầy
+    }
+  }, [favoriteIds, favoriteIdsByUser]);
 
   useEffect(() => {
     if (user) localStorage.setItem('unico_user', JSON.stringify(user));
     else localStorage.removeItem('unico_user');
   }, [user]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem(READ_THREADS_KEY, JSON.stringify(readThreadsByUser));
+    } catch {
+      // Bỏ qua nếu bộ nhớ trình duyệt đầy
+    }
+  }, [readThreadsByUser]);
+
   async function refreshListings(nextFilters = filters) {
     if (!hasLoadedListingsRef.current) {
       setLoading(true);
     }
+    const apiFilters =
+      nextFilters?.type === 'favorites' ? { ...nextFilters, type: 'all' } : nextFilters;
     const [filteredRes, allRes] = await Promise.all([
-      fetchListings(nextFilters),
+      fetchListings(apiFilters),
       fetchListings({ type: 'all', category: 'all', q: '', sort: 'newest' })
     ]);
     setListings(filteredRes.items);
     setAllListings(allRes.items);
     if (allRes.items.length > 0) {
       const validIds = new Set(allRes.items.map((x) => x.id));
-      setCart((prev) => {
-        const cleaned = prev.filter((c) => validIds.has(c.id));
+      setFavoriteIds((prev) => {
+        const cleaned = prev.filter((id) => validIds.has(id));
         return cleaned.length === prev.length ? prev : cleaned;
       });
     }
@@ -164,82 +219,63 @@ export function StoreProvider({ children }) {
     refreshListings(filters);
   }, [filters.type, filters.category, filters.q, filters.sort]);
 
-  function addToCart(item, qty = 1) {
-    const safeQty = Math.max(1, Number(qty) || 1);
-    const is2hand = item.type === '2hand';
-    const liveItem = allListings.find((l) => l.id === item.id) || item;
-    const maxStock = is2hand ? (typeof liveItem.stock === 'number' ? liveItem.stock : 1) : null;
+  function toggleFavorite(item) {
+    const id = typeof item === 'string' ? item : item?.id;
+    if (!id) return { ok: false, liked: false, message: '' };
 
-    if (is2hand && maxStock <= 0) {
-      return { ok: false, message: 'Món đồ 2hand này đã có người đặt mua.' };
-    }
+    const current = favoriteIdsRef.current;
+    const exists = current.includes(id);
+    const next = exists ? current.filter((x) => x !== id) : [id, ...current];
+    favoriteIdsRef.current = next;
+    setFavoriteIds(next);
 
-    const currentCart = cartRef.current;
-    const existingIdx = currentCart.findIndex((x) => x.id === item.id);
-    if (existingIdx >= 0) {
-      const nextQty = currentCart[existingIdx].qty + safeQty;
-      if (maxStock !== null && nextQty > maxStock) {
-        return { ok: false, message: `Đồ 2hand này chỉ còn tối đa ${maxStock} sản phẩm trong kho.` };
-      }
-      const nextCart = [...currentCart];
-      nextCart[existingIdx] = { ...nextCart[existingIdx], qty: nextQty, stock: maxStock };
-      cartRef.current = nextCart;
-      setCart(nextCart);
-      return { ok: true, message: 'Đã cập nhật số lượng trong giỏ hàng!' };
-    }
-
-    const nextCart = [
-      ...currentCart,
-      {
-        id: item.id,
-        title: liveItem.title,
-        type: liveItem.type,
-        price: Number(liveItem.price) || 0,
-        image: liveItem.image,
-        school: liveItem.school,
-        sellerId: liveItem.sellerId || 'u-local',
-        sellerName: liveItem.sellerName,
-        stock: maxStock,
-        qty: maxStock !== null ? Math.min(safeQty, maxStock) : safeQty
-      }
-    ];
-    cartRef.current = nextCart;
-    setCart(nextCart);
-    return { ok: true, message: 'Đã thêm vào giỏ hàng!' };
+    return {
+      ok: true,
+      liked: !exists,
+      message: !exists ? 'Đã thêm vào danh sách yêu thích!' : 'Đã bỏ tim sản phẩm.'
+    };
   }
 
-  function updateCartQty(id, delta) {
-    setCart((prev) =>
-      prev
-        .map((item) => {
-          if (item.id !== id) return item;
-          const nextQty = item.qty + delta;
-          if (item.type === '2hand') {
-            const live = allListings.find((l) => l.id === id);
-            const maxStock = typeof live?.stock === 'number' ? live.stock : (typeof item.stock === 'number' ? item.stock : 1);
-            return { ...item, qty: Math.min(nextQty, maxStock) };
-          }
-          return { ...item, qty: nextQty };
-        })
-        .filter((item) => item.qty > 0)
-    );
+  function removeFavorite(id) {
+    setFavoriteIds((prev) => prev.filter((x) => x !== id));
   }
 
-  function removeFromCart(id) {
-    setCart((prev) => prev.filter((item) => item.id !== id));
-  }
-
-  function clearCart() {
-    setCart([]);
+  function clearFavorites() {
+    setFavoriteIds([]);
   }
 
   function switchDemoUser(presetUser) {
     setUser(presetUser || null);
   }
 
+  function handleRegisterBasicAccount({ name, role, school, contact }) {
+    const cleanName = String(name || '').trim();
+    const cleanSchool = String(school || '').trim();
+    const cleanContact = String(contact || '').trim();
+    if (!cleanName || !cleanSchool || !cleanContact) {
+      throw new Error('Vui lòng nhập đầy đủ Họ tên, Trường/Cơ sở và Email hoặc SĐT.');
+    }
+    const basicUser = {
+      id: `u-basic-${Date.now()}`,
+      name: cleanName,
+      role: String(role || 'Học sinh THPT').trim(),
+      school: cleanSchool,
+      contact: cleanContact,
+      verifiedMethod: 'none',
+      verified: false,
+      createdAt: new Date().toISOString()
+    };
+    setUser(basicUser);
+    return {
+      user: basicUser,
+      message: `Đã tạo tài khoản cơ bản cho ${cleanName}. Bạn có thể xem và mua đơn <= ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫, hoặc xác thực HSSV để mở khóa đăng bán.`
+    };
+  }
+
   async function handleResetDemo() {
     const res = await resetDemoData();
-    clearCart();
+    setFavoriteIdsByUser({ ...(SEED_DATA.favoriteIdsByUser || {}) });
+    setReadThreadsByUser({});
     setUser((prev) => {
       if (!prev) return null;
       return demoUsers.find((u) => u.id === prev.id) || null;
@@ -305,17 +341,19 @@ export function StoreProvider({ children }) {
     return res;
   }
 
-  async function handleCheckoutOrder({ paymentMode, paymentMethod, pickupNote, orderRequirement, desiredDeadline }) {
-    if (!Array.isArray(cart) || cart.length === 0) {
-      throw new Error('Giỏ hàng đang trống — hãy thêm ít nhất 1 món trước khi tạo đơn.');
+  async function handleCheckoutOrder({ items = [], paymentMode, paymentMethod, pickupNote, orderRequirement, desiredDeadline }) {
+    const orderItems = Array.isArray(items) ? items : [];
+    if (orderItems.length === 0) {
+      throw new Error('Chưa có sản phẩm nào được chọn để đặt đơn.');
     }
-    if (!user?.verified && cartTotal > unverifiedOrderLimit) {
+    const subtotal = orderItems.reduce((sum, i) => sum + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
+    if (!user?.verified && subtotal > unverifiedOrderLimit) {
       throw new Error(
         `Tài khoản chưa xác thực chỉ được mua đơn giá trị thấp <= ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫. Vui lòng xác thực HSSV để tiếp tục.`
       );
     }
     const createdOrder = await createOrder({
-      items: cart,
+      items: orderItems,
       paymentMode,
       paymentMethod,
       pickupNote,
@@ -326,7 +364,6 @@ export function StoreProvider({ children }) {
       buyerSchool: user?.school || 'Chưa xác thực trường',
       buyerVerified: Boolean(user?.verified)
     });
-    clearCart();
     await refreshOrders();
     await refreshListings(filters);
     return createdOrder;
@@ -351,6 +388,42 @@ export function StoreProvider({ children }) {
     return updated;
   }
 
+  const markThreadAsRead = useCallback(
+    (listingId, timestampMs) => {
+      if (!listingId) return;
+      const ts = Number.isFinite(timestampMs) ? timestampMs : Date.now();
+      setReadThreadsByUser((prev) => {
+        const userMap = prev[currentUserKey] || {};
+        const prevTs = Number(userMap[listingId] || 0);
+        if (prevTs >= ts) return prev;
+        return {
+          ...prev,
+          [currentUserKey]: {
+            ...userMap,
+            [listingId]: ts
+          }
+        };
+      });
+    },
+    [currentUserKey]
+  );
+
+  const markAllThreadsAsRead = useCallback(() => {
+    const now = Date.now();
+    const listingIds = Array.from(new Set(messages.map((m) => m.listingId || 'general')));
+    if (listingIds.length === 0) return;
+    setReadThreadsByUser((prev) => {
+      const userMap = { ...(prev[currentUserKey] || {}) };
+      for (const lid of listingIds) {
+        userMap[lid] = Math.max(Number(userMap[lid] || 0), now);
+      }
+      return {
+        ...prev,
+        [currentUserKey]: userMap
+      };
+    });
+  }, [currentUserKey, messages]);
+
   async function handleSendMessage({ listingId, listingTitle, senderRole, text }) {
     const msg = await sendMessage({
       listingId,
@@ -360,6 +433,8 @@ export function StoreProvider({ children }) {
       text
     });
     await refreshMessages();
+    const msgTime = msg?.createdAt ? new Date(msg.createdAt).getTime() : Date.now();
+    markThreadAsRead(listingId, Math.max(Date.now(), Number.isFinite(msgTime) ? msgTime : Date.now()));
     return msg;
   }
 
@@ -379,11 +454,40 @@ export function StoreProvider({ children }) {
     return rev;
   }
 
-  const cartCount = useMemo(() => cart.reduce((sum, i) => sum + (Number(i.qty) || 0), 0), [cart]);
-  const cartTotal = useMemo(
-    () => cart.reduce((sum, i) => sum + (Number(i.price) || 0) * (Number(i.qty) || 0), 0),
-    [cart]
+  const unreadByListing = useMemo(() => {
+    const userReadMap = readThreadsByUser[currentUserKey] || {};
+    const listingSellerMap = new Map(allListings.map((item) => [item.id, item.sellerId]));
+    const counts = {};
+
+    for (const msg of messages) {
+      const lid = msg.listingId || 'general';
+      const msgTime = new Date(msg.createdAt || 0).getTime();
+      const lastRead = Number(userReadMap[lid] || 0);
+      if (msgTime <= lastRead) continue;
+
+      const isMyShopListing = Boolean(user?.id && listingSellerMap.get(lid) === user.id);
+      const isSelfSent =
+        (isMyShopListing && msg.senderRole === 'seller') ||
+        (!isMyShopListing && msg.senderRole === 'buyer' && user?.name && String(msg.senderName || '').startsWith(user.name));
+
+      if (!isSelfSent) {
+        counts[lid] = (counts[lid] || 0) + 1;
+      }
+    }
+    return counts;
+  }, [messages, readThreadsByUser, currentUserKey, allListings, user]);
+
+  const unreadMessagesCount = useMemo(
+    () => Object.values(unreadByListing).reduce((sum, n) => sum + n, 0),
+    [unreadByListing]
   );
+
+  const favoriteIdSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
+  const favorites = useMemo(() => {
+    const byId = new Map(allListings.map((item) => [item.id, item]));
+    return favoriteIds.map((id) => byId.get(id)).filter(Boolean);
+  }, [allListings, favoriteIds]);
+  const favoritesCount = favorites.length;
 
   const value = {
     viewport,
@@ -405,19 +509,25 @@ export function StoreProvider({ children }) {
     allListings,
     orders,
     messages,
+    unreadByListing,
+    unreadMessagesCount,
+    markThreadAsRead,
+    markAllThreadsAsRead,
     reviews,
     loading,
     filters,
     setFilters,
-    cart,
-    cartCount,
-    cartTotal,
-    addToCart,
-    updateCartQty,
-    removeFromCart,
-    clearCart,
+    favoriteIds,
+    favoriteIdSet,
+    favorites,
+    favoritesCount,
+    isFavorite: (id) => favoriteIdSet.has(id),
+    toggleFavorite,
+    removeFavorite,
+    clearFavorites,
     user,
     switchDemoUser,
+    handleRegisterBasicAccount,
     logoutUser: () => setUser(null),
     handleResetDemo,
     handleCreateListing,

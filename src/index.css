@@ -2,58 +2,72 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Design system tokens — unified cool slate neutral hue (~240deg) */
 :root, [data-theme="light"] {
-  --bg-canvas: #F7F7F9;
+  --bg-canvas: #F6F6FA;
   --bg-surface: #FFFFFF;
-  --bg-surface-alt: #EFEFF3;
-  --text-primary: #141416;
-  --text-secondary: #52525B;
-  --text-muted: #71717A;
-  --accent-primary: #141416;
-  --accent-hover: #27272A;
-  --accent-soft: rgba(20, 20, 22, 0.07);
+  --bg-surface-alt: #EEEEF5;
+  --text-primary: #14141A;
+  --text-secondary: #4E4E5C;
+  --text-muted: #6E6E80;
+  --accent-primary: #14141A;
+  --accent-hover: #262632;
+  --accent-soft: rgba(20, 20, 32, 0.07);
   --brand-amber: #FBB040;
   --brand-green: #8CD64F;
   --brand-coral: #F57B7B;
-  --border-subtle: rgba(20, 20, 22, 0.08);
-  --border-strong: rgba(20, 20, 22, 0.16);
+  --overlay-bg: rgba(20, 20, 28, 0.86);
+  --overlay-ink: #F6F6FA;
+  --border-subtle: rgba(20, 20, 32, 0.09);
+  --border-strong: rgba(20, 20, 32, 0.18);
   --positive: #15803D;
   --positive-soft: rgba(21, 128, 61, 0.10);
   --warning: #B45309;
   --warning-soft: rgba(251, 176, 64, 0.16);
   --danger: #DC2626;
-  --danger-soft: rgba(245, 123, 123, 0.16);
-  --shadow-sm: 0 1px 2px rgba(20, 20, 22, 0.04);
-  --shadow-float: 0 14px 34px rgba(20, 20, 22, 0.09);
+  --danger-soft: rgba(220, 38, 38, 0.11);
+  --shadow-sm: 0 1px 2px rgba(20, 20, 36, 0.05), 0 1px 1px rgba(20, 20, 36, 0.03);
+  --shadow-float: 0 16px 36px -6px rgba(20, 20, 36, 0.13), 0 4px 12px -2px rgba(20, 20, 36, 0.06);
+  --shadow-accent: 0 6px 16px -4px rgba(20, 20, 36, 0.24);
+  --shadow-positive: 0 6px 16px -4px rgba(21, 128, 61, 0.28);
+  --shadow-warning: 0 6px 16px -4px rgba(180, 83, 9, 0.22);
+  --shadow-danger: 0 6px 16px -4px rgba(220, 38, 38, 0.24);
 }
 
 [data-theme="dark"] {
-  --bg-canvas: #121215;
-  --bg-surface: #19191E;
-  --bg-surface-alt: #23232A;
-  --text-primary: #FFFFFF;
-  --text-secondary: #A1A1AA;
-  --text-muted: #71717A;
-  --accent-primary: #FFFFFF;
-  --accent-hover: #E4E4E7;
-  --accent-soft: rgba(255, 255, 255, 0.11);
+  --bg-canvas: #121218;
+  --bg-surface: #191922;
+  --bg-surface-alt: #22222E;
+  --text-primary: #F8F8FC;
+  --text-secondary: #A2A2B4;
+  --text-muted: #7C7C90;
+  --accent-primary: #F8F8FC;
+  --accent-hover: #E2E2EC;
+  --accent-soft: rgba(248, 248, 252, 0.11);
   --brand-amber: #FBB040;
   --brand-green: #8CD64F;
   --brand-coral: #F57B7B;
-  --border-subtle: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.18);
+  --overlay-bg: rgba(14, 14, 22, 0.88);
+  --overlay-ink: #F8F8FC;
+  --border-subtle: rgba(236, 236, 250, 0.09);
+  --border-strong: rgba(236, 236, 250, 0.18);
   --positive: #4CC38A;
   --positive-soft: rgba(76, 195, 138, 0.14);
   --warning: #FBB040;
-  --warning-soft: rgba(251, 176, 64, 0.14);
+  --warning-soft: rgba(251, 176, 64, 0.15);
   --danger: #F57B7B;
   --danger-soft: rgba(245, 123, 123, 0.15);
-  --shadow-sm: none;
-  --shadow-float: 0 14px 36px rgba(0, 0, 0, 0.55);
+  --shadow-sm: 0 1px 2px rgba(6, 6, 14, 0.35);
+  --shadow-float: 0 18px 40px -6px rgba(6, 6, 14, 0.62), 0 4px 14px -2px rgba(6, 6, 14, 0.40);
+  --shadow-accent: 0 6px 18px -4px rgba(6, 6, 16, 0.45);
+  --shadow-positive: 0 6px 18px -4px rgba(16, 68, 44, 0.48);
+  --shadow-warning: 0 6px 18px -4px rgba(102, 62, 12, 0.44);
+  --shadow-danger: 0 6px 18px -4px rgba(112, 24, 28, 0.45);
 }
 
 html {
   scrollbar-gutter: stable;
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -62,15 +76,70 @@ html, body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  font-weight: 400;
+  overflow-x: clip;
+  max-width: 100%;
 }
 
+/* Never let standard button text wrap */
+button:not(.btn-multiline) {
+  white-space: nowrap;
+}
+
+/* Use slashed zeros in code and monospace numerals */
+code, pre, kbd, samp, .font-mono {
+  font-variant-numeric: slashed-zero tabular-nums;
+  font-feature-settings: "zero" 1, "tnum" 1;
+}
+
+/* Never remove the focus ring — clear keyboard focus everywhere */
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible,
-textarea:focus-visible {
+textarea:focus-visible,
+[tabindex]:focus-visible {
   outline: 2px solid var(--accent-primary);
   outline-offset: 2px;
+}
+
+/* Composite search shell focus ring when inner input receives keyboard focus */
+.input-shell:has(input:focus-visible) {
+  outline: 2px solid var(--accent-primary);
+  outline-offset: 2px;
+}
+
+.input-shell input:focus-visible {
+  outline: none;
+}
+
+/* Hang quote marks optically outside the text alignment edge */
+.hanging-quote {
+  position: relative;
+  hanging-punctuation: first last;
+  padding-left: 0.65em;
+}
+
+.hanging-quote::before {
+  content: "\201C";
+  position: absolute;
+  left: 0;
+  top: -0.05em;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.hanging-quote::after {
+  content: "\201D";
+  margin-left: 0.08em;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+/* Fade overlapping children as a single composited group */
+.group-fade {
+  isolation: isolate;
+  transform: translateZ(0);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -90,19 +159,33 @@ textarea:focus-visible {
   bottom: calc(4.5rem + env(safe-area-inset-bottom));
 }
 
+/* GPU-only keyframes for smooth >=60fps playback */
 @keyframes sheetSlideUp {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translate3d(0, 20px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .animate-sheet-up {
+  isolation: isolate;
+  will-change: transform, opacity;
   animation: sheetSlideUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sheet-up,
+  .animate-pulse {
+    animation: none !important;
+  }
+  * {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 @media (max-width: 767px) {

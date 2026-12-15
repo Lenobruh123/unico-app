@@ -1,0 +1,439 @@
+import { useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import {
+  ArrowRight,
+  BadgeCheck,
+  Compass,
+  Heart,
+  LogOut,
+  Mail,
+  MessageSquare,
+  Package,
+  PlusCircle,
+  School,
+  ShieldAlert,
+  ShieldCheck,
+  Store,
+  Trash2,
+  UserCog
+} from 'lucide-react';
+import { useStore } from '../context/StoreContext';
+import ProductCard from '../components/ProductCard';
+
+const VERIFY_METHOD_LABELS = {
+  edu_email: 'Email học đường (.edu / .edu.vn)',
+  card_and_face: 'Thẻ HSSV & Đối chiếu khuôn mặt',
+  student_card: 'Thẻ HSSV',
+  pending_review: 'Đang chờ duyệt thẻ HSSV',
+  none: 'Chưa xác thực'
+};
+
+export default function ProfilePage({ onNotify }) {
+  const navigate = useNavigate();
+  const {
+    isMobile,
+    user,
+    demoUsers,
+    unverifiedOrderLimit,
+    workspaceMode,
+    setWorkspaceMode,
+    allListings,
+    orders,
+    favorites,
+    unreadMessagesCount,
+    isFavorite,
+    toggleFavorite,
+    clearFavorites,
+    switchDemoUser,
+    logoutUser
+  } = useStore();
+
+  const currentBuyerId = user?.id || 'guest';
+
+  const myOrdersCount = useMemo(
+    () => orders.filter((ord) => (ord.buyerId || 'guest') === currentBuyerId).length,
+    [orders, currentBuyerId]
+  );
+
+  const activeOrdersCount = useMemo(
+    () =>
+      orders.filter(
+        (ord) =>
+          (ord.buyerId || 'guest') === currentBuyerId &&
+          ord.status !== 'completed' &&
+          ord.status !== 'cancelled'
+      ).length,
+    [orders, currentBuyerId]
+  );
+
+  const myListingsCount = useMemo(() => {
+    if (!user?.verified) return 0;
+    return allListings.filter((item) => item.sellerId === user.id).length;
+  }, [allListings, user]);
+
+  function handleSwitchRole(nextMode) {
+    setWorkspaceMode(nextMode);
+    if (onNotify) {
+      onNotify(
+        nextMode === 'seller'
+          ? 'Đã chuyển sang không gian Kênh người bán'
+          : 'Đã chuyển sang không gian Người mua'
+      );
+    }
+    navigate('/');
+  }
+
+  return (
+    <div className="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-8 space-y-6">
+      <section className="rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-5">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-3.5 min-w-0">
+            <div
+              className={`flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl border text-base sm:text-lg font-medium ${
+                user?.verified
+                  ? 'border-positive/30 bg-positiveSoft text-positive'
+                  : 'border-borderSubtle bg-surfaceAlt text-ink'
+              }`}
+            >
+              {user?.name ? user.name.trim().charAt(0).toUpperCase() : 'K'}
+            </div>
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg sm:text-xl font-medium text-ink truncate">
+                  {user?.name || 'Khách chưa đăng nhập'}
+                </h1>
+                {user?.verified ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-positive/30 bg-positiveSoft px-2.5 py-0.5 text-[11px] font-medium text-positive">
+                    <BadgeCheck className="h-3.5 w-3.5" strokeWidth={1.7} />
+                    HSSV đã xác thực
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-warning/30 bg-warningSoft px-2.5 py-0.5 text-[11px] font-medium text-warning">
+                    <ShieldAlert className="h-3.5 w-3.5" strokeWidth={1.7} />
+                    Chưa xác thực HSSV
+                  </span>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-secondary">
+                <span className="inline-flex items-center gap-1.5">
+                  <School className="h-3.5 w-3.5 text-muted" strokeWidth={1.6} />
+                  {user?.school || 'Chưa liên kết trường THPT / Đại học'}
+                </span>
+                {user?.contact && (
+                  <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
+                    <Mail className="h-3.5 w-3.5 text-muted" strokeWidth={1.6} />
+                    {user.contact}
+                  </span>
+                )}
+              </div>
+
+              <div className="text-[11px] text-muted">
+                {user
+                  ? `${user.role || 'Thành viên UniCo'} · Phương thức: ${VERIFY_METHOD_LABELS[user.verifiedMethod] || 'Chưa xác thực'}`
+                  : `Giới hạn đơn hiện tại: tối đa ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫ và chưa mở khóa đăng bán.`}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            {!user?.verified && (
+              <Link
+                to="/auth?tab=verify"
+                className="inline-flex h-9 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas transition-colors"
+              >
+                <ShieldCheck className="h-4 w-4" strokeWidth={1.6} />
+                <span>Xác thực HSSV ngay</span>
+              </Link>
+            )}
+            <Link
+              to="/auth?tab=account"
+              className="inline-flex h-9 flex-1 sm:flex-none items-center justify-center gap-1.5 rounded-lg border border-borderSubtle bg-surfaceAlt px-3.5 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
+            >
+              <UserCog className="h-4 w-4 text-secondary" strokeWidth={1.6} />
+              <span>{user ? 'Đổi tài khoản' : 'Đăng nhập / Đăng ký'}</span>
+            </Link>
+            {user && (
+              <button
+                type="button"
+                onClick={() => {
+                  logoutUser();
+                  if (onNotify) onNotify('Đã đăng xuất tài khoản HSSV');
+                }}
+                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-borderSubtle bg-surface px-3 text-xs font-medium text-secondary hover:border-danger/40 hover:text-danger transition-colors"
+              >
+                <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <span>Đăng xuất</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {!user?.verified && (
+          <div className="rounded-xl border border-warning/30 bg-warningSoft/70 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="space-y-0.5">
+              <div className="font-medium text-ink">
+                Nâng cấp tài khoản HSSV để mở khóa toàn bộ tính năng
+              </div>
+              <p className="text-secondary">
+                Xác thực bằng email .edu/.edu.vn hoặc ảnh thẻ HSSV + khuôn mặt để đăng bán và mua đơn trên{' '}
+                <span className="font-mono tabular-nums font-medium text-ink">
+                  {unverifiedOrderLimit.toLocaleString('vi-VN')}₫
+                </span>
+                .
+              </p>
+            </div>
+            <Link
+              to="/auth?tab=verify"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-surface px-3 font-medium text-ink border border-borderStrong hover:bg-surfaceAlt transition-colors"
+            >
+              <span>Mở eKYC HSSV</span>
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.7} />
+            </Link>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 pt-1">
+          <Link
+            to="/orders"
+            className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 hover:border-borderStrong transition-colors space-y-1"
+          >
+            <div className="flex items-center justify-between text-xs text-muted">
+              <span>Đơn mua</span>
+              <Package className="h-4 w-4 text-secondary" strokeWidth={1.6} />
+            </div>
+            <div className="font-mono text-xl font-medium tabular-nums text-ink">{myOrdersCount}</div>
+            <div className="text-[11px] text-secondary">
+              {activeOrdersCount > 0 ? `${activeOrdersCount} đơn đang xử lý` : 'Theo dõi & giải ngân KnosPay'}
+            </div>
+          </Link>
+
+          <Link
+            to="/messages"
+            className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 hover:border-borderStrong transition-colors space-y-1"
+          >
+            <div className="flex items-center justify-between text-xs text-muted">
+              <span>Tin nhắn</span>
+              <MessageSquare className="h-4 w-4 text-secondary" strokeWidth={1.6} />
+            </div>
+            <div className="font-mono text-xl font-medium tabular-nums text-ink">
+              {unreadMessagesCount}
+            </div>
+            <div className="text-[11px] text-secondary">
+              {unreadMessagesCount > 0 ? 'Tin nhắn chưa đọc' : 'Đã đọc tất cả hội thoại'}
+            </div>
+          </Link>
+
+          <a
+            href="#profile-favorites"
+            onClick={(e) => {
+              e.preventDefault();
+              document.getElementById('profile-favorites')?.scrollIntoView({ behavior: 'smooth' });
+            }}
+            className="rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 hover:border-borderStrong transition-colors space-y-1"
+          >
+            <div className="flex items-center justify-between text-xs text-muted">
+              <span>Sản phẩm đã tim</span>
+              <Heart className="h-4 w-4 text-rose-500" strokeWidth={1.7} />
+            </div>
+            <div className="font-mono text-xl font-medium tabular-nums text-ink">{favorites.length}</div>
+            <div className="text-[11px] text-secondary">Lưu nhanh để xem lại sau</div>
+          </a>
+
+          <button
+            type="button"
+            onClick={() => handleSwitchRole('seller')}
+            className="text-left rounded-xl border border-borderSubtle bg-surfaceAlt/60 p-3.5 hover:border-borderStrong transition-colors space-y-1"
+          >
+            <div className="flex items-center justify-between text-xs text-muted">
+              <span>Tin đang bán</span>
+              <Store className="h-4 w-4 text-secondary" strokeWidth={1.6} />
+            </div>
+            <div className="font-mono text-xl font-medium tabular-nums text-ink">{myListingsCount}</div>
+            <div className="text-[11px] text-secondary">
+              {user?.verified ? 'Vào Kênh người bán' : 'Cần xác thực HSSV'}
+            </div>
+          </button>
+        </div>
+      </section>
+
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="lg:col-span-7 rounded-2xl border border-borderSubtle bg-surface p-5 space-y-3.5 shadow-[var(--shadow-sm)]">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-medium text-ink">Chuyển đổi nhanh vai trò &amp; lối tắt</h2>
+            <span className="rounded-full border border-borderSubtle bg-surfaceAlt px-2.5 py-0.5 text-[11px] font-medium text-secondary">
+              Đang ở: {workspaceMode === 'seller' ? 'Kênh người bán' : 'Người mua'}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={() => handleSwitchRole('buyer')}
+              className={`flex items-center justify-between gap-2 rounded-xl border p-3.5 text-left transition-colors ${
+                workspaceMode === 'buyer'
+                  ? 'border-accent/40 bg-accentSoft/60'
+                  : 'border-borderSubtle bg-surfaceAlt/50 hover:border-borderStrong'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Compass className="h-4 w-4 text-accent" strokeWidth={1.7} />
+                <div>
+                  <div className="text-xs font-medium text-ink">Chế độ Người mua</div>
+                  <div className="text-[11px] text-muted">Khám phá đồ 2hand, dịch vụ, DIY</div>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-muted" strokeWidth={1.6} />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleSwitchRole('seller')}
+              className={`flex items-center justify-between gap-2 rounded-xl border p-3.5 text-left transition-colors ${
+                workspaceMode === 'seller'
+                  ? 'border-positive/40 bg-positiveSoft/70'
+                  : 'border-borderSubtle bg-surfaceAlt/50 hover:border-borderStrong'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Store className="h-4 w-4 text-positive" strokeWidth={1.7} />
+                <div>
+                  <div className="text-xs font-medium text-ink">Kênh người bán</div>
+                  <div className="text-[11px] text-muted">Quản lý kho tin, đơn &amp; KnosPay</div>
+                </div>
+              </div>
+              <ArrowRight className="h-4 w-4 text-muted" strokeWidth={1.6} />
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Link
+              to="/sell/new"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-3.5 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas transition-colors"
+            >
+              <PlusCircle className="h-4 w-4" strokeWidth={1.6} />
+              <span>Đăng tin bán mới</span>
+            </Link>
+            <Link
+              to="/orders"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surfaceAlt px-3.5 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
+            >
+              <Package className="h-4 w-4 text-secondary" strokeWidth={1.6} />
+              <span>Đơn mua &amp; KnosPay</span>
+            </Link>
+            <Link
+              to="/messages"
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surfaceAlt px-3.5 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
+            >
+              <MessageSquare className="h-4 w-4 text-secondary" strokeWidth={1.6} />
+              <span>Hộp thư tin nhắn</span>
+            </Link>
+            {user?.verified && (
+              <Link
+                to={`/seller/${encodeURIComponent(user.id)}?seller=${encodeURIComponent(user.name)}`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-borderSubtle bg-surfaceAlt px-3.5 text-xs font-medium text-ink hover:border-borderStrong transition-colors"
+              >
+                <Store className="h-4 w-4 text-secondary" strokeWidth={1.6} />
+                <span>Trang shop công khai</span>
+              </Link>
+            )}
+          </div>
+        </div>
+
+        <div className="lg:col-span-5 rounded-2xl border border-borderSubtle bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)]">
+          <h2 className="text-sm font-medium text-ink">Chuyển nhanh tài khoản demo</h2>
+          <p className="text-xs text-muted">
+            Thử nhanh quy trình giữa HS THPT, SV Đại học và Khách chưa xác thực.
+          </p>
+          <div className="space-y-2">
+            {demoUsers.map((demo) => {
+              const active = user?.id === demo.id;
+              return (
+                <button
+                  key={demo.id}
+                  type="button"
+                  onClick={() => {
+                    switchDemoUser(demo);
+                    if (onNotify) onNotify(`Đã chuyển sang ${demo.name} (${demo.school})`);
+                  }}
+                  className={`w-full flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-xs transition-colors ${
+                    active
+                      ? 'border-positive/40 bg-positiveSoft/70 text-ink'
+                      : 'border-borderSubtle bg-surfaceAlt/50 text-secondary hover:border-borderStrong hover:text-ink'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <div className="font-medium text-ink truncate">{demo.name}</div>
+                    <div className="text-[11px] text-muted truncate">{demo.school}</div>
+                  </div>
+                  <span className="shrink-0 text-[11px] font-medium text-positive">
+                    {active ? 'Đang chọn' : 'Chuyển'}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      <section
+        id="profile-favorites"
+        className="rounded-2xl border border-borderSubtle bg-surface p-5 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Heart className="h-4 w-4 fill-rose-500 text-rose-500" strokeWidth={1.7} />
+            <h2 className="text-base font-medium text-ink">
+              Sản phẩm đã tim{' '}
+              <span className="font-mono text-xs tabular-nums text-muted">({favorites.length})</span>
+            </h2>
+          </div>
+          {favorites.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                clearFavorites();
+                if (onNotify) onNotify('Đã xóa toàn bộ danh sách sản phẩm đã tim');
+              }}
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-borderSubtle px-2.5 text-xs font-medium text-secondary hover:text-danger transition-colors"
+            >
+              <Trash2 className="h-3.5 w-3.5" strokeWidth={1.6} />
+              <span>Xóa tất cả</span>
+            </button>
+          )}
+        </div>
+
+        {favorites.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-borderSubtle bg-surfaceAlt/40 p-8 text-center space-y-2.5">
+            <p className="text-xs sm:text-sm text-secondary">
+              Bạn chưa tim sản phẩm hoặc dịch vụ nào.
+            </p>
+            <Link
+              to="/"
+              onClick={() => setWorkspaceMode('buyer')}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas transition-colors"
+            >
+              Khám phá chợ HSSV ngay
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4">
+            {favorites.map((item) => (
+              <ProductCard
+                key={item.id}
+                item={item}
+                compact={isMobile}
+                isLiked={isFavorite(item.id)}
+                onSelect={(selected) => navigate(`/listing/${selected.id}`)}
+                onToggleFavorite={(toggled) => {
+                  const res = toggleFavorite(toggled);
+                  if (onNotify && res?.message) onNotify(res.message);
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

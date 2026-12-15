@@ -26,7 +26,12 @@ export default {
         warning: 'var(--warning)',
         warningSoft: 'var(--warning-soft)',
         danger: 'var(--danger)',
-        dangerSoft: 'var(--danger-soft)'
+        dangerSoft: 'var(--danger-soft)',
+        brandAmber: 'var(--brand-amber)',
+        brandGreen: 'var(--brand-green)',
+        brandCoral: 'var(--brand-coral)',
+        overlayBg: 'var(--overlay-bg)',
+        overlayInk: 'var(--overlay-ink)'
       },
       transitionTimingFunction: {
         unslop: 'cubic-bezier(0.22, 1, 0.36, 1)'

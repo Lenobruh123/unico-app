@@ -381,23 +381,23 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                         </div>
 
                         {confirmDeleteId === item.id && (
-                          <div className="flex items-center justify-between rounded-lg border border-danger/30 bg-dangerSoft px-3 py-2 text-xs">
-                            <span className="font-medium text-danger">Xác nhận xóa tin này</span>
+                          <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-danger/30 bg-dangerSoft px-3 py-2 text-xs">
+                            <span className="font-medium text-danger">Không thể hoàn tác — Xác nhận xóa vĩnh viễn tin này?</span>
                             <div className="flex gap-2">
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(null)}
                                 className="h-8 sm:h-7 rounded-md px-2.5 text-secondary hover:text-ink"
                               >
-                                Hủy
+                                Giữ lại
                               </button>
                               <button
                                 type="button"
                                 disabled={busyKey === `delete-${item.id}`}
                                 onClick={() => confirmDelete(item.id)}
-                                className="h-8 sm:h-7 rounded-md bg-danger px-3 font-medium text-white hover:opacity-90 disabled:opacity-50"
+                                className="h-8 sm:h-7 rounded-md bg-danger px-3 font-medium text-white shadow-[var(--shadow-danger)] hover:opacity-90 disabled:opacity-50"
                               >
-                                {busyKey === `delete-${item.id}` ? 'Đang xóa' : 'Xóa'}
+                                {busyKey === `delete-${item.id}` ? 'Đang xóa' : 'Xóa vĩnh viễn'}
                               </button>
                             </div>
                           </div>
@@ -601,8 +601,9 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                   Người mua: <span className="font-medium text-ink">{ord.buyerName}</span> · Món:{' '}
                   <span className="font-medium text-ink">{ord.items?.map((i) => i.title).join(', ')}</span>
                 </div>
-                <div className="rounded-md bg-surface p-2.5 text-ink border border-borderSubtle">
-                  <span className="font-medium">Khiếu nại của người mua:</span> {ord.disputeReason}
+                <div className="rounded-md bg-surface p-3 text-ink border border-borderSubtle space-y-1">
+                  <div className="font-medium text-secondary">Khiếu nại cần xử lý gấp từ người mua:</div>
+                  <blockquote className="hanging-quote text-ink leading-relaxed">{ord.disputeReason}</blockquote>
                 </div>
                 <input
                   value={resolutionNotes[ord.id] || ''}
@@ -615,7 +616,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                     type="button"
                     disabled={busyKey === `dispute-${ord.id}`}
                     onClick={() => resolveDispute(ord.id, 'refund')}
-                    className="inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-lg bg-danger px-3 font-medium text-white hover:opacity-90 disabled:opacity-50"
+                    className="inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-lg bg-danger px-3 font-medium text-white shadow-[var(--shadow-danger)] hover:opacity-90 disabled:opacity-50"
                   >
                     <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Hoàn tiền cho người mua
@@ -624,7 +625,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                     type="button"
                     disabled={busyKey === `dispute-${ord.id}`}
                     onClick={() => resolveDispute(ord.id, 'release')}
-                    className="inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-lg bg-positive px-3 font-medium text-white hover:opacity-90 disabled:opacity-50"
+                    className="inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-lg bg-positive px-3 font-medium text-white shadow-[var(--shadow-positive)] hover:opacity-90 disabled:opacity-50"
                   >
                     <PackageCheck className="h-3.5 w-3.5" strokeWidth={1.5} />
                     Giải ngân cho người bán
