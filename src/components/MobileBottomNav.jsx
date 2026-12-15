@@ -190,7 +190,7 @@ export default function MobileBottomNav({ onOpenSell }) {
   if (!isMobile) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-3 pb-safe md:hidden">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
       <SqueezePillNav
         items={mobileItems}
         activeId={activeMobileId}
@@ -198,7 +198,7 @@ export default function MobileBottomNav({ onOpenSell }) {
         layoutGroupId="mobile-squeeze-nav"
         size="md"
         ariaLabel="Điều hướng di động UniCo"
-        className="pointer-events-auto max-w-full backdrop-blur-md shadow-float"
+        className="pointer-events-auto max-w-full backdrop-blur-md shadow-[var(--shadow-float)] ring-1 ring-ink/10"
       />
     </div>
   );

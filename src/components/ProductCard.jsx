@@ -94,13 +94,13 @@ export default function ProductCard({ item, onSelect, isLiked = false, onToggleF
 
           <h3
             className={`line-clamp-2 font-medium text-ink leading-snug ${
-              compact ? 'text-[13px] min-h-[36px]' : 'text-[15px]'
+              compact ? 'text-[0.8125rem] min-h-[2.25rem]' : 'text-[0.9375rem]'
             }`}
           >
             {item.title}
           </h3>
 
-          <div className={`${compact ? 'space-y-0.5 text-[11px]' : 'space-y-1 text-xs'} text-muted`}>
+          <div className={`${compact ? 'space-y-0.5 text-[0.6875rem]' : 'space-y-1 text-xs'} text-muted`}>
             <div className="flex items-center gap-1.5 truncate">
               <MapPin className={`${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} shrink-0`} strokeWidth={1.5} />
               <span className="truncate">{item.school}</span>
@@ -129,18 +129,18 @@ export default function ProductCard({ item, onSelect, isLiked = false, onToggleF
         </div>
 
         <div
-          className={`flex items-center justify-between gap-1.5 rounded-lg bg-surfaceAlt/75 ${
+          className={`flex items-center justify-between gap-1 rounded-lg bg-surfaceAlt/75 ${
             compact ? 'px-2 py-1.5' : 'px-3 py-2'
           }`}
         >
           <span
-            className={`font-mono font-medium tabular-nums text-ink truncate ${
-              compact ? 'text-[13px]' : 'text-[15px]'
+            className={`font-mono font-medium tabular-nums text-ink shrink-0 ${
+              compact ? 'text-[0.8125rem]' : 'text-[0.9375rem]'
             }`}
           >
             {Number(item.price).toLocaleString('vi-VN')}₫
           </span>
-          <span className="font-mono text-[11px] tabular-nums text-muted truncate">
+          <span className="font-mono text-[0.6875rem] tabular-nums text-muted truncate">
             {remainingStock > 0 ? (compact ? `Còn ${remainingStock}` : `Còn ${remainingStock} sản phẩm`) : 'Hết hàng'}
           </span>
         </div>

@@ -189,10 +189,10 @@ export default function SqueezePillNav({
             } ${
               isMobileDock
                 ? isFocused
-                  ? 'h-11 min-w-[112px] px-4'
-                  : 'h-11 w-11 px-0'
+                  ? 'h-10 min-w-[6.25rem] px-3.5'
+                  : 'h-10 w-10 px-0'
                 : isFocused
-                  ? 'h-8 min-w-[128px] px-3.5'
+                  ? 'h-8 min-w-[8rem] px-3.5'
                   : 'h-8 w-8 px-0'
             }`}
           >

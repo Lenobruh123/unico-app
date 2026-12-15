@@ -156,7 +156,7 @@ export default function Navbar({ onOpenFavorites }) {
 
   return (
     <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md shadow-[var(--shadow-sm)]">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 py-2.5 sm:py-3">
+      <div className="mx-auto flex max-w-6xl 3xl:max-w-[90rem] 4xl:max-w-[96rem] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 3xl:px-8 py-2.5 sm:py-3">
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
             type="button"
@@ -169,7 +169,7 @@ export default function Navbar({ onOpenFavorites }) {
           >
             <UnicoLogo
               variant={viewport?.isCompactPhone ? 'mark' : 'full'}
-              className="h-6 sm:h-7"
+              className="h-[1.35rem] sm:h-7"
             />
           </button>
           <span
@@ -210,7 +210,7 @@ export default function Navbar({ onOpenFavorites }) {
             placeholder="Tìm sách, slide, DIY hoặc trường"
             ariaLabel="Tìm kiếm tin đăng"
             leftIcon={<Search className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.5} />}
-            shellClassName="h-9 flex-1 max-w-[260px] lg:max-w-xs rounded-full bg-surfaceAlt px-3.5 transition-colors duration-150 ease-unslop focus-within:bg-accentSoft"
+            shellClassName="h-9 flex-1 max-w-[260px] lg:max-w-xs 3xl:max-w-md rounded-full bg-surfaceAlt px-3.5 transition-colors duration-150 ease-unslop focus-within:bg-accentSoft"
             inputClassName="text-xs text-ink placeholder:text-muted"
           />
         )}
@@ -258,7 +258,7 @@ export default function Navbar({ onOpenFavorites }) {
               ) : (
                 <User className="h-4 w-4 shrink-0 text-secondary" strokeWidth={1.5} />
               )}
-              <span className="max-w-[96px] truncate">
+              <span className="max-w-[5.25rem] truncate">
                 {displayUserLabel}
               </span>
             </button>
@@ -269,7 +269,7 @@ export default function Navbar({ onOpenFavorites }) {
               type="button"
               onClick={onOpenFavorites}
               aria-label="Sản phẩm đã tim"
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surfaceAlt px-3 text-xs font-medium text-ink hover:bg-accentSoft transition-colors duration-150 ease-unslop"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surfaceAlt px-2.5 sm:px-3 text-xs font-medium text-ink hover:bg-accentSoft transition-colors duration-150 ease-unslop"
             >
               <Heart
                 className={`h-4 w-4 transition-colors ${

@@ -30,14 +30,15 @@ const AdminModerationPage = lazy(() => import('./pages/AdminModerationPage'));
 
 function RouteFallback() {
   return (
-    <div className="mx-auto max-w-6xl px-4 sm:px-6 py-10">
+    <div className="mx-auto max-w-6xl 3xl:max-w-[90rem] 4xl:max-w-[96rem] px-4 sm:px-6 3xl:px-8 py-10">
       <div className="rounded-2xl bg-surface/95 p-6 space-y-3 animate-pulse shadow-[var(--shadow-sm)]">
         <div className="h-5 w-48 rounded-md bg-surfaceAlt" />
         <div className="h-3.5 w-72 rounded-md bg-surfaceAlt" />
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 3xl:grid-cols-4 gap-3 pt-2">
           <div className="h-28 rounded-xl bg-surfaceAlt" />
           <div className="h-28 rounded-xl bg-surfaceAlt" />
           <div className="h-28 rounded-xl bg-surfaceAlt" />
+          <div className="hidden 3xl:block h-28 rounded-xl bg-surfaceAlt" />
         </div>
       </div>
     </div>
@@ -212,7 +213,7 @@ function UniCoShell() {
   }
 
   return (
-    <div className={`min-h-[100svh] overflow-x-clip text-ink flex flex-col ${isMobile ? 'pb-20' : ''}`}>
+    <div className="min-h-[100svh] overflow-x-clip text-ink flex flex-col">
       <Navbar
         onOpenFavorites={() =>
           requireAuthAction(() => setFavoritesOpen(true), 'Vui lòng đăng nhập để xem danh sách đã tim.')
@@ -335,8 +336,12 @@ function UniCoShell() {
         </Suspense>
       </main>
 
-      <footer className="bg-surface/95 backdrop-blur-sm py-5 text-xs text-muted shadow-[var(--shadow-sm)]">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <footer
+        className={`bg-surface/95 backdrop-blur-sm pt-5 text-xs text-muted shadow-[var(--shadow-sm)] ${
+          isMobile ? 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]' : 'pb-5'
+        }`}
+      >
+        <div className="mx-auto max-w-6xl 3xl:max-w-[90rem] 4xl:max-w-[96rem] px-4 sm:px-6 3xl:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <span>UniCo · Chợ nội khu 2hand, Dịch vụ HSSV &amp; DIY tích hợp KnosPay</span>
           <nav aria-label="Liên kết nhanh chân trang" className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link to="/schools" className="hover:text-ink transition-colors">

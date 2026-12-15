@@ -4,6 +4,7 @@
 
 /* Design system tokens — borderless tonal hierarchy with RGB channels for Tailwind opacity modifiers */
 :root, [data-theme="light"] {
+  color-scheme: light;
   --bg-canvas-rgb: 245 246 250;
   --bg-surface-rgb: 255 255 255;
   --bg-surface-alt-rgb: 234 235 243;
@@ -55,6 +56,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg-canvas-rgb: 16 16 22;
   --bg-surface-rgb: 27 28 38;
   --bg-surface-alt-rgb: 38 40 55;
@@ -106,6 +108,10 @@
 }
 
 html {
+  --ui-scale: 1;
+  --ui-root-size: 16px;
+  /* CSS fallback tự scale mượt trước khi JS hydrate */
+  font-size: clamp(13.6px, 0.72rem + 0.35vw, 22px);
   scrollbar-gutter: stable;
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
@@ -169,6 +175,17 @@ textarea:focus-visible,
 
 .input-shell input:focus-visible {
   outline: none;
+}
+
+.input-shell input[type="number"]::-webkit-outer-spin-button,
+.input-shell input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.input-shell input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
 }
 
 /* Hang quote marks optically outside the text alignment edge */

@@ -4,6 +4,10 @@ export default {
   content: ['./index.html', './src/**/*.{js,jsx,ts,tsx}'],
   theme: {
     extend: {
+      screens: {
+        '3xl': '1800px',
+        '4xl': '2400px'
+      },
       fontFamily: {
         sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
         display: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],

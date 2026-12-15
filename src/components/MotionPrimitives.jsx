@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Check, ChevronDown, Heart, X } from 'lucide-react';
 
@@ -164,14 +165,56 @@ export function MorphDropdown({
 }) {
   const reduced = useReducedMotion();
   const [open, setOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState(null);
   const rootRef = useRef(null);
+  const buttonRef = useRef(null);
+  const menuRef = useRef(null);
 
   const selected = options.find((opt) => opt.value === value) || options[0];
+
+  const updatePosition = useCallback(() => {
+    if (!buttonRef.current || typeof window === 'undefined') return;
+    const rect = buttonRef.current.getBoundingClientRect();
+    const gap = 6;
+    const viewportW = window.innerWidth;
+    const viewportH = window.innerHeight;
+    const estimatedMenuW = Math.max(rect.width, 220);
+    const maxMenuH = Math.min(280, Math.max(160, viewportH - 24));
+    const spaceBelow = viewportH - rect.bottom - gap - 12;
+    const spaceAbove = rect.top - gap - 12;
+    const openUpward = spaceBelow < 160 && spaceAbove > spaceBelow;
+
+    let left = align === 'right' ? rect.right - estimatedMenuW : rect.left;
+    left = Math.max(12, Math.min(left, viewportW - estimatedMenuW - 12));
+
+    setMenuPos({
+      left,
+      minWidth: Math.min(estimatedMenuW, viewportW - 24),
+      maxWidth: viewportW - 24,
+      maxHeight: Math.min(maxMenuH, openUpward ? spaceAbove : Math.max(160, spaceBelow)),
+      top: openUpward ? undefined : rect.bottom + gap,
+      bottom: openUpward ? viewportH - rect.top + gap : undefined,
+      openUpward
+    });
+  }, [align]);
+
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    updatePosition();
+    window.addEventListener('resize', updatePosition, { passive: true });
+    window.addEventListener('scroll', updatePosition, true);
+    return () => {
+      window.removeEventListener('resize', updatePosition);
+      window.removeEventListener('scroll', updatePosition, true);
+    };
+  }, [open, updatePosition]);
 
   useEffect(() => {
     if (!open) return undefined;
     function onDocClick(e) {
-      if (rootRef.current && !rootRef.current.contains(e.target)) {
+      const inTrigger = rootRef.current && rootRef.current.contains(e.target);
+      const inMenu = menuRef.current && menuRef.current.contains(e.target);
+      if (!inTrigger && !inMenu) {
         setOpen(false);
       }
     }
@@ -186,9 +229,78 @@ export function MorphDropdown({
     };
   }, [open]);
 
+  const dropdownMenu = (
+    <AnimatePresence>
+      {open && menuPos && (
+        <motion.div
+          ref={menuRef}
+          role="listbox"
+          aria-label={ariaLabel}
+          initial={
+            reduced
+              ? { opacity: 0 }
+              : { opacity: 0, scale: 0.94, y: menuPos.openUpward ? 6 : -6, filter: 'blur(3px)' }
+          }
+          animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
+          exit={
+            reduced
+              ? { opacity: 0 }
+              : { opacity: 0, scale: 0.96, y: menuPos.openUpward ? 4 : -4, filter: 'blur(2px)' }
+          }
+          transition={{ duration: 0.18, ease: EASE_CRAFT }}
+          style={{
+            position: 'fixed',
+            left: `${menuPos.left}px`,
+            top: menuPos.top !== undefined ? `${menuPos.top}px` : undefined,
+            bottom: menuPos.bottom !== undefined ? `${menuPos.bottom}px` : undefined,
+            minWidth: `${menuPos.minWidth}px`,
+            maxWidth: `${menuPos.maxWidth}px`,
+            maxHeight: `${menuPos.maxHeight}px`,
+            transformOrigin: `${menuPos.openUpward ? 'bottom' : 'top'} ${align === 'right' ? 'right' : 'left'}`
+          }}
+          className="z-[90] overflow-y-auto rounded-xl bg-surface p-1.5 shadow-[var(--shadow-float)] ring-1 ring-ink/10"
+        >
+          {options.map((opt) => {
+            const active = opt.value === value;
+            return (
+              <button
+                key={opt.value}
+                type="button"
+                role="option"
+                aria-selected={active}
+                onClick={() => {
+                  onChange(opt.value);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
+                  active
+                    ? 'bg-accentSoft font-medium text-ink'
+                    : 'text-secondary hover:bg-surfaceAlt hover:text-ink'
+                }`}
+              >
+                <span className="truncate">{opt.label}</span>
+                {active && (
+                  <motion.span
+                    initial={reduced ? false : { scale: 0.5, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={SPRING_SNAPPY}
+                    className="shrink-0 text-accent"
+                  >
+                    <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
+                  </motion.span>
+                )}
+              </button>
+            );
+          })}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
   return (
     <div ref={rootRef} className={`relative ${className}`}>
       <button
+        ref={buttonRef}
         type="button"
         aria-label={ariaLabel}
         aria-haspopup="listbox"
@@ -209,63 +321,7 @@ export function MorphDropdown({
         </motion.span>
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            role="listbox"
-            aria-label={ariaLabel}
-            initial={
-              reduced
-                ? { opacity: 0 }
-                : { opacity: 0, scale: 0.93, y: -6, filter: 'blur(3px)' }
-            }
-            animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
-            exit={
-              reduced
-                ? { opacity: 0 }
-                : { opacity: 0, scale: 0.95, y: -4, filter: 'blur(2px)' }
-            }
-            transition={{ duration: 0.18, ease: EASE_CRAFT }}
-            style={{ transformOrigin: align === 'right' ? 'top right' : 'top left' }}
-            className={`absolute z-40 mt-1.5 min-w-[200px] max-h-64 overflow-y-auto rounded-xl bg-surface p-1.5 shadow-[var(--shadow-float)] ${
-              align === 'right' ? 'right-0' : 'left-0'
-            }`}
-          >
-            {options.map((opt) => {
-              const active = opt.value === value;
-              return (
-                <button
-                  key={opt.value}
-                  type="button"
-                  role="option"
-                  aria-selected={active}
-                  onClick={() => {
-                    onChange(opt.value);
-                    setOpen(false);
-                  }}
-                  className={`flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors ${
-                    active
-                      ? 'bg-accentSoft font-medium text-ink'
-                      : 'text-secondary hover:bg-surfaceAlt hover:text-ink'
-                  }`}
-                >
-                  <span className="truncate">{opt.label}</span>
-                  {active && (
-                    <motion.span
-                      initial={reduced ? false : { scale: 0.5, opacity: 0 }}
-                      animate={{ scale: 1, opacity: 1 }}
-                      transition={SPRING_SNAPPY}
-                      className="shrink-0 text-accent"
-                    >
-                      <Check className="h-3.5 w-3.5" strokeWidth={2.2} />
-                    </motion.span>
-                  )}
-                </button>
-              );
-            })}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {typeof document !== 'undefined' ? createPortal(dropdownMenu, document.body) : dropdownMenu}
     </div>
   );
 }

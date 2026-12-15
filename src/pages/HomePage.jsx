@@ -38,6 +38,7 @@ const SORT_OPTIONS = [
 
 export default function HomePage({ onSelectListing, onNotify }) {
   const {
+    viewport,
     isMobile,
     isAuthenticated,
     listings,
@@ -106,12 +107,16 @@ export default function HomePage({ onSelectListing, onNotify }) {
     ? mobileGridCols === '2'
       ? 'grid-cols-2 gap-2.5'
       : 'grid-cols-1 gap-3.5'
-    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 3xl:grid-cols-4 gap-4 3xl:gap-5';
+
+  const skeletonItems = viewport?.isWideDesktop
+    ? [1, 2, 3, 4, 5, 6, 7, 8]
+    : [1, 2, 3, 4, 5, 6];
 
   return (
-    <div className="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
+    <div className="mx-auto max-w-6xl 3xl:max-w-[90rem] 4xl:max-w-[96rem] px-3 sm:px-6 3xl:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
       <section className="space-y-3 sm:space-y-4">
-        <div className="rounded-xl bg-surface/95 backdrop-blur-sm p-2.5 sm:p-3 space-y-2.5 sm:space-y-3 shadow-[var(--shadow-sm)]">
+        <div className="relative z-20 rounded-xl bg-surface/95 backdrop-blur-sm p-2.5 sm:p-3 space-y-2.5 sm:space-y-3 shadow-[var(--shadow-sm)]">
           {isMobile && (
             <div className="flex items-center gap-2">
               <DissolveInput
@@ -332,7 +337,7 @@ export default function HomePage({ onSelectListing, onNotify }) {
               transition={{ duration: 0.24, ease: EASE_CRAFT }}
               className={`grid ${gridClass}`}
             >
-              {[1, 2, 3, 4, 5, 6].map((n) => (
+              {skeletonItems.map((n) => (
                 <OrganicSkeletonCard key={n} compact={isMobile && mobileGridCols === '2'} />
               ))}
             </motion.div>
