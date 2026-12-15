@@ -33,20 +33,21 @@ export default function Navbar({ onOpenFavorites }) {
     orders,
     unreadMessagesCount,
     user,
+    isAuthenticated,
     backendStatus
   } = useStore();
 
   const isVerified = Boolean(user?.verified);
 
   const activeOrdersCount = useMemo(() => {
-    const currentBuyerId = user?.id || 'guest';
+    if (!isAuthenticated || !user?.id) return 0;
     return orders.filter(
       (ord) =>
-        (ord.buyerId || 'guest') === currentBuyerId &&
+        ord.buyerId === user.id &&
         ord.status !== 'completed' &&
         ord.status !== 'cancelled'
     ).length;
-  }, [orders, user]);
+  }, [orders, user, isAuthenticated]);
 
   const displayUserLabel = useMemo(() => {
     if (!user?.name) return 'Đăng nhập';
@@ -81,8 +82,8 @@ export default function Navbar({ onOpenFavorites }) {
               ? 'home'
               : null;
 
-  const desktopNavItems = useMemo(
-    () => [
+  const desktopNavItems = useMemo(() => {
+    const items = [
       {
         id: 'home',
         label: 'Khám phá',
@@ -99,51 +100,59 @@ export default function Navbar({ onOpenFavorites }) {
         icon: School,
         ariaLabel: 'Khám phá theo trường',
         onClick: () => navigate('/schools')
-      },
-      {
-        id: 'seller',
-        label: 'Kênh bán',
-        icon: Store,
-        ariaLabel: 'Kênh người bán',
-        onClick: () => navigate('/seller-center')
-      },
-      {
-        id: 'messages',
-        label: 'Tin nhắn',
-        icon: MessageSquare,
-        badge: unreadMessagesCount,
-        ariaLabel: 'Hộp thư tin nhắn',
-        onClick: () => navigate('/messages')
-      },
-      {
-        id: 'orders',
-        label: 'Đơn mua',
-        icon: Package,
-        badge: activeOrdersCount,
-        ariaLabel: 'Đơn hàng của tôi',
-        onClick: () => navigate('/orders')
-      },
-      {
-        id: 'account',
-        label: displayUserLabel,
-        icon: isVerified ? ShieldCheck : User,
-        iconClassName: isVerified ? 'text-positive' : '',
-        ariaLabel: user ? 'Hồ sơ cá nhân' : 'Đăng nhập hoặc đăng ký tài khoản',
-        onClick: () => navigate(accountTarget)
       }
-    ],
-    [
-      setWorkspaceMode,
-      location.pathname,
-      navigate,
-      unreadMessagesCount,
-      activeOrdersCount,
-      displayUserLabel,
-      isVerified,
-      user,
-      accountTarget
-    ]
-  );
+    ];
+
+    if (isAuthenticated) {
+      items.push(
+        {
+          id: 'seller',
+          label: 'Kênh bán',
+          icon: Store,
+          ariaLabel: 'Kênh người bán',
+          onClick: () => navigate('/seller-center')
+        },
+        {
+          id: 'messages',
+          label: 'Tin nhắn',
+          icon: MessageSquare,
+          badge: unreadMessagesCount,
+          ariaLabel: 'Hộp thư tin nhắn',
+          onClick: () => navigate('/messages')
+        },
+        {
+          id: 'orders',
+          label: 'Đơn mua',
+          icon: Package,
+          badge: activeOrdersCount,
+          ariaLabel: 'Đơn hàng của tôi',
+          onClick: () => navigate('/orders')
+        }
+      );
+    }
+
+    items.push({
+      id: 'account',
+      label: displayUserLabel,
+      icon: isVerified ? ShieldCheck : User,
+      iconClassName: isVerified ? 'text-positive' : '',
+      ariaLabel: user ? 'Hồ sơ cá nhân' : 'Đăng nhập hoặc đăng ký tài khoản',
+      onClick: () => navigate(accountTarget)
+    });
+
+    return items;
+  }, [
+    isAuthenticated,
+    setWorkspaceMode,
+    location.pathname,
+    navigate,
+    unreadMessagesCount,
+    activeOrdersCount,
+    displayUserLabel,
+    isVerified,
+    user,
+    accountTarget
+  ]);
 
   return (
     <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md shadow-[var(--shadow-sm)]">
@@ -255,24 +264,26 @@ export default function Navbar({ onOpenFavorites }) {
             </button>
           )}
 
-          <button
-            type="button"
-            onClick={onOpenFavorites}
-            aria-label="Sản phẩm đã tim"
-            className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surfaceAlt px-3 text-xs font-medium text-ink hover:bg-accentSoft transition-colors duration-150 ease-unslop"
-          >
-            <Heart
-              className={`h-4 w-4 transition-colors ${
-                favoritesCount > 0 ? 'fill-rose-500 text-rose-500' : 'text-secondary'
-              }`}
-              strokeWidth={1.75}
-            />
-            {favoritesCount > 0 && (
-              <span className="font-mono text-xs tabular-nums text-ink">
-                {favoritesCount}
-              </span>
-            )}
-          </button>
+          {isAuthenticated && (
+            <button
+              type="button"
+              onClick={onOpenFavorites}
+              aria-label="Sản phẩm đã tim"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-surfaceAlt px-3 text-xs font-medium text-ink hover:bg-accentSoft transition-colors duration-150 ease-unslop"
+            >
+              <Heart
+                className={`h-4 w-4 transition-colors ${
+                  favoritesCount > 0 ? 'fill-rose-500 text-rose-500' : 'text-secondary'
+                }`}
+                strokeWidth={1.75}
+              />
+              {favoritesCount > 0 && (
+                <span className="font-mono text-xs tabular-nums text-ink">
+                  {favoritesCount}
+                </span>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </header>

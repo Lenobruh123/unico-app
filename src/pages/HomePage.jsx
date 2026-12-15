@@ -39,6 +39,7 @@ const SORT_OPTIONS = [
 export default function HomePage({ onSelectListing, onNotify }) {
   const {
     isMobile,
+    isAuthenticated,
     listings,
     allListings,
     loading,
@@ -48,6 +49,11 @@ export default function HomePage({ onSelectListing, onNotify }) {
     isFavorite,
     toggleFavorite
   } = useStore();
+
+  const visibleTabs = useMemo(
+    () => (isAuthenticated ? TABS : TABS.filter((t) => t.id !== 'favorites')),
+    [isAuthenticated]
+  );
   const [selectedSchool, setSelectedSchool] = useState('all');
   const [maxPrice, setMaxPrice] = useState('');
   const [onlyInStock, setOnlyInStock] = useState(false);
@@ -140,7 +146,7 @@ export default function HomePage({ onSelectListing, onNotify }) {
 
           <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
             <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-0.5 sm:pb-0 no-scrollbar">
-              {TABS.map((t) => {
+              {visibleTabs.map((t) => {
                 const active = filters.type === t.id;
                 const isFavTab = t.id === 'favorites';
                 return (

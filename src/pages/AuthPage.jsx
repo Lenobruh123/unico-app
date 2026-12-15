@@ -75,7 +75,7 @@ export default function AuthPage({ onNotify }) {
       if (onNotify) onNotify(`Đã đăng nhập tài khoản ${demoUser.name} (${demoUser.school})`);
       navigate(redirectPath ||'/profile');
     } else {
-      if (onNotify) onNotify('Đã chuyển sang chế độ Khách chưa xác thực');
+      if (onNotify) onNotify('Đã chuyển sang chế độ Khách (chỉ xem sản phẩm)');
     }
   }
 
@@ -109,8 +109,8 @@ export default function AuthPage({ onNotify }) {
               Đăng nhập &amp; Đăng ký tài khoản
             </h1>
             <p className="text-xs sm:text-sm text-secondary max-w-2xl">
-              Tạo tài khoản hoặc đăng nhập để lưu sản phẩm đã tim, nhắn tin và theo dõi đơn hàng. Việc{''}
-              <span className="font-medium text-ink">xác thực HSSV (eKYC)</span> được thực hiện riêng trong{''}
+              Tạo tài khoản hoặc đăng nhập để lưu sản phẩm đã tim, nhắn tin và theo dõi đơn hàng. Việc{' '}
+              <span className="font-medium text-ink">xác thực HSSV (eKYC)</span> được thực hiện riêng trong{' '}
               <Link to="/profile?section=verify" className="font-medium text-accent hover:underline">
                 Hồ sơ cá nhân
               </Link>
@@ -243,7 +243,7 @@ export default function AuthPage({ onNotify }) {
                 <div>
                   <div className="text-xs font-medium text-ink">Tiếp tục với chế độ Khách (chưa đăng nhập)</div>
                   <div className="text-[11px] text-muted">
-                    Xem chợ &amp; đặt đơn giá trị thấp &le; {unverifiedOrderLimit.toLocaleString('vi-VN')}₫
+                    Chỉ xem sản phẩm · Cần đăng nhập để tim, nhắn tin và đặt mua
                   </div>
                 </div>
               </div>

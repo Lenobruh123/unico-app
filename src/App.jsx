@@ -44,10 +44,28 @@ function RouteFallback() {
   );
 }
 
+function RequireAuth({ children, onNotify }) {
+  const { isAuthenticated } = useStore();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      onNotify?.('Vui lòng đăng nhập tài khoản để sử dụng chức năng này.');
+    }
+  }, [isAuthenticated, onNotify]);
+
+  if (!isAuthenticated) {
+    const redirect = encodeURIComponent(location.pathname + location.search);
+    return <Navigate to={`/auth?redirect=${redirect}`} replace />;
+  }
+
+  return children;
+}
+
 function UniCoShell() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isMobile, setWorkspaceMode, user, allListings, orders } = useStore();
+  const { isMobile, setWorkspaceMode, user, isAuthenticated, allListings, orders } = useStore();
 
   const [chatListing, setChatListing] = useState(null);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
@@ -63,6 +81,27 @@ function UniCoShell() {
       toastTimerRef.current = null;
     }, 3400);
   }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setChatListing(null);
+      setFavoritesOpen(false);
+      setCheckoutItem(null);
+    }
+  }, [isAuthenticated]);
+
+  const requireAuthAction = useCallback(
+    (callback, message = 'Vui lòng đăng nhập tài khoản để sử dụng chức năng này.') => {
+      if (!isAuthenticated) {
+        notify(message);
+        const redirect = encodeURIComponent(location.pathname + location.search);
+        navigate(`/auth?redirect=${redirect}`);
+        return;
+      }
+      callback();
+    },
+    [isAuthenticated, notify, location.pathname, location.search, navigate]
+  );
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -147,6 +186,11 @@ function UniCoShell() {
   }, [chatListing, checkoutItem, favoritesOpen]);
 
   function openCreateSell() {
+    if (!isAuthenticated) {
+      notify('Vui lòng đăng nhập tài khoản để đăng bán sản phẩm.');
+      navigate('/auth?redirect=%2Fsell%2Fnew');
+      return;
+    }
     if (!user?.verified) {
       notify(
         'Tài khoản chưa xác thực HSSV chỉ được xem và mua đơn tối đa 200.000₫. Vui lòng xác thực để đăng bán'
@@ -158,13 +202,22 @@ function UniCoShell() {
   }
 
   function openEditSell(item) {
+    if (!isAuthenticated) {
+      notify('Vui lòng đăng nhập tài khoản để chỉnh sửa tin đăng.');
+      navigate('/auth');
+      return;
+    }
     if (!item?.id) return;
     navigate(`/sell/edit/${encodeURIComponent(item.id)}`);
   }
 
   return (
     <div className={`min-h-[100svh] overflow-x-clip text-ink flex flex-col ${isMobile ? 'pb-20' : ''}`}>
-      <Navbar onOpenFavorites={() => setFavoritesOpen(true)} />
+      <Navbar
+        onOpenFavorites={() =>
+          requireAuthAction(() => setFavoritesOpen(true), 'Vui lòng đăng nhập để xem danh sách đã tim.')
+        }
+      />
 
       <main className="flex-1">
         <Suspense fallback={<RouteFallback />}>
@@ -183,20 +236,26 @@ function UniCoShell() {
             <Route
               path="/seller-center"
               element={
-                <SellerDashboard
-                  onOpenSell={openCreateSell}
-                  onEditListing={openEditSell}
-                  onOpenAuth={() => navigate('/profile?section=verify')}
-                  onNotify={notify}
-                />
+                <RequireAuth onNotify={notify}>
+                  <SellerDashboard
+                    onOpenSell={openCreateSell}
+                    onEditListing={openEditSell}
+                    onOpenAuth={() => navigate('/profile?section=verify')}
+                    onNotify={notify}
+                  />
+                </RequireAuth>
               }
             />
             <Route
               path="/listing/:id"
               element={
                 <ListingDetailPage
-                  onOpenChat={(item) => setChatListing(item)}
-                  onQuickOrder={(item) => setCheckoutItem(item)}
+                  onOpenChat={(item) =>
+                    requireAuthAction(() => setChatListing(item), 'Vui lòng đăng nhập để nhắn tin với người bán.')
+                  }
+                  onQuickOrder={(item) =>
+                    requireAuthAction(() => setCheckoutItem(item), 'Vui lòng đăng nhập để đặt mua sản phẩm.')
+                  }
                   onNotify={notify}
                 />
               }
@@ -208,23 +267,69 @@ function UniCoShell() {
             <Route
               path="/messages"
               element={
-                <MessagesPage
-                  onQuickOrder={(item) => setCheckoutItem(item)}
-                  onNotify={notify}
-                />
+                <RequireAuth onNotify={notify}>
+                  <MessagesPage
+                    onQuickOrder={(item) =>
+                      requireAuthAction(() => setCheckoutItem(item), 'Vui lòng đăng nhập để đặt mua sản phẩm.')
+                    }
+                    onNotify={notify}
+                  />
+                </RequireAuth>
               }
             />
             <Route path="/auth" element={<AuthPage onNotify={notify} />} />
-            <Route path="/profile" element={<ProfilePage onNotify={notify} />} />
-            <Route path="/orders" element={<OrdersPage onNotify={notify} />} />
-            <Route path="/orders/:orderId" element={<OrderDetailPage onNotify={notify} />} />
-            <Route path="/sell/new" element={<SellFormPage onNotify={notify} />} />
-            <Route path="/sell/edit/:id" element={<SellFormPage onNotify={notify} />} />
+            <Route
+              path="/profile"
+              element={
+                <RequireAuth onNotify={notify}>
+                  <ProfilePage onNotify={notify} />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/orders"
+              element={
+                <RequireAuth onNotify={notify}>
+                  <OrdersPage onNotify={notify} />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/orders/:orderId"
+              element={
+                <RequireAuth onNotify={notify}>
+                  <OrderDetailPage onNotify={notify} />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/sell/new"
+              element={
+                <RequireAuth onNotify={notify}>
+                  <SellFormPage onNotify={notify} />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/sell/edit/:id"
+              element={
+                <RequireAuth onNotify={notify}>
+                  <SellFormPage onNotify={notify} />
+                </RequireAuth>
+              }
+            />
             <Route path="/knospay" element={<KnosPayPage />} />
             <Route path="/schools" element={<SchoolsPage onNotify={notify} />} />
             <Route path="/campus/:school" element={<SchoolsPage onNotify={notify} />} />
             <Route path="/help" element={<HelpPage />} />
-            <Route path="/admin" element={<AdminModerationPage onNotify={notify} />} />
+            <Route
+              path="/admin"
+              element={
+                <RequireAuth onNotify={notify}>
+                  <AdminModerationPage onNotify={notify} />
+                </RequireAuth>
+              }
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
@@ -243,12 +348,16 @@ function UniCoShell() {
             <Link to="/help" className="hover:text-ink transition-colors">
               Quy định &amp; FAQ
             </Link>
-            <Link to="/seller-center" className="hover:text-ink transition-colors">
-              Kênh người bán
-            </Link>
-            <Link to="/admin" className="hover:text-ink transition-colors">
-              Kiểm duyệt Admin
-            </Link>
+            {isAuthenticated && (
+              <>
+                <Link to="/seller-center" className="hover:text-ink transition-colors">
+                  Kênh người bán
+                </Link>
+                <Link to="/admin" className="hover:text-ink transition-colors">
+                  Kiểm duyệt Admin
+                </Link>
+              </>
+            )}
           </nav>
         </div>
       </footer>

@@ -510,12 +510,16 @@ app.post('/api/orders', async (req, res, next) => {
       buyerVerified = false
     } = req.body || {};
 
+    if (!buyerId || buyerId === 'guest') {
+      return res.status(401).json({ error: 'Vui lòng đăng nhập tài khoản để đặt mua sản phẩm.' });
+    }
+
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: 'Giỏ hàng đang trống.' });
     }
 
     const db = await loadState();
-    const actorUser = buyerId && buyerId !== 'guest' ? resolveUserById(db.users, buyerId) : null;
+    const actorUser = resolveUserById(db.users, buyerId);
     const effectiveBuyerVerified = actorUser ? Boolean(actorUser.verified) : Boolean(buyerVerified);
     const effectiveBuyerId = actorUser?.id || (buyerId && buyerId !== 'guest' ? toUuid('user', buyerId) : 'guest');
 
@@ -670,7 +674,10 @@ app.post('/api/orders/:id/confirm-payment', async (req, res, next) => {
 
     const ord = { ...db.orders[idx] };
     const { actorId } = getActorFromReq(req, db);
-    if (ord.buyerId && ord.buyerId !== 'guest' && actorId && !isSameUserId(actorId, ord.buyerId)) {
+    if (!actorId || actorId === 'guest') {
+      return res.status(401).json({ error: 'Vui lòng đăng nhập để xác nhận thanh toán.' });
+    }
+    if (ord.buyerId && ord.buyerId !== 'guest' && !isSameUserId(actorId, ord.buyerId)) {
       return res.status(403).json({ error: 'Chỉ người mua của đơn hàng này mới có quyền xác nhận thanh toán.' });
     }
     if (ord.status !== 'awaiting_payment' && !(ord.paymentMode === 'direct' && ord.status === 'confirmed_pickup')) {
@@ -722,6 +729,9 @@ app.patch('/api/orders/:id/status', async (req, res, next) => {
 
     const ord = { ...db.orders[idx] };
     const { actorId } = getActorFromReq(req, db);
+    if (!actorId || actorId === 'guest') {
+      return res.status(401).json({ error: 'Vui lòng đăng nhập để thao tác trên đơn hàng.' });
+    }
     const isOrderSeller = Boolean(actorId && Array.isArray(ord.sellerIds) && ord.sellerIds.some((sid) => isSameUserId(sid, actorId)));
     const isOrderBuyer = !ord.buyerId || ord.buyerId === 'guest' ? true : isSameUserId(actorId, ord.buyerId);
 
@@ -916,6 +926,10 @@ app.get('/api/messages', async (req, res, next) => {
 
 app.post('/api/messages', async (req, res, next) => {
   try {
+    const rawActorId = String(req.headers['x-user-id'] || req.body?.actorId || '').trim();
+    if (!rawActorId || rawActorId === 'guest') {
+      return res.status(401).json({ error: 'Vui lòng đăng nhập để nhắn tin.' });
+    }
     const { listingId, listingTitle = '', senderRole = 'buyer', senderName = 'Thành viên UniCo', text = '' } = req.body || {};
     if (!listingId || !String(text).trim()) {
       return res.status(400).json({ error: 'Vui lòng nhập nội dung tin nhắn.' });
@@ -979,6 +993,10 @@ app.get('/api/reviews', async (req, res, next) => {
 
 app.post('/api/reviews', async (req, res, next) => {
   try {
+    const rawActorId = String(req.headers['x-user-id'] || req.body?.actorId || '').trim();
+    if (!rawActorId || rawActorId === 'guest') {
+      return res.status(401).json({ error: 'Vui lòng đăng nhập để gửi đánh giá.' });
+    }
     const { listingId, orderId = '', reviewerName = 'Học sinh / Sinh viên', reviewerSchool = '', rating = 5, comment = '' } = req.body || {};
     if (!listingId || !String(comment).trim()) {
       return res.status(400).json({ error: 'Vui lòng chọn số sao và nhập nhận xét.' });

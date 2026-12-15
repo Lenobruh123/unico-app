@@ -867,11 +867,14 @@ export async function fetchMessages(listingId = '') {
   }
 }
 
-export async function sendMessage(payload) {
+export async function sendMessage(payload, userId = '') {
   try {
     const data = await requestJson('/api/messages', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        ...(userId ? { 'x-user-id': userId } : {})
+      },
       body: JSON.stringify(payload)
     });
     return data.message;

@@ -90,6 +90,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
   const { id } = useParams();
   const navigate = useNavigate();
   const {
+    isAuthenticated,
     allListings,
     listings,
     loading,
@@ -231,25 +232,27 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
               )
             )}
 
-            <button
-              type="button"
-              aria-pressed={liked}
-              aria-label={liked ?`Bỏ tim ${item.title}`:`Tim ${item.title}`}
-              onClick={() => {
-                const res = toggleFavorite(item);
-                if (onNotify && res?.message) onNotify(res.message);
-              }}
-              className="absolute right-3 top-3 z-10 inline-flex items-center justify-center bg-transparent p-1.5 transition-transform duration-150 ease-unslop hover:scale-110 active:scale-90"
-            >
-              <Heart
-                className={`h-6 w-6 transition-colors duration-150 drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)] ${
-                  liked
-                    ? 'fill-rose-500 text-rose-500'
-                    : 'fill-transparent text-white hover:text-rose-200'
-                }`}
-                strokeWidth={2}
-              />
-            </button>
+            {isAuthenticated && (
+              <button
+                type="button"
+                aria-pressed={liked}
+                aria-label={liked ? `Bỏ tim ${item.title}` : `Tim ${item.title}`}
+                onClick={() => {
+                  const res = toggleFavorite(item);
+                  if (onNotify && res?.message) onNotify(res.message);
+                }}
+                className="absolute right-3 top-3 z-10 inline-flex items-center justify-center bg-transparent p-1.5 transition-transform duration-150 ease-unslop hover:scale-110 active:scale-90"
+              >
+                <Heart
+                  className={`h-6 w-6 transition-colors duration-150 drop-shadow-[0_1px_3px_rgba(0,0,0,0.65)] ${
+                    liked
+                      ? 'fill-rose-500 text-rose-500'
+                      : 'fill-transparent text-white hover:text-rose-200'
+                  }`}
+                  strokeWidth={2}
+                />
+              </button>
+            )}
           </div>
 
           <Link
@@ -340,45 +343,59 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-2">
-            <button
-              type="button"
-              aria-pressed={liked}
-              onClick={() => {
-                const res = toggleFavorite(item);
-                if (onNotify && res?.message) onNotify(res.message);
-              }}
-              className={`inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
-                liked
-                  ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                  : 'bg-surfaceAlt text-ink'
-              }`}
-            >
-              <Heart
-                className={`h-4 w-4 ${liked ? 'fill-rose-500 text-rose-500' : 'text-secondary'}`}
-                strokeWidth={1.75}
-              />
-              <span>{liked ? 'Đã tim' : 'Tim'}</span>
-            </button>
+          {isAuthenticated ? (
+            <div className="flex flex-wrap items-center gap-2.5 pt-2">
+              <button
+                type="button"
+                aria-pressed={liked}
+                onClick={() => {
+                  const res = toggleFavorite(item);
+                  if (onNotify && res?.message) onNotify(res.message);
+                }}
+                className={`inline-flex h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
+                  liked
+                    ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                    : 'bg-surfaceAlt text-ink'
+                }`}
+              >
+                <Heart
+                  className={`h-4 w-4 ${liked ? 'fill-rose-500 text-rose-500' : 'text-secondary'}`}
+                  strokeWidth={1.75}
+                />
+                <span>{liked ? 'Đã tim' : 'Tim'}</span>
+              </button>
 
-            <button
-              type="button"
-              onClick={() => onOpenChat && onOpenChat(item)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-surfaceAlt px-4 text-xs font-medium text-ink transition-colors duration-150 ease-unslop"
-            >
-              <MessageSquare className="h-4 w-4 text-secondary" strokeWidth={1.6} />
-              <span>Chat nhanh</span>
-            </button>
+              <button
+                type="button"
+                onClick={() => onOpenChat && onOpenChat(item)}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-surfaceAlt px-4 text-xs font-medium text-ink transition-colors duration-150 ease-unslop"
+              >
+                <MessageSquare className="h-4 w-4 text-secondary" strokeWidth={1.6} />
+                <span>Chat nhanh</span>
+              </button>
 
-            <button
-              type="button"
-              disabled={isSoldOut2hand}
-              onClick={() => onQuickOrder && onQuickOrder(item)}
-              className="inline-flex h-10 flex-1 min-w-[140px] items-center justify-center rounded-xl bg-accent px-5 text-xs font-medium text-white shadow-[var(--shadow-accent)] hover:bg-accentHover dark:bg-ink dark:text-canvas dark:hover:bg-ink/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150 ease-unslop"
-            >
-              {isSoldOut2hand ? 'Đã có người đặt' : 'Đặt mua ngay'}
-            </button>
-          </div>
+              <button
+                type="button"
+                disabled={isSoldOut2hand}
+                onClick={() => onQuickOrder && onQuickOrder(item)}
+                className="inline-flex h-10 flex-1 min-w-[140px] items-center justify-center rounded-xl bg-accent px-5 text-xs font-medium text-white shadow-[var(--shadow-accent)] hover:bg-accentHover dark:bg-ink dark:text-canvas dark:hover:bg-ink/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150 ease-unslop"
+              >
+                {isSoldOut2hand ? 'Đã có người đặt' : 'Đặt mua ngay'}
+              </button>
+            </div>
+          ) : (
+            <div className="rounded-xl bg-surfaceAlt/80 p-3.5 flex flex-wrap items-center justify-between gap-3">
+              <div className="text-xs text-secondary">
+                Chế độ Khách chỉ xem sản phẩm. Đăng nhập để tim, nhắn tin và đặt mua.
+              </div>
+              <Link
+                to={`/auth?redirect=${encodeURIComponent(`/listing/${item.id}`)}`}
+                className="inline-flex h-9 shrink-0 items-center justify-center rounded-lg bg-accent px-4 text-xs font-medium text-white shadow-[var(--shadow-accent)] hover:bg-accentHover dark:bg-ink dark:text-canvas dark:hover:bg-ink/90 transition-colors duration-150 ease-unslop"
+              >
+                Đăng nhập ngay
+              </Link>
+            </div>
+          )}
         </div>
       </div>
 

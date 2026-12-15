@@ -93,14 +93,16 @@ export function StoreProvider({ children }) {
     }
   });
 
-  const activeFavKey = user?.id || 'guest';
+  const isAuthenticated = Boolean(user && user.id && user.id !== 'guest');
+  const activeFavKey = isAuthenticated ? user.id : null;
   const favoriteIds = useMemo(
-    () => (Array.isArray(favoriteIdsByUser[activeFavKey]) ? favoriteIdsByUser[activeFavKey] : []),
+    () => (activeFavKey && Array.isArray(favoriteIdsByUser[activeFavKey]) ? favoriteIdsByUser[activeFavKey] : []),
     [favoriteIdsByUser, activeFavKey]
   );
 
   const setFavoriteIds = useCallback(
     (updater) => {
+      if (!activeFavKey) return;
       setFavoriteIdsByUser((prev) => {
         const cur = Array.isArray(prev[activeFavKey]) ? prev[activeFavKey] : [];
         const next = typeof updater === 'function' ? updater(cur) : updater;
@@ -240,10 +242,24 @@ export function StoreProvider({ children }) {
   }, []);
 
   useEffect(() => {
+    if (!isAuthenticated && filters.type === 'favorites') {
+      setFilters((prev) => ({ ...prev, type: 'all' }));
+    }
+  }, [isAuthenticated, filters.type]);
+
+  useEffect(() => {
     refreshListings(filters);
   }, [filters.type, filters.category, filters.q, filters.sort]);
 
   function toggleFavorite(item) {
+    if (!isAuthenticated) {
+      return {
+        ok: false,
+        liked: false,
+        requiresAuth: true,
+        message: 'Vui lòng đăng nhập để tim và lưu sản phẩm.'
+      };
+    }
     const id = typeof item === 'string' ? item : item?.id;
     if (!id) return { ok: false, liked: false, message: '' };
 
@@ -261,10 +277,12 @@ export function StoreProvider({ children }) {
   }
 
   function removeFavorite(id) {
+    if (!isAuthenticated) return;
     setFavoriteIds((prev) => prev.filter((x) => x !== id));
   }
 
   function clearFavorites() {
+    if (!isAuthenticated) return;
     setFavoriteIds([]);
   }
 
@@ -377,6 +395,9 @@ export function StoreProvider({ children }) {
   }
 
   async function handleCheckoutOrder({ items = [], paymentMode, paymentMethod, pickupNote, orderRequirement, desiredDeadline }) {
+    if (!isAuthenticated) {
+      throw new Error('Vui lòng đăng nhập tài khoản để đặt mua sản phẩm.');
+    }
     const orderItems = Array.isArray(items) ? items : [];
     if (orderItems.length === 0) {
       throw new Error('Chưa có sản phẩm nào được chọn để đặt đơn.');
@@ -394,10 +415,10 @@ export function StoreProvider({ children }) {
       pickupNote,
       orderRequirement,
       desiredDeadline,
-      buyerId: user?.id || 'guest',
-      buyerName: user?.name || 'Khách chưa xác thực',
-      buyerSchool: user?.school || 'Chưa xác thực trường',
-      buyerVerified: Boolean(user?.verified)
+      buyerId: user.id,
+      buyerName: user.name,
+      buyerSchool: user.school || 'Chưa xác thực trường',
+      buyerVerified: Boolean(user.verified)
     });
     await refreshOrders();
     await refreshListings(filters);
@@ -405,19 +426,25 @@ export function StoreProvider({ children }) {
   }
 
   async function handleConfirmPayment(orderId) {
-    const updated = await confirmOrderPayment(orderId, user?.id || 'guest');
+    if (!isAuthenticated) {
+      throw new Error('Vui lòng đăng nhập để xác nhận thanh toán.');
+    }
+    const updated = await confirmOrderPayment(orderId, user.id);
     await refreshOrders();
     return updated;
   }
 
   async function handleUpdateOrderStatus(orderId, status, options = {}) {
+    if (!isAuthenticated) {
+      throw new Error('Vui lòng đăng nhập để thao tác trên đơn hàng.');
+    }
     const opts =
       typeof options === 'string'
         ? { disputeReason: options }
         : (options || {});
     const updated = await updateOrderStatus(orderId, status, {
       ...opts,
-      actorId: opts.actorId || user?.id || 'guest'
+      actorId: opts.actorId || user.id
     });
     await Promise.all([refreshOrders(), refreshListings(filters)]);
     return updated;
@@ -460,13 +487,19 @@ export function StoreProvider({ children }) {
   }, [currentUserKey, messages]);
 
   async function handleSendMessage({ listingId, listingTitle, senderRole, text }) {
-    const msg = await sendMessage({
-      listingId,
-      listingTitle,
-      senderRole,
-      senderName: user ? `${user.name} (${user.school})` : 'Khách quan tâm',
-      text
-    });
+    if (!isAuthenticated) {
+      throw new Error('Vui lòng đăng nhập để nhắn tin với người bán.');
+    }
+    const msg = await sendMessage(
+      {
+        listingId,
+        listingTitle,
+        senderRole,
+        senderName: `${user.name} (${user.school})`,
+        text
+      },
+      user.id
+    );
     await refreshMessages();
     const msgTime = msg?.createdAt ? new Date(msg.createdAt).getTime() : Date.now();
     markThreadAsRead(listingId, Math.max(Date.now(), Number.isFinite(msgTime) ? msgTime : Date.now()));
@@ -474,22 +507,26 @@ export function StoreProvider({ children }) {
   }
 
   async function handleCreateReview({ listingId, orderId, rating, comment }) {
+    if (!isAuthenticated) {
+      throw new Error('Vui lòng đăng nhập để gửi đánh giá.');
+    }
     const rev = await createReview(
       {
         listingId,
         orderId,
-        reviewerName: user?.name || 'Khách mua hàng',
-        reviewerSchool: user?.school || 'Thành viên UniCo',
+        reviewerName: user.name,
+        reviewerSchool: user.school || 'Thành viên UniCo',
         rating,
         comment
       },
-      user?.id || 'guest'
+      user.id
     );
     await Promise.all([refreshReviews(), refreshOrders(), refreshListings(filters)]);
     return rev;
   }
 
   const unreadByListing = useMemo(() => {
+    if (!isAuthenticated) return {};
     const userReadMap = readThreadsByUser[currentUserKey] || {};
     const listingSellerMap = new Map(allListings.map((item) => [item.id, item.sellerId]));
     const counts = {};
@@ -542,8 +579,8 @@ export function StoreProvider({ children }) {
     demoUsers,
     listings,
     allListings,
-    orders,
-    messages,
+    orders: isAuthenticated ? orders : [],
+    messages: isAuthenticated ? messages : [],
     unreadByListing,
     unreadMessagesCount,
     markThreadAsRead,
@@ -556,11 +593,12 @@ export function StoreProvider({ children }) {
     favoriteIdSet,
     favorites,
     favoritesCount,
-    isFavorite: (id) => favoriteIdSet.has(id),
+    isFavorite: (id) => isAuthenticated && favoriteIdSet.has(id),
     toggleFavorite,
     removeFavorite,
     clearFavorites,
     user,
+    isAuthenticated,
     switchDemoUser,
     handleRegisterBasicAccount,
     logoutUser: () => setUser(null),

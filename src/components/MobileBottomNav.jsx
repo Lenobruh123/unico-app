@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Compass, MessageSquare, Package, PlusCircle, Store } from 'lucide-react';
+import { Compass, LogIn, MessageSquare, Package, PlusCircle, School, Store } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import SqueezePillNav from './SqueezePillNav';
 
@@ -13,18 +13,19 @@ export default function MobileBottomNav({ onOpenSell }) {
     orders,
     unreadMessagesCount,
     user,
+    isAuthenticated,
     allListings
   } = useStore();
 
   const activeBuyerOrdersCount = useMemo(() => {
-    const currentBuyerId = user?.id || 'guest';
+    if (!isAuthenticated || !user?.id) return 0;
     return orders.filter(
       (ord) =>
-        (ord.buyerId || 'guest') === currentBuyerId &&
+        ord.buyerId === user.id &&
         ord.status !== 'completed' &&
         ord.status !== 'cancelled'
     ).length;
-  }, [orders, user]);
+  }, [orders, user, isAuthenticated]);
 
   const activeSellerOrdersCount = useMemo(() => {
     if (!user?.verified) return 0;
@@ -39,27 +40,35 @@ export default function MobileBottomNav({ onOpenSell }) {
     }).length;
   }, [orders, user, allListings]);
 
+  const isSchoolsActive =
+    location.pathname === '/schools' || location.pathname.startsWith('/campus/');
+  const isAuthActive = location.pathname === '/auth';
   const isExploreActive =
     location.pathname === '/' ||
-    location.pathname === '/schools' ||
-    location.pathname.startsWith('/campus/') ||
+    isSchoolsActive ||
     location.pathname.startsWith('/listing/');
   const isMessagesActive = location.pathname === '/messages';
   const isOrdersActive = location.pathname === '/orders' || location.pathname.startsWith('/orders/');
   const isSellActive = location.pathname.startsWith('/sell/');
   const isSellerActive = location.pathname === '/seller-center';
 
-  const activeMobileId = isMessagesActive
-    ? 'messages'
-    : isOrdersActive
-      ? 'orders'
-      : isSellActive
-        ? 'sell'
-        : isSellerActive
-          ? 'seller'
-          : isExploreActive
-            ? 'explore'
-            : 'explore';
+  const activeMobileId = !isAuthenticated
+    ? isSchoolsActive
+      ? 'schools'
+      : isAuthActive
+        ? 'auth'
+        : 'explore'
+    : isMessagesActive
+      ? 'messages'
+      : isOrdersActive
+        ? 'orders'
+        : isSellActive
+          ? 'sell'
+          : isSellerActive
+            ? 'seller'
+            : isExploreActive
+              ? 'explore'
+              : 'explore';
 
   function scrollToTop() {
     if (typeof window !== 'undefined') {
@@ -67,8 +76,44 @@ export default function MobileBottomNav({ onOpenSell }) {
     }
   }
 
-  const mobileItems = useMemo(
-    () => [
+  const mobileItems = useMemo(() => {
+    if (!isAuthenticated) {
+      return [
+        {
+          id: 'explore',
+          label: 'Khám phá',
+          icon: Compass,
+          ariaLabel: 'Khám phá chợ UniCo',
+          onClick: () => {
+            setWorkspaceMode('buyer');
+            if (location.pathname !== '/') navigate('/');
+            scrollToTop();
+          }
+        },
+        {
+          id: 'schools',
+          label: 'Trường',
+          icon: School,
+          ariaLabel: 'Khám phá theo trường',
+          onClick: () => {
+            if (!isSchoolsActive) navigate('/schools');
+            scrollToTop();
+          }
+        },
+        {
+          id: 'auth',
+          label: 'Đăng nhập',
+          icon: LogIn,
+          ariaLabel: 'Đăng nhập tài khoản',
+          onClick: () => {
+            if (!isAuthActive) navigate('/auth');
+            scrollToTop();
+          }
+        }
+      ];
+    }
+
+    return [
       {
         id: 'explore',
         label: 'Khám phá',
@@ -126,19 +171,21 @@ export default function MobileBottomNav({ onOpenSell }) {
           scrollToTop();
         }
       }
-    ],
-    [
-      setWorkspaceMode,
-      location.pathname,
-      navigate,
-      unreadMessagesCount,
-      isMessagesActive,
-      activeBuyerOrdersCount,
-      onOpenSell,
-      activeSellerOrdersCount,
-      isSellerActive
-    ]
-  );
+    ];
+  }, [
+    isAuthenticated,
+    isSchoolsActive,
+    isAuthActive,
+    setWorkspaceMode,
+    location.pathname,
+    navigate,
+    unreadMessagesCount,
+    isMessagesActive,
+    activeBuyerOrdersCount,
+    onOpenSell,
+    activeSellerOrdersCount,
+    isSellerActive
+  ]);
 
   if (!isMobile) return null;
 

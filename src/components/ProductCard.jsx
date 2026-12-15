@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { BadgeCheck, MapPin, Star, ShieldCheck, Clock, Store } from 'lucide-react';
 import { LikeButton } from './MotionPrimitives';
+import { useStore } from '../context/StoreContext';
 
 const TYPE_LABELS = {
   '2hand' : 'Đồ 2hand',
@@ -9,6 +10,7 @@ const TYPE_LABELS = {
 };
 
 export default function ProductCard({ item, onSelect, isLiked = false, onToggleFavorite, compact = false }) {
+  const { isAuthenticated } = useStore();
   const remainingStock = typeof item.stock === 'number' ? item.stock : 1;
   const isSoldOut2hand = item.type === '2hand' && remainingStock <= 0;
   const highlightDetail =
@@ -51,15 +53,17 @@ export default function ProductCard({ item, onSelect, isLiked = false, onToggleF
           )
         )}
 
-        <LikeButton
-          liked={isLiked}
-          compact={compact}
-          ariaLabel={isLiked ? `Bỏ tim ${item.title}` : `Tim ${item.title}`}
-          onToggle={() => {
-            if (onToggleFavorite) onToggleFavorite(item);
-          }}
-          className={`absolute z-10 ${compact ? 'right-1.5 top-1.5' : 'right-2.5 top-2.5'}`}
-        />
+        {isAuthenticated && onToggleFavorite && (
+          <LikeButton
+            liked={isLiked}
+            compact={compact}
+            ariaLabel={isLiked ? `Bỏ tim ${item.title}` : `Tim ${item.title}`}
+            onToggle={() => {
+              onToggleFavorite(item);
+            }}
+            className={`absolute z-10 ${compact ? 'right-1.5 top-1.5' : 'right-2.5 top-2.5'}`}
+          />
+        )}
       </div>
 
       <div className={`${compact ? 'p-2.5 space-y-2' : 'p-4 space-y-3'} flex-1 flex flex-col justify-between`}>
