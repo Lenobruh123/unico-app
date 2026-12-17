@@ -1,15 +1,16 @@
+import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, MapPin, Star, ShieldCheck, Clock, Store } from 'lucide-react';
 import { LikeButton } from './MotionPrimitives';
 import { useStore } from '../context/StoreContext';
 
 const TYPE_LABELS = {
-  '2hand' : 'Đồ 2hand',
+  '2hand': 'Đồ 2hand',
   service: 'Dịch vụ HSSV',
   diy: 'Góc DIY'
 };
 
-export default function ProductCard({ item, onSelect, isLiked = false, onToggleFavorite, compact = false }) {
+function ProductCard({ item, onSelect, isLiked = false, onToggleFavorite, compact = false }) {
   const { isAuthenticated } = useStore();
   const remainingStock = typeof item.stock === 'number' ? item.stock : 1;
   const isSoldOut2hand = item.type === '2hand' && remainingStock <= 0;
@@ -148,3 +149,5 @@ export default function ProductCard({ item, onSelect, isLiked = false, onToggleF
     </article>
   );
 }
+
+export default memo(ProductCard);

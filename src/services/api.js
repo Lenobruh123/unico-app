@@ -1,14 +1,18 @@
 import {
   DEMO_USERS,
   KNOSPAY_FEE_RATE,
-  SEED_DATA,
   UNVERIFIED_ORDER_LIMIT
-} from '../data/seedData';
+} from '../data/constants';
 
 const STATIC_DB_KEY = 'unico_static_db_v1';
 
-function cloneSeed() {
-  return JSON.parse(JSON.stringify(SEED_DATA));
+let cachedSeedPromise = null;
+async function cloneSeed() {
+  if (!cachedSeedPromise) {
+    cachedSeedPromise = import('../data/seedData').then((m) => m.SEED_DATA);
+  }
+  const seed = await cachedSeedPromise;
+  return JSON.parse(JSON.stringify(seed));
 }
 
 const API_BASE_URL = String(import.meta.env?.VITE_API_URL || '').trim().replace(/\/+$/, '');
@@ -28,16 +32,22 @@ function normalizeAssetUrl(url) {
   return url;
 }
 
-function readStaticDb() {
+async function readStaticDb() {
   try {
     const raw = localStorage.getItem(STATIC_DB_KEY);
     if (!raw) {
-      const initial = cloneSeed();
-      localStorage.setItem(STATIC_DB_KEY, JSON.stringify(initial));
+      const initial = await cloneSeed();
+      try {
+        localStorage.setItem(STATIC_DB_KEY, JSON.stringify(initial));
+      } catch {
+        // Bỏ qua nếu bộ nhớ trình duyệt đầy
+      }
       return initial;
     }
     const parsed = JSON.parse(raw);
-    const listings = (Array.isArray(parsed.listings) ? parsed.listings : cloneSeed().listings).map((item) => ({
+    const needsSeed = !Array.isArray(parsed.listings) || !Array.isArray(parsed.users) || !Array.isArray(parsed.messages) || !Array.isArray(parsed.reviews);
+    const fallbackSeed = needsSeed ? await cloneSeed() : null;
+    const listings = (Array.isArray(parsed.listings) ? parsed.listings : fallbackSeed.listings).map((item) => ({
       ...item,
       image: normalizeAssetUrl(item.image),
       stock: item.type === '2hand' ? (typeof item.stock === 'number' ? item.stock : 1) : (item.stock ?? null)
@@ -48,11 +58,11 @@ function readStaticDb() {
       statusHistory: Array.isArray(ord.statusHistory) ? ord.statusHistory : []
     }));
     return {
-      users: Array.isArray(parsed.users) ? parsed.users : cloneSeed().users,
+      users: Array.isArray(parsed.users) ? parsed.users : fallbackSeed.users,
       listings,
       orders,
-      messages: Array.isArray(parsed.messages) ? parsed.messages : cloneSeed().messages,
-      reviews: Array.isArray(parsed.reviews) ? parsed.reviews : cloneSeed().reviews
+      messages: Array.isArray(parsed.messages) ? parsed.messages : fallbackSeed.messages,
+      reviews: Array.isArray(parsed.reviews) ? parsed.reviews : fallbackSeed.reviews
     };
   } catch {
     return cloneSeed();
@@ -67,19 +77,25 @@ function writeStaticDb(db) {
   }
 }
 
-function resetStaticDb() {
-  const fresh = cloneSeed();
+async function resetStaticDb() {
+  const fresh = await cloneSeed();
   writeStaticDb(fresh);
   return fresh;
 }
 
 function enrichListings(listings, reviews) {
+  const statsByListing = new Map();
+  for (const r of reviews) {
+    const lid = r.listingId;
+    const cur = statsByListing.get(lid) || { count: 0, sum: 0 };
+    cur.count += 1;
+    cur.sum += Number(r.rating || 5);
+    statsByListing.set(lid, cur);
+  }
   return listings.map((item) => {
-    const itemReviews = reviews.filter((r) => r.listingId === item.id);
-    const reviewCount = itemReviews.length;
-    const avgRating = reviewCount
-      ? Number((itemReviews.reduce((s, r) => s + Number(r.rating || 5), 0) / reviewCount).toFixed(1))
-      : 0;
+    const stat = statsByListing.get(item.id);
+    const reviewCount = stat ? stat.count : 0;
+    const avgRating = reviewCount ? Number((stat.sum / reviewCount).toFixed(1)) : 0;
     return { ...item, image: normalizeAssetUrl(item.image), reviewCount, avgRating };
   });
 }
@@ -300,7 +316,7 @@ export async function resetDemoData() {
     return await requestJson('/api/demo/reset', { method: 'POST' });
   } catch (err) {
     if (!isNetworkFallbackError(err)) throw err;
-    const fresh = resetStaticDb();
+    const fresh = await resetStaticDb();
     return {
       ok: true,
       message: 'Đã khôi phục toàn bộ dữ liệu mẫu UniCo.',
@@ -321,26 +337,28 @@ export async function fetchListings({ type = 'all', q = '', category = 'all', so
     const items = (data.items || []).map((item) => ({ ...item, image: normalizeAssetUrl(item.image) }));
     return { items, online: true };
   } catch {
-    const db = readStaticDb();
+    const db = await readStaticDb();
     let items = enrichListings([...db.listings], db.reviews);
     if (type && type !== 'all') {
       items = items.filter((item) => item.type === type);
     }
     if (category && category !== 'all') {
-      items = items.filter((item) => item.category.toLowerCase() === String(category).toLowerCase());
+      const catNeedle = String(category).toLowerCase();
+      items = items.filter((item) => String(item.category || '').toLowerCase() === catNeedle);
     }
     if (school && school !== 'all') {
-      items = items.filter((item) => item.school.toLowerCase() === String(school).toLowerCase());
+      const schoolNeedle = String(school).toLowerCase();
+      items = items.filter((item) => String(item.school || '').toLowerCase() === schoolNeedle);
     }
     if (q && String(q).trim()) {
       const needle = String(q).trim().toLowerCase();
       items = items.filter(
         (item) =>
-          item.title.toLowerCase().includes(needle) ||
-          item.school.toLowerCase().includes(needle) ||
-          item.category.toLowerCase().includes(needle) ||
-          item.sellerName.toLowerCase().includes(needle) ||
-          (item.description || '').toLowerCase().includes(needle)
+          String(item.title || '').toLowerCase().includes(needle) ||
+          String(item.school || '').toLowerCase().includes(needle) ||
+          String(item.category || '').toLowerCase().includes(needle) ||
+          String(item.sellerName || '').toLowerCase().includes(needle) ||
+          String(item.description || '').toLowerCase().includes(needle)
       );
     }
     if (sort === 'price-asc') items.sort((a, b) => a.price - b.price);
@@ -372,7 +390,7 @@ export async function createListing(payload, actorId = '') {
     return { ...data.item, image: normalizeAssetUrl(data.item.image) };
   } catch (err) {
     if (!isNetworkFallbackError(err)) throw err;
-    const db = readStaticDb();
+    const db = await readStaticDb();
     const actorUser = actorId ? db.users.find((u) => u.id === actorId) : null;
     const isVerified = actorUser ? Boolean(actorUser.verified) : Boolean(payload.verifiedSeller);
     if (!isVerified) {
@@ -445,7 +463,7 @@ export async function updateListing(id, payload, actorId = '') {
     return { ...data.item, image: normalizeAssetUrl(data.item.image) };
   } catch (err) {
     if (!isNetworkFallbackError(err)) throw err;
-    const db = readStaticDb();
+    const db = await readStaticDb();
     const idx = db.listings.findIndex((x) => x.id === id);
     if (idx === -1) throw new Error('Không tìm thấy tin đăng.');
     const actorUser = actorId ? db.users.find((u) => u.id === actorId) : null;
@@ -498,7 +516,7 @@ export async function deleteListing(id, actorId = '') {
     return await requestJson(`/api/listings/${id}`, { method: 'DELETE', headers });
   } catch (err) {
     if (!isNetworkFallbackError(err)) throw err;
-    const db = readStaticDb();
+    const db = await readStaticDb();
     const target = db.listings.find((x) => x.id === id);
     if (!target) throw new Error('Không tìm thấy tin đăng để xóa.');
     const actorUser = actorId ? db.users.find((u) => u.id === actorId) : null;
@@ -542,7 +560,7 @@ export async function verifyStudentAccount({ name, role, school, contact, faceMa
     const isEduEmail = /\.edu(\.[a-z]{2})?$/i.test(cleanContact) || cleanContact.toLowerCase().endsWith('.edu.vn');
     const hasCardAndFace = Boolean(studentCardFile) && Boolean(faceMatched);
     const verified = isEduEmail || hasCardAndFace;
-    const db = readStaticDb();
+    const db = await readStaticDb();
     const user = {
       id: `u-${Date.now()}`,
       name: String(name || '').trim() || 'Thành viên HSSV',
@@ -571,7 +589,7 @@ export async function fetchOrders() {
     const data = await requestJson('/api/orders');
     return data.orders || [];
   } catch {
-    return readStaticDb().orders;
+    return (await readStaticDb()).orders;
   }
 }
 
@@ -601,7 +619,7 @@ export async function createOrder(orderInput) {
     if (!Array.isArray(items) || items.length === 0) {
       throw new Error('Giỏ hàng đang trống.');
     }
-    const db = readStaticDb();
+    const db = await readStaticDb();
     const actorUser = buyerId && buyerId !== 'guest' ? db.users.find((u) => u.id === buyerId) : null;
     const effectiveBuyerVerified = actorUser ? Boolean(actorUser.verified) : Boolean(buyerVerified);
     const effectiveBuyerId = actorUser?.id || String(buyerId || 'guest').trim() || 'guest';
@@ -742,7 +760,7 @@ export async function confirmOrderPayment(orderId, actorId = '') {
     return data.order;
   } catch (err) {
     if (!isNetworkFallbackError(err)) throw err;
-    const db = readStaticDb();
+    const db = await readStaticDb();
     const idx = db.orders.findIndex((o) => o.id === orderId);
     if (idx === -1) throw new Error('Không tìm thấy đơn hàng.');
     const ord = db.orders[idx];
@@ -783,7 +801,7 @@ export async function updateOrderStatus(orderId, status, options = {}) {
     return data.order;
   } catch (err) {
     if (!isNetworkFallbackError(err)) throw err;
-    const db = readStaticDb();
+    const db = await readStaticDb();
     const idx = db.orders.findIndex((o) => o.id === orderId);
     if (idx === -1) throw new Error('Không tìm thấy đơn hàng.');
     const ord = db.orders[idx];
@@ -803,7 +821,7 @@ export async function updateOrderStatus(orderId, status, options = {}) {
         ord.escrowStatus = 'holding';
         if (!ord.paidAt) ord.paidAt = now;
       } else if (status === 'delivered') {
-        ord.escrowStatus = 'holding_delivered';
+        ord.escrowStatus = 'delivered';
       } else if (status === 'completed') {
         ord.escrowStatus = 'released';
         ord.releasedAt = now;
@@ -812,11 +830,11 @@ export async function updateOrderStatus(orderId, status, options = {}) {
           ord.resolutionNote = String(resolutionNote || 'Trọng tài KnosPay xác nhận người bán bàn giao đạt yêu cầu và giải ngân.').trim();
         }
       } else if (status === 'disputed') {
-        ord.escrowStatus = 'frozen';
+        ord.escrowStatus = 'disputed';
         ord.disputeReason = String(disputeReason).trim();
         ord.disputedAt = now;
       } else if (status === 'cancelled') {
-        ord.escrowStatus = ord.paidAt ? 'refunded' : 'cancelled';
+        ord.escrowStatus = ord.paidAt ? 'refunded' : 'none';
         if (prevStatus === 'disputed' && actorRole === 'arbiter') {
           ord.disputeResolution = 'refund_buyer';
           ord.resolutionNote = String(resolutionNote || 'Trọng tài KnosPay chấp thuận khiếu nại và hoàn tiền về cho người mua.').trim();
@@ -862,7 +880,7 @@ export async function fetchMessages(listingId = '') {
     const data = await requestJson(`/api/messages${q}`);
     return data.messages || [];
   } catch {
-    const list = readStaticDb().messages;
+    const list = (await readStaticDb()).messages;
     return listingId ? list.filter((m) => m.listingId === listingId) : list;
   }
 }
@@ -884,7 +902,7 @@ export async function sendMessage(payload, userId = '') {
     if (!listingId || !String(text).trim()) {
       throw new Error('Vui lòng nhập nội dung tin nhắn.');
     }
-    const db = readStaticDb();
+    const db = await readStaticDb();
     const listing = db.listings.find((l) => l.id === listingId);
     const msg = {
       id: `msg-${Date.now()}`,
@@ -907,7 +925,7 @@ export async function fetchReviews(listingId = '') {
     const data = await requestJson(`/api/reviews${q}`);
     return data.reviews || [];
   } catch {
-    const list = readStaticDb().reviews;
+    const list = (await readStaticDb()).reviews;
     return listingId ? list.filter((r) => r.listingId === listingId) : list;
   }
 }
@@ -929,7 +947,7 @@ export async function createReview(payload, actorId = '') {
       throw new Error('Vui lòng chọn số sao và nhập nhận xét.');
     }
     const safeRating = Math.min(5, Math.max(1, Number(rating) || 5));
-    const db = readStaticDb();
+    const db = await readStaticDb();
     const order = orderId ? db.orders.find((o) => o.id === orderId) : null;
     if (order) {
       if (order.status !== 'completed') {

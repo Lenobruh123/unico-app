@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import useViewport from '../hooks/useViewport';
-import { SEED_DATA } from '../data/seedData';
+import { DEFAULT_FAVORITE_IDS_BY_USER, DEMO_USERS } from '../data/constants';
 import {
   checkBackendHealth,
   confirmOrderPayment,
@@ -23,36 +23,40 @@ const StoreContext = createContext(null);
 
 const READ_THREADS_KEY = 'unico_read_threads_v1';
 
-const DEFAULT_DEMO_USERS = [
-  {
-    id: 'u-demo-thpt',
-    name: 'Nguyễn Minh Quân',
-    role: 'Học sinh THPT',
-    school: 'THPT Tùng Thiện',
-    contact: 'minhquan.11a1@tungthien.edu.vn',
-    verifiedMethod: 'card_and_face',
-    verified: true
-  },
-  {
-    id: 'u-demo-uni',
-    name: 'Trần Đăng Khoa',
-    role: 'Sinh viên ĐH-CĐ',
-    school: 'ĐH Bách Khoa Hà Nội',
-    contact: 'khoa.td@hust.edu.vn',
-    verifiedMethod: 'edu_email',
-    verified: true
+function safeStorageGet(key, fallback = null) {
+  try {
+    const val = localStorage.getItem(key);
+    return val === null ? fallback : val;
+  } catch {
+    return fallback;
   }
-];
+}
+
+function safeStorageSet(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // Bỏ qua nếu bộ nhớ trình duyệt đầy hoặc chế độ ẩn danh chặn lưu trữ
+  }
+}
+
+function safeStorageRemove(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Bỏ qua lỗi lưu trữ
+  }
+}
 
 export function StoreProvider({ children }) {
   const viewport = useViewport();
-  const [theme, setTheme] = useState(() => localStorage.getItem('unico_theme') || 'light');
+  const [theme, setTheme] = useState(() => safeStorageGet('unico_theme', 'light'));
   const [workspaceMode, setWorkspaceMode] = useState('buyer');
   const [backendStatus, setBackendStatus] = useState('connecting');
   const backendOnline = backendStatus === 'online';
   const [unverifiedOrderLimit, setUnverifiedOrderLimit] = useState(200000);
   const [knosPayFeeRate, setKnosPayFeeRate] = useState(0.05);
-  const [demoUsers, setDemoUsers] = useState(DEFAULT_DEMO_USERS);
+  const [demoUsers, setDemoUsers] = useState(DEMO_USERS);
 
   const [listings, setListings] = useState([]);
   const [allListings, setAllListings] = useState([]);
@@ -70,20 +74,20 @@ export function StoreProvider({ children }) {
 
   const [user, setUser] = useState(() => {
     try {
-      return JSON.parse(localStorage.getItem('unico_user') || 'null');
+      return JSON.parse(safeStorageGet('unico_user', 'null') || 'null');
     } catch {
       return null;
     }
   });
 
   const [favoriteIdsByUser, setFavoriteIdsByUser] = useState(() => {
-    const defaults = SEED_DATA.favoriteIdsByUser || {};
+    const defaults = DEFAULT_FAVORITE_IDS_BY_USER;
     try {
-      const savedMap = JSON.parse(localStorage.getItem('unico_favorites_by_user_v1') || 'null');
+      const savedMap = JSON.parse(safeStorageGet('unico_favorites_by_user_v1', 'null') || 'null');
       if (savedMap && typeof savedMap === 'object') {
         return { ...defaults, ...savedMap };
       }
-      const legacy = JSON.parse(localStorage.getItem('unico_favorites') || 'null');
+      const legacy = JSON.parse(safeStorageGet('unico_favorites', 'null') || 'null');
       if (Array.isArray(legacy) && legacy.length > 0) {
         return { ...defaults, guest: legacy };
       }
@@ -122,6 +126,7 @@ export function StoreProvider({ children }) {
   });
 
   const hasLoadedListingsRef = useRef(false);
+  const listingsReqIdRef = useRef(0);
   const favoriteIdsRef = useRef(favoriteIds);
   favoriteIdsRef.current = favoriteIds;
 
@@ -130,49 +135,63 @@ export function StoreProvider({ children }) {
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.classList.toggle('dark', theme === 'dark');
-    localStorage.setItem('unico_theme', theme);
+    safeStorageSet('unico_theme', theme);
   }, [theme]);
 
   useEffect(() => {
-    localStorage.setItem('unico_favorites', JSON.stringify(favoriteIds));
-    try {
-      localStorage.setItem('unico_favorites_by_user_v1', JSON.stringify(favoriteIdsByUser));
-    } catch {
-      // Bỏ qua nếu bộ nhớ trình duyệt đầy
-    }
+    safeStorageSet('unico_favorites', JSON.stringify(favoriteIds));
+    safeStorageSet('unico_favorites_by_user_v1', JSON.stringify(favoriteIdsByUser));
   }, [favoriteIds, favoriteIdsByUser]);
 
   useEffect(() => {
-    if (user) localStorage.setItem('unico_user', JSON.stringify(user));
-    else localStorage.removeItem('unico_user');
+    if (user) safeStorageSet('unico_user', JSON.stringify(user));
+    else safeStorageRemove('unico_user');
   }, [user]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(READ_THREADS_KEY, JSON.stringify(readThreadsByUser));
-    } catch {
-      // Bỏ qua nếu bộ nhớ trình duyệt đầy
-    }
+    safeStorageSet(READ_THREADS_KEY, JSON.stringify(readThreadsByUser));
   }, [readThreadsByUser]);
 
-  async function refreshListings(nextFilters = filters) {
+  async function refreshListings(nextFilters = filters, { includeAll = true } = {}) {
+    const reqId = ++listingsReqIdRef.current;
     if (!hasLoadedListingsRef.current) {
       setLoading(true);
     }
     const apiFilters =
       nextFilters?.type === 'favorites' ? { ...nextFilters, type: 'all' } : nextFilters;
-    const [filteredRes, allRes] = await Promise.all([
-      fetchListings(apiFilters),
-      fetchListings({ type: 'all', category: 'all', q: '', sort: 'newest' })
-    ]);
+    const isDefaultQuery =
+      (!apiFilters?.type || apiFilters.type === 'all') &&
+      (!apiFilters?.category || apiFilters.category === 'all') &&
+      !String(apiFilters?.q || '').trim() &&
+      (!apiFilters?.sort || apiFilters.sort === 'newest');
+
+    let filteredRes;
+    let allRes = null;
+
+    if (isDefaultQuery) {
+      filteredRes = await fetchListings(apiFilters);
+      allRes = filteredRes;
+    } else if (includeAll || !hasLoadedListingsRef.current) {
+      [filteredRes, allRes] = await Promise.all([
+        fetchListings(apiFilters),
+        fetchListings({ type: 'all', category: 'all', q: '', sort: 'newest' })
+      ]);
+    } else {
+      filteredRes = await fetchListings(apiFilters);
+    }
+
+    if (reqId !== listingsReqIdRef.current) return;
+
     setListings(filteredRes.items);
-    setAllListings(allRes.items);
-    if (allRes.items.length > 0) {
-      const validIds = new Set(allRes.items.map((x) => x.id));
-      setFavoriteIds((prev) => {
-        const cleaned = prev.filter((id) => validIds.has(id));
-        return cleaned.length === prev.length ? prev : cleaned;
-      });
+    if (allRes) {
+      setAllListings(allRes.items);
+      if (allRes.items.length > 0) {
+        const validIds = new Set(allRes.items.map((x) => x.id));
+        setFavoriteIds((prev) => {
+          const cleaned = prev.filter((id) => validIds.has(id));
+          return cleaned.length === prev.length ? prev : cleaned;
+        });
+      }
     }
     setBackendStatus(filteredRes.online ? 'online' : 'offline');
     hasLoadedListingsRef.current = true;
@@ -248,7 +267,16 @@ export function StoreProvider({ children }) {
   }, [isAuthenticated, filters.type]);
 
   useEffect(() => {
-    refreshListings(filters);
+    const isInitial = !hasLoadedListingsRef.current;
+    const delay = isInitial ? 0 : (filters.q ? 220 : 0);
+    if (delay === 0) {
+      refreshListings(filters, { includeAll: isInitial });
+      return;
+    }
+    const timer = setTimeout(() => {
+      refreshListings(filters, { includeAll: false });
+    }, delay);
+    return () => clearTimeout(timer);
   }, [filters.type, filters.category, filters.q, filters.sort]);
 
   function toggleFavorite(item) {
@@ -316,7 +344,7 @@ export function StoreProvider({ children }) {
 
   async function handleResetDemo() {
     const res = await resetDemoData();
-    setFavoriteIdsByUser({ ...(SEED_DATA.favoriteIdsByUser || {}) });
+    setFavoriteIdsByUser({ ...DEFAULT_FAVORITE_IDS_BY_USER });
     setReadThreadsByUser({});
     setUser((prev) => {
       if (!prev) return null;

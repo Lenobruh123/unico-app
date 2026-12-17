@@ -140,6 +140,11 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
     return () => URL.revokeObjectURL(url);
   }, [verifyForm.studentCardFile]);
 
+  useEffect(() => {
+    if (!selfiePreviewUrl || !selfiePreviewUrl.startsWith('blob:')) return;
+    return () => URL.revokeObjectURL(selfiePreviewUrl);
+  }, [selfiePreviewUrl]);
+
   async function startCamera() {
     if (!cardPreviewUrl) {
       setFaceFeedback('Vui lòng tải ảnh thẻ HSSV lên trước khi bật camera đối chiếu.');

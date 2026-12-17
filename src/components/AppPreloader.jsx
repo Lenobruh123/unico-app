@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import UnicoLogo from './UnicoLogo';
 import { BlurTextSwap, EASE_CRAFT, NumberPopIn } from './MotionPrimitives';
-import { SEED_DATA } from '../data/seedData';
+import { PRELOAD_PRODUCT_IMAGES } from '../data/constants';
 
 const STAGE_MESSAGES = [
   'Đang khởi tạo không gian UniCo...',
@@ -58,12 +58,7 @@ export default function AppPreloader({ onReady }) {
         ? Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 900))])
         : Promise.resolve();
 
-    const topImages = (SEED_DATA?.listings || [])
-      .slice(0, 8)
-      .map((item) => item?.image)
-      .filter(Boolean);
-
-    const imageTask = Promise.all(topImages.map(preloadImage));
+    const imageTask = Promise.all(PRELOAD_PRODUCT_IMAGES.map(preloadImage));
 
     const chunkTask = Promise.allSettled([
       import('../pages/KnosPayPage'),
@@ -71,15 +66,18 @@ export default function AppPreloader({ onReady }) {
       import('../pages/OrderDetailPage')
     ]);
 
+    let finishTimer = null;
+    let hideTimer = null;
+
     Promise.all([fontTask, imageTask, chunkTask]).then(() => {
       if (cancelled) return;
       const elapsed = performance.now() - startedAt;
       const remaining = Math.max(0, minDisplayMs - elapsed);
 
-      setTimeout(() => {
+      finishTimer = setTimeout(() => {
         if (cancelled) return;
         setProgress(100);
-        setTimeout(() => {
+        hideTimer = setTimeout(() => {
           if (cancelled) return;
           setVisible(false);
           if (onReady) onReady();
@@ -91,6 +89,8 @@ export default function AppPreloader({ onReady }) {
       cancelled = true;
       clearTimeout(step1Timer);
       clearTimeout(step2Timer);
+      if (finishTimer) clearTimeout(finishTimer);
+      if (hideTimer) clearTimeout(hideTimer);
     };
   }, [onReady, reduced]);
 

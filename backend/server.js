@@ -128,12 +128,18 @@ function parseDetailsField(body, type) {
 }
 
 function enrichListings(listings, reviews) {
+  const statsByListing = new Map();
+  for (const r of reviews) {
+    const lid = r.listingId;
+    const cur = statsByListing.get(lid) || { count: 0, sum: 0 };
+    cur.count += 1;
+    cur.sum += Number(r.rating || 5);
+    statsByListing.set(lid, cur);
+  }
   return listings.map((item) => {
-    const itemReviews = reviews.filter((r) => r.listingId === item.id);
-    const reviewCount = itemReviews.length;
-    const avgRating = reviewCount
-      ? Number((itemReviews.reduce((s, r) => s + Number(r.rating || 5), 0) / reviewCount).toFixed(1))
-      : 0;
+    const stat = statsByListing.get(item.id);
+    const reviewCount = stat ? stat.count : 0;
+    const avgRating = reviewCount ? Number((stat.sum / reviewCount).toFixed(1)) : 0;
     const { _uuid: _hiddenUuid, ...publicItem } = item;
     return { ...publicItem, reviewCount, avgRating };
   });
@@ -207,19 +213,21 @@ app.get('/api/listings', async (req, res, next) => {
       items = items.filter((item) => item.type === type);
     }
     if (category && category !== 'all') {
-      items = items.filter((item) => item.category.toLowerCase() === String(category).toLowerCase());
+      const catNeedle = String(category).toLowerCase();
+      items = items.filter((item) => String(item.category || '').toLowerCase() === catNeedle);
     }
     if (school && school !== 'all') {
-      items = items.filter((item) => item.school.toLowerCase() === String(school).toLowerCase());
+      const schoolNeedle = String(school).toLowerCase();
+      items = items.filter((item) => String(item.school || '').toLowerCase() === schoolNeedle);
     }
     if (q && String(q).trim()) {
       const needle = String(q).trim().toLowerCase();
       items = items.filter((item) =>
-        item.title.toLowerCase().includes(needle) ||
-        item.school.toLowerCase().includes(needle) ||
-        item.category.toLowerCase().includes(needle) ||
-        item.sellerName.toLowerCase().includes(needle) ||
-        (item.description || '').toLowerCase().includes(needle)
+        String(item.title || '').toLowerCase().includes(needle) ||
+        String(item.school || '').toLowerCase().includes(needle) ||
+        String(item.category || '').toLowerCase().includes(needle) ||
+        String(item.sellerName || '').toLowerCase().includes(needle) ||
+        String(item.description || '').toLowerCase().includes(needle)
       );
     }
 
@@ -238,7 +246,10 @@ app.post('/api/listings', upload.single('imageFile'), async (req, res, next) => 
   try {
     const body = req.body || {};
     const db = await loadState();
-    const { actorId, user: actorUser } = getActorFromReq(req, db);
+    const { actorId, rawActorId, user: actorUser } = getActorFromReq(req, db);
+    if (!rawActorId || rawActorId === 'guest') {
+      return res.status(401).json({ error: 'Vui lòng đăng nhập tài khoản HSSV đã xác thực để đăng bán.' });
+    }
     const isVerified = actorUser ? Boolean(actorUser.verified) : (body.verifiedSeller === 'true' || body.verifiedSeller === true);
     if (!isVerified) {
       return res.status(403).json({
@@ -325,6 +336,9 @@ app.patch('/api/listings/:id', upload.single('imageFile'), async (req, res, next
             return res.status(400).json({ error: 'Giá bán phải lớn hơn 0đ.' });
           }
           current[key] = p;
+          if (current.oldPrice && Number(current.oldPrice) <= p) {
+            current.oldPrice = Math.round(p * 1.25);
+          }
         } else if (key === 'type') {
           if (['2hand', 'service', 'diy'].includes(body[key])) {
             current[key] = body[key];
