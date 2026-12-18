@@ -14,6 +14,7 @@ import {
   fetchReviews,
   resetDemoData,
   sendMessage,
+  syncStaticUser,
   updateListing,
   updateOrderStatus,
   verifyStudentAccount
@@ -118,7 +119,7 @@ export function StoreProvider({ children }) {
 
   const [readThreadsByUser, setReadThreadsByUser] = useState(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(READ_THREADS_KEY) || '{}');
+      const saved = JSON.parse(safeStorageGet(READ_THREADS_KEY, '{}') || '{}');
       return saved && typeof saved === 'object' ? saved : {};
     } catch {
       return {};
@@ -336,6 +337,7 @@ export function StoreProvider({ children }) {
       createdAt: new Date().toISOString()
     };
     setUser(basicUser);
+    syncStaticUser(basicUser);
     return {
       user: basicUser,
       message: `Đã tạo tài khoản cơ bản cho ${cleanName}. Bạn có thể xem và mua đơn <= ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫, hoặc xác thực HSSV để mở khóa đăng bán.`
@@ -414,11 +416,13 @@ export function StoreProvider({ children }) {
   function handleApproveCurrentUserVerification() {
     setUser((prev) => {
       if (!prev) return prev;
-      return {
+      const next = {
         ...prev,
         verified: true,
         verifiedMethod: prev.verifiedMethod === 'edu_email' ? 'edu_email' : 'student_card'
       };
+      syncStaticUser(next);
+      return next;
     });
   }
 

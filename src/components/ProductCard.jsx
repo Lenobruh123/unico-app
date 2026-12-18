@@ -49,7 +49,7 @@ function ProductCard({ item, onSelect, isLiked = false, onToggleFavorite, compac
               }`}
             >
               <ShieldCheck className="h-3 w-3 text-brandGreen shrink-0" strokeWidth={1.75} />
-              {compact ? 'KnosPay' : 'KnosPay Escrow'}
+              {compact ? 'KnosPay' : 'Nên dùng KnosPay'}
             </span>
           )
         )}
@@ -142,7 +142,7 @@ function ProductCard({ item, onSelect, isLiked = false, onToggleFavorite, compac
             {Number(item.price).toLocaleString('vi-VN')}₫
           </span>
           <span className="font-mono text-[0.6875rem] tabular-nums text-muted truncate">
-            {remainingStock > 0 ? (compact ? `Còn ${remainingStock}` : `Còn ${remainingStock} sản phẩm`) : 'Hết hàng'}
+            {item.type === 'service' ? (compact ? 'Đặt lịch' : 'Nhận đặt lịch') : item.type === 'diy' ? (compact ? 'Đặt làm' : 'Nhận làm theo đơn') : remainingStock > 0 ? (compact ? `Còn ${remainingStock}` : `Còn ${remainingStock} sản phẩm`) : 'Hết hàng'}
           </span>
         </div>
       </div>

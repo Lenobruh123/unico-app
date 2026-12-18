@@ -87,6 +87,7 @@ export default function HomePage({ onSelectListing, onNotify }) {
 
   const hasActiveFilter =
     filters.type !== 'all' ||
+    filters.category !== 'all' ||
     Boolean(filters.q) ||
     selectedSchool !== 'all' ||
     Boolean(maxPrice) ||
@@ -296,7 +297,7 @@ export default function HomePage({ onSelectListing, onNotify }) {
                   <CraftCheckbox
                     checked={onlyKnosPay}
                     onChange={setOnlyKnosPay}
-                    label="KnosPay Escrow"
+                    label="Nên dùng KnosPay (>200k)"
                   />
 
                   <div className="ml-auto flex items-center gap-2">

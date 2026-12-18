@@ -317,7 +317,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
               )}
             </div>
             <span className="font-mono text-xs tabular-nums text-muted">
-              {remainingStock > 0 ?`Còn ${remainingStock} sản phẩm`: 'Hết hàng'}
+              {item.type === 'service' ? 'Nhận đặt lịch linh hoạt' : item.type === 'diy' ? 'Nhận làm theo đơn' : remainingStock > 0 ? `Còn ${remainingStock} sản phẩm` : 'Hết hàng'}
             </span>
           </div>
 

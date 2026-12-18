@@ -4,7 +4,7 @@ import {
   UNVERIFIED_ORDER_LIMIT
 } from '../data/constants';
 
-const STATIC_DB_KEY = 'unico_static_db_v1';
+const STATIC_DB_KEY = 'unico_static_db_v2';
 
 let cachedSeedPromise = null;
 async function cloneSeed() {
@@ -75,6 +75,15 @@ function writeStaticDb(db) {
   } catch {
     // Bỏ qua nếu bộ nhớ trình duyệt đầy
   }
+}
+
+export async function syncStaticUser(userObj) {
+  if (!userObj?.id) return;
+  const db = await readStaticDb();
+  const idx = db.users.findIndex((u) => u.id === userObj.id);
+  if (idx === -1) db.users.push(userObj);
+  else db.users[idx] = { ...db.users[idx], ...userObj };
+  writeStaticDb(db);
 }
 
 async function resetStaticDb() {
@@ -764,6 +773,12 @@ export async function confirmOrderPayment(orderId, actorId = '') {
     const idx = db.orders.findIndex((o) => o.id === orderId);
     if (idx === -1) throw new Error('Không tìm thấy đơn hàng.');
     const ord = db.orders[idx];
+    if (!actorId || actorId === 'guest') {
+      throw new Error('Vui lòng đăng nhập để xác nhận thanh toán.');
+    }
+    if (ord.buyerId && ord.buyerId !== 'guest' && ord.buyerId !== actorId) {
+      throw new Error('Chỉ người mua của đơn hàng này mới có quyền xác nhận thanh toán.');
+    }
     if (ord.status !== 'awaiting_payment' && !(ord.paymentMode === 'direct' && ord.status === 'confirmed_pickup')) {
       throw new Error('Đơn hàng không ở trạng thái chờ thanh toán.');
     }
@@ -805,8 +820,41 @@ export async function updateOrderStatus(orderId, status, options = {}) {
     const idx = db.orders.findIndex((o) => o.id === orderId);
     if (idx === -1) throw new Error('Không tìm thấy đơn hàng.');
     const ord = db.orders[idx];
+    if (!actorId || actorId === 'guest') {
+      throw new Error('Vui lòng đăng nhập để thao tác trên đơn hàng.');
+    }
     if (ord.status === 'completed' || ord.status === 'cancelled') {
       throw new Error('Đơn hàng đã ở trạng thái kết thúc, không thể thay đổi thêm.');
+    }
+    const allowedTransitions = ord.paymentMode === 'knospay_escrow'
+      ? {
+          awaiting_payment: ['escrow_holding', 'cancelled'],
+          escrow_holding: ['delivered', 'completed', 'disputed', 'cancelled'],
+          delivered: ['completed', 'disputed', 'cancelled'],
+          disputed: ['completed', 'cancelled']
+        }
+      : {
+          awaiting_payment: ['paid', 'cancelled'],
+          confirmed_pickup: ['paid', 'delivered', 'completed', 'cancelled'],
+          paid: ['delivered', 'completed', 'cancelled'],
+          delivered: ['completed', 'cancelled']
+        };
+    if (!(allowedTransitions[ord.status] || []).includes(status)) {
+      throw new Error(`Không thể chuyển trạng thái đơn từ "${ord.status}" sang "${status}".`);
+    }
+    const isOrderSeller = Boolean(Array.isArray(ord.sellerIds) && ord.sellerIds.includes(actorId));
+    const isOrderBuyer = !ord.buyerId || ord.buyerId === 'guest' ? true : ord.buyerId === actorId;
+    if (status === 'delivered' && (actorRole !== 'seller' || (ord.sellerIds?.length && !isOrderSeller))) {
+      throw new Error('Chỉ người bán của đơn hàng này mới có quyền báo đã bàn giao.');
+    }
+    if (status === 'completed' && ord.paymentMode === 'knospay_escrow' && actorRole === 'seller') {
+      throw new Error('Người bán không thể tự giải ngân KnosPay.');
+    }
+    if (status === 'completed' && actorRole === 'buyer' && !isOrderBuyer) {
+      throw new Error('Chỉ người mua của đơn hàng này mới có quyền xác nhận hoàn tất.');
+    }
+    if (status === 'cancelled' && actorRole === 'buyer' && ord.paymentMode === 'knospay_escrow' && ord.status !== 'awaiting_payment') {
+      throw new Error('Đơn KnosPay đã nộp tiền không thể tự hủy — vui lòng mở yêu cầu KnosPay đối chiếu.');
     }
     if (status === 'disputed' && !String(disputeReason || '').trim()) {
       throw new Error('Vui lòng nhập lý do khiếu nại để KnosPay đối chiếu.');

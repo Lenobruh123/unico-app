@@ -277,7 +277,7 @@ export default function SellerProfilePage({ onNotify }) {
               <span>Đánh giá uy tín</span>
             </div>
             <div className="font-mono text-base sm:text-lg font-medium tabular-nums text-ink">
-              {stats.ratingAvg ?`${stats.ratingAvg}/5`: 'Mới'}{''}
+              {stats.ratingAvg ? `${stats.ratingAvg}/5` : 'Mới'}{' '}
               <span className="font-sans text-xs font-normal text-muted">
                 ({stats.reviewCount} lượt)
               </span>
@@ -291,7 +291,7 @@ export default function SellerProfilePage({ onNotify }) {
             </div>
             <div className="text-xs font-medium text-ink line-clamp-2">
               {stats.pickupLocations.length > 0
-                ? stats.pickupLocations.join('·')
+                ? stats.pickupLocations.join(' · ')
                 : sellerProfile.school}
             </div>
           </div>

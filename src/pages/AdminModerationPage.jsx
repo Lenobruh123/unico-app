@@ -216,7 +216,7 @@ export default function AdminModerationPage({ onNotify }) {
           <div className="space-y-1">
             <div className="inline-flex items-center gap-1.5 rounded-full bg-warningSoft px-3 py-0.5 text-[11px] font-medium text-warning">
               <Scale className="h-3.5 w-3.5" strokeWidth={1.7} />
-              <span>Bảng điều phối vận hành &amp; Kiểm duyệt UniCo</span>
+              <span>Bảng điều phối vận hành &amp; Kiểm duyệt UniCo (Chế độ Demo)</span>
             </div>
             <h1 className="text-lg sm:text-2xl font-medium text-ink pt-1">
               Kiểm duyệt eKYC HSSV &amp; Trọng tài tranh chấp KnosPay
@@ -314,9 +314,9 @@ export default function AdminModerationPage({ onNotify }) {
                     </div>
 
                     <div className="text-secondary">
-                      Người mua: <strong className="text-ink">{ord.buyerName}</strong> ({ord.buyerSchool}) · Món:{''}
+                      Người mua: <strong className="text-ink">{ord.buyerName}</strong> ({ord.buyerSchool}) · Món:{' '}
                       <strong className="text-ink">
-                        {(ord.items || []).map((i) => i.title).join(',')}
+                        {(ord.items || []).map((i) => i.title).join(', ')}
                       </strong>
                     </div>
 
