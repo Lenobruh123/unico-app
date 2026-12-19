@@ -31,7 +31,7 @@ const PAYMENT_LOGOS = [
   { name: 'JCB', src: './partners/jcb.svg', imgClass: 'max-h-[20px] max-w-[38px]' },
   { name: 'VietQR', src: './partners/vietqr.svg', imgClass: 'max-h-[18px] max-w-[52px]' },
   { name: 'MoMo', src: './partners/momo.svg', imgClass: 'max-h-[22px] max-w-[22px]' },
-  { name: 'ZaloPay', src: './partners/zalopay.svg', imgClass: 'max-h-[16px] max-w-[54px]' }
+  { name: 'ZaloPay', src: './partners/zalopay.svg', imgClass: 'max-h-[17px] max-w-[56px]' }
 ];
 
 const LOGISTICS_LOGOS = [
@@ -220,7 +220,7 @@ export default function Footer({ isMobile = false, isAuthenticated = false }) {
                   loading="lazy"
                 />
               </a>
-              <div className="flex flex-col gap-1.5 min-w-0 flex-1 max-w-[126px]">
+              <div className="flex flex-col gap-1.5 shrink-0">
                 <a
                   href="https://lenobruh123.github.io/unico-app/"
                   target="_blank"
