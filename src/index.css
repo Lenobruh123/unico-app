@@ -133,7 +133,7 @@ html, body {
   min-height: 100svh;
   background-color: #4A4A48;
   background-image:
-    linear-gradient(rgba(15, 20, 32, 0.16), rgba(15, 20, 32, 0.16)),
+    linear-gradient(rgba(15, 20, 32, 0.32), rgba(15, 20, 32, 0.32)),
     url('./assets/city-bg-light.webp');
   background-repeat: no-repeat, repeat-y;
   background-position: top center, top center;
