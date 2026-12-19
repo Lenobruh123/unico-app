@@ -1,3 +1,4 @@
+import SearchBarWithDropdown from '../components/SearchBarWithDropdown';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -228,15 +229,10 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
         <div className="relative z-20 rounded-xl bg-surface/95 backdrop-blur-sm p-2.5 sm:p-3 space-y-2.5 sm:space-y-3 shadow-[var(--shadow-sm)]">
           {isMobile && (
             <div className="flex items-center gap-2">
-              <DissolveInput
-                value={filters.q}
-                onChange={(e) => setFilters((f) => ({ ...f, q: e.target.value }))}
-                onClear={() => setFilters((f) => ({ ...f, q: '' }))}
+              <SearchBarWithDropdown
+                variant="mobile"
+                wrapperClassName="flex-1 min-w-0"
                 placeholder="Tìm sách, slide, DIY, trường..."
-                ariaLabel="Tìm kiếm tin đăng"
-                leftIcon={<Search className="h-4 w-4 text-muted shrink-0" strokeWidth={1.5} />}
-                shellClassName="h-10 flex-1 rounded-lg bg-surfaceAlt px-3 focus-within:bg-accentSoft"
-                inputClassName="text-xs text-ink placeholder:text-muted"
               />
               <button
                 type="button"

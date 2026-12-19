@@ -1,3 +1,4 @@
+import SearchBarWithDropdown from './SearchBarWithDropdown';
 import { useMemo } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
@@ -198,20 +199,10 @@ export default function Navbar({ onOpenFavorites }) {
         </div>
 
         {!isMobile && (
-          <DissolveInput
-            value={filters.q}
-            onChange={(e) => {
-              const val = e.target.value;
-              setFilters((f) => ({ ...f, q: val }));
-              setWorkspaceMode('buyer');
-              if (location.pathname !== '/') navigate('/');
-            }}
-            onClear={() => setFilters((f) => ({ ...f, q: '' }))}
+          <SearchBarWithDropdown
+            variant="desktop"
+            wrapperClassName="flex-1 max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-2 lg:mx-4"
             placeholder="Tìm sách, slide, DIY hoặc trường"
-            ariaLabel="Tìm kiếm tin đăng"
-            leftIcon={<Search className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.5} />}
-            shellClassName="h-9 flex-1 max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-2 lg:mx-4 rounded-full bg-surfaceAlt px-4 transition-colors duration-150 ease-unslop focus-within:bg-accentSoft"
-            inputClassName="text-xs text-ink placeholder:text-muted"
           />
         )}
 
