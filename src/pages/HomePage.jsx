@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   SlidersHorizontal,
@@ -36,6 +36,35 @@ const SORT_OPTIONS = [
   { value: 'price-desc', label: 'Giá cao đến thấp' }
 ];
 
+const PAGE_LOAD_SHUFFLE_SEED = Math.floor(Math.random() * 2147483647) || 1337;
+const BATCH_SIZE = 24;
+const MAX_INFINITE_ITEMS = 480;
+
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function () {
+    a |= 0;
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function shuffleWithSeed(items, seed, avoidFirstId = null) {
+  const arr = [...items];
+  const rand = mulberry32(seed);
+  for (let i = arr.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(rand() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  if (avoidFirstId && arr.length > 1 && arr[0]?.id === avoidFirstId) {
+    const swapIdx = 1 + Math.floor(rand() * (arr.length - 1));
+    [arr[0], arr[swapIdx]] = [arr[swapIdx], arr[0]];
+  }
+  return arr;
+}
+
 export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
   const {
     viewport,
@@ -61,6 +90,9 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
   const [onlyKnosPay, setOnlyKnosPay] = useState(false);
   const [mobileGridCols, setMobileGridCols] = useState('2');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
+  const [hasExplicitSort, setHasExplicitSort] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
+  const loadMoreRef = useRef(null);
 
   const baseListings = allListings.length ? allListings : listings;
 
@@ -96,7 +128,83 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
   const hasSecondaryFilter =
     selectedSchool !== 'all' || Boolean(maxPrice) || onlyInStock || onlyKnosPay;
 
+  const useRandomOrder = !hasExplicitSort && filters.sort === 'newest';
+
+  const orderedListings = useMemo(() => {
+    if (!useRandomOrder || filteredListings.length <= 1) return filteredListings;
+    return shuffleWithSeed(filteredListings, PAGE_LOAD_SHUFFLE_SEED);
+  }, [filteredListings, useRandomOrder]);
+
+  const canInfiniteLoop =
+    useRandomOrder &&
+    filters.type !== 'favorites' &&
+    filters.category === 'all' &&
+    !String(filters.q || '').trim() &&
+    !hasSecondaryFilter &&
+    orderedListings.length > 0;
+
+  const maxTargetCount = canInfiniteLoop ? MAX_INFINITE_ITEMS : orderedListings.length;
+  const canLoadMore = visibleCount < maxTargetCount;
+
+  useEffect(() => {
+    setVisibleCount(BATCH_SIZE);
+  }, [
+    filters.type,
+    filters.category,
+    filters.q,
+    filters.sort,
+    hasExplicitSort,
+    selectedSchool,
+    maxPrice,
+    onlyInStock,
+    onlyKnosPay
+  ]);
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || !canLoadMore || loading) return;
+    if (typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisibleCount((prev) => Math.min(maxTargetCount, prev + BATCH_SIZE));
+        }
+      },
+      { rootMargin: '420px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [canLoadMore, loading, maxTargetCount]);
+
+  const displayedEntries = useMemo(() => {
+    const target = Math.min(visibleCount, maxTargetCount);
+    if (target <= 0 || orderedListings.length === 0) return [];
+    if (!canInfiniteLoop) {
+      return orderedListings.slice(0, target).map((item) => ({ key: item.id, item }));
+    }
+    const entries = [];
+    let round = 0;
+    let lastId = null;
+    while (entries.length < target) {
+      const batch =
+        round === 0
+          ? orderedListings
+          : shuffleWithSeed(filteredListings, PAGE_LOAD_SHUFFLE_SEED + round * 7919, lastId);
+      for (let i = 0; i < batch.length && entries.length < target; i += 1) {
+        const item = batch[i];
+        entries.push({
+          key: round === 0 ? item.id : item.id + '-r' + round + '-' + i,
+          item
+        });
+        lastId = item.id;
+      }
+      round += 1;
+    }
+    return entries;
+  }, [visibleCount, maxTargetCount, orderedListings, filteredListings, canInfiniteLoop]);
+
   function handleResetFilters() {
+    setHasExplicitSort(false);
     setFilters({ type: 'all', category: 'all', q: '', sort: 'newest' });
     setSelectedSchool('all');
     setMaxPrice('');
@@ -237,7 +345,10 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
 
               <MorphDropdown
                 value={filters.sort}
-                onChange={(val) => setFilters((f) => ({ ...f, sort: val }))}
+                onChange={(val) => {
+                  setHasExplicitSort(true);
+                  setFilters((f) => ({ ...f, sort: val }));
+                }}
                 options={SORT_OPTIONS}
                 ariaLabel="Sắp xếp tin đăng"
                 align="right"
@@ -373,9 +484,9 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
               transition={{ duration: 0.26, ease: EASE_CRAFT }}
               className={`grid ${gridClass}`}
             >
-              {filteredListings.map((item) => (
+              {displayedEntries.map(({ key, item }) => (
                 <ProductCard
-                  key={item.id}
+                  key={key}
                   item={item}
                   compact={isMobile && mobileGridCols === '2'}
                   isLiked={isFavorite(item.id)}
@@ -390,6 +501,15 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {!loading && filteredListings.length > 0 && canLoadMore && (
+          <div ref={loadMoreRef} className="flex justify-center py-6" aria-hidden="true">
+            <div className="inline-flex items-center gap-2 rounded-full bg-surface/90 px-4 py-1.5 text-xs text-muted shadow-[var(--shadow-sm)]">
+              <span className="h-1.5 w-1.5 rounded-full bg-brandCoral animate-pulse" />
+              <span>Đang tải thêm sản phẩm...</span>
+            </div>
+          </div>
+        )}
       </section>
     </div>
   );
