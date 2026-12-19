@@ -36,13 +36,13 @@ const SCHOOL_THEMES = {
     accent: '#004B8D'
   },
   'ĐH Giao thông Vận tải (UTC)': {
-    logo: './schools/utc.jpg',
+    logo: './schools/utc.webp',
     shortCode: 'UTC',
     gradient: 'linear-gradient(135deg, #003B73 0%, #1D4ED8 55%, #0F295C 100%)',
     accent: '#003B73'
   },
   'ĐH Hà Nội (HANU)': {
-    logo: './schools/hanu.jpg',
+    logo: './schools/hanu.webp',
     shortCode: 'HANU',
     gradient: 'linear-gradient(135deg, #9B1C1C 0%, #B91C1C 55%, #7F1D1D 100%)',
     accent: '#9B1C1C'
@@ -60,25 +60,25 @@ const SCHOOL_THEMES = {
     accent: '#2563EB'
   },
   'THPT Chu Văn An': {
-    logo: './schools/cva.jpg',
+    logo: './schools/cva.webp',
     shortCode: 'CVA',
     gradient: 'linear-gradient(135deg, #991B1B 0%, #B91C1C 55%, #B45309 100%)',
     accent: '#991B1B'
   },
   'THPT Kim Liên': {
-    logo: './schools/kimlien.jpg',
+    logo: './schools/kimlien.webp',
     shortCode: 'KL',
     gradient: 'linear-gradient(135deg, #BE185D 0%, #DB2777 55%, #9D174D 100%)',
     accent: '#BE185D'
   },
   'THPT Phan Đình Phùng': {
-    logo: './schools/pdp.jpg',
+    logo: './schools/pdp.webp',
     shortCode: 'PĐP',
     gradient: 'linear-gradient(135deg, #1D4ED8 0%, #2563EB 55%, #1E40AF 100%)',
     accent: '#1D4ED8'
   },
   'THPT Việt Đức': {
-    logo: './schools/vietduc.png',
+    logo: './schools/vietduc.webp',
     shortCode: 'VĐ',
     gradient: 'linear-gradient(135deg, #B91C1C 0%, #DC2626 55%, #9A3412 100%)',
     accent: '#B91C1C'
