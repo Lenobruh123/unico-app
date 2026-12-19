@@ -27,8 +27,8 @@ function SchoolLogo({ name, level, theme, size = 'md' }) {
   const [imgFailed, setImgFailed] = useState(false);
   const frameSize =
     size === 'lg'
-      ? 'h-16 w-16 sm:h-20 sm:w-20 rounded-2xl p-2 ring-4 ring-surface'
-      : 'h-14 w-14 rounded-2xl p-1.5 ring-2 ring-surface';
+      ? 'h-16 w-16 sm:h-20 sm:w-20 rounded-full p-2.5 ring-4 ring-surface'
+      : 'h-14 w-14 rounded-full p-2 ring-2 ring-surface';
   const iconSize = size === 'lg' ? 'h-7 w-7' : 'h-6 w-6';
 
   return (

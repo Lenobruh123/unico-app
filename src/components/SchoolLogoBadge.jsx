@@ -8,10 +8,10 @@ export default function SchoolLogoBadge({ school, size = 'sm', className = '' })
 
   const sizeClass =
     size === 'xs'
-      ? 'h-3.5 w-3.5 rounded-[4px] p-[1px]'
+      ? 'h-4 w-4 rounded-full p-[1.5px]'
       : size === 'md'
-        ? 'h-5 w-5 rounded-[5px] p-[1.5px]'
-        : 'h-4 w-4 rounded-[4px] p-[1px]';
+        ? 'h-5 w-5 rounded-full p-[1.5px]'
+        : 'h-[18px] w-[18px] rounded-full p-[1.5px]';
 
   const iconClass = size === 'xs' ? 'h-3.5 w-3.5' : size === 'md' ? 'h-4 w-4' : 'h-4 w-4';
 
