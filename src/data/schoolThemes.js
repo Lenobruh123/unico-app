@@ -90,16 +90,16 @@ const SCHOOL_THEMES = {
     accent: '#0284C7'
   },
   'THPT Sơn Tây': {
-    logo: './schools/sontay.png',
+    logo: './schools/sontay.webp',
     shortCode: 'ST',
-    gradient: 'linear-gradient(135deg, #B91C1C 0%, #C2410C 55%, #92400E 100%)',
-    accent: '#B91C1C'
+    gradient: 'linear-gradient(135deg, #D6201D 0%, #8C1D24 58%, #0284C7 100%)',
+    accent: '#D6201D'
   },
   'THPT Tùng Thiện': {
-    logo: './schools/tungthien.svg',
+    logo: './schools/tungthien.webp',
     shortCode: 'TT',
-    gradient: 'linear-gradient(135deg, #0F766E 0%, #059669 55%, #065F46 100%)',
-    accent: '#0F766E'
+    gradient: 'linear-gradient(135deg, #0D5580 0%, #0A466B 55%, #073452 100%)',
+    accent: '#0D5580'
   },
   'THPT Xuân Khanh': {
     logo: './schools/xuankhanh.svg',
