@@ -13,6 +13,7 @@ import {
   RotateCcw
 } from'lucide-react';
 import { useStore } from'../context/StoreContext';
+import AnalyticsBento from '../components/AnalyticsBento';
 
 const STATUS_LABELS = {
   awaiting_payment: 'Chờ thanh toán',
@@ -242,35 +243,13 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            <div className="rounded-xl bg-surface p-3.5 sm:p-5 shadow-[var(--shadow-sm)]">
-              <div className="text-[11px] sm:text-xs font-medium text-muted">Tin đăng của bạn</div>
-              <div className="mt-1.5 sm:mt-2 font-mono text-xl sm:text-2xl font-medium tabular-nums text-ink">
-                {myListings.length}
-              </div>
-            </div>
-            <div className="rounded-xl bg-surface p-3.5 sm:p-5 shadow-[var(--shadow-sm)]">
-              <div className="text-[11px] sm:text-xs font-medium text-muted">Đơn hàng nhận được</div>
-              <div className="mt-1.5 sm:mt-2 font-mono text-xl sm:text-2xl font-medium tabular-nums text-ink">
-                {myOrders.length}
-              </div>
-            </div>
-            <div className="rounded-xl bg-surface p-3.5 sm:p-5 shadow-[var(--shadow-sm)]">
-              <div className="text-[11px] sm:text-xs font-medium text-muted">KnosPay đang giữ hộ</div>
-              <div className="mt-1.5 sm:mt-2 font-mono text-lg sm:text-2xl font-medium tabular-nums text-positive truncate">
-                {knosPayHoldingAmount.toLocaleString('vi-VN')}₫
-              </div>
-            </div>
-            <div className="rounded-xl bg-surface p-3.5 sm:p-5 shadow-[var(--shadow-sm)]">
-              <div className="text-[11px] sm:text-xs font-medium text-muted">Doanh thu của bạn</div>
-              <div className="mt-1.5 sm:mt-2 font-mono text-lg sm:text-2xl font-medium tabular-nums text-ink truncate">
-                {totalSoldRevenue.toLocaleString('vi-VN')}₫
-              </div>
-              <div className="mt-1 font-mono text-[11px] sm:text-xs tabular-nums text-muted truncate">
-                Phí KnosPay ({Math.round(knosPayFeeRate * 100)}%): {platformKnosPayRevenue.toLocaleString('vi-VN')}₫
-              </div>
-            </div>
-          </div>
+          <AnalyticsBento
+            mode="seller"
+            orders={myOrders}
+            listingsCount={myListings.length}
+            knosPayFeeRate={knosPayFeeRate}
+            platformKnosPayRevenue={platformKnosPayRevenue}
+          />
 
           {isMobile && (
             <div

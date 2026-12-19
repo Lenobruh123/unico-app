@@ -15,6 +15,7 @@ import {
   Star
 } from'lucide-react';
 import { useStore } from'../context/StoreContext';
+import AnalyticsBento from '../components/AnalyticsBento';
 import {
   BlurTextSwap,
   NumberPopIn,
@@ -352,29 +353,7 @@ export default function OrdersPage({ onNotify }) {
         </Link>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:gap-4">
-        <div className="rounded-xl bg-surface p-3.5 sm:p-4 shadow-[var(--shadow-sm)]">
-          <div className="text-[11px] sm:text-xs text-muted">Tổng đơn đã đặt</div>
-          <div className="mt-1 text-xl font-medium text-ink">
-            <NumberPopIn value={counts.all} />
-          </div>
-        </div>
-        <div className="rounded-xl bg-surface p-3.5 sm:p-4 shadow-[var(--shadow-sm)]">
-          <div className="text-[11px] sm:text-xs text-muted">Đang giao dịch</div>
-          <div className="mt-1 text-xl font-medium text-accent">
-            <NumberPopIn value={counts.awaiting + counts.active} />
-          </div>
-        </div>
-        <div className="col-span-2 sm:col-span-1 rounded-xl bg-positiveSoft/60 p-3.5 sm:p-4">
-          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-medium text-positive">
-            <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.7} />
-            <span>KnosPay đang bảo vệ</span>
-          </div>
-          <div className="mt-1 text-xl font-medium text-positive">
-            <NumberPopIn value={escrowHoldingTotal.toLocaleString('vi-VN')} suffix="₫"/>
-          </div>
-        </div>
-      </div>
+      <AnalyticsBento mode="buyer" orders={myOrders} />
 
       <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         {[
