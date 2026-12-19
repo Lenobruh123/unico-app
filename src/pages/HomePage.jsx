@@ -93,7 +93,6 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [hasExplicitSort, setHasExplicitSort] = useState(false);
   const [visibleCount, setVisibleCount] = useState(BATCH_SIZE);
-  const loadMoreRef = useRef(null);
 
   const baseListings = allListings.length ? allListings : listings;
 
@@ -161,21 +160,6 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
     onlyKnosPay
   ]);
 
-  useEffect(() => {
-    const el = loadMoreRef.current;
-    if (!el || !canLoadMore || loading) return;
-    if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]?.isIntersecting) {
-          setVisibleCount((prev) => Math.min(maxTargetCount, prev + BATCH_SIZE));
-        }
-      },
-      { rootMargin: '420px 0px' }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [canLoadMore, loading, maxTargetCount]);
 
   const displayedEntries = useMemo(() => {
     const target = Math.min(visibleCount, maxTargetCount);
@@ -499,11 +483,14 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
         </AnimatePresence>
 
         {!loading && filteredListings.length > 0 && canLoadMore && (
-          <div ref={loadMoreRef} className="flex justify-center py-6" aria-hidden="true">
-            <div className="inline-flex items-center gap-2 rounded-full bg-surface/90 px-4 py-1.5 text-xs text-muted shadow-[var(--shadow-sm)]">
-              <span className="h-1.5 w-1.5 rounded-full bg-brandCoral animate-pulse" />
-              <span>Đang tải thêm sản phẩm...</span>
-            </div>
+          <div className="flex justify-center pt-5 pb-2">
+            <button
+              type="button"
+              onClick={() => setVisibleCount((prev) => Math.min(maxTargetCount, prev + BATCH_SIZE))}
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-borderSubtle bg-surface px-7 py-2.5 text-[13px] font-medium text-ink shadow-[var(--shadow-sm)] transition-colors duration-150 ease-unslop hover:border-borderStrong hover:bg-surfaceAlt active:scale-[0.99]"
+            >
+              <span>Hiện thêm sản phẩm</span>
+            </button>
           </div>
         )}
       </section>
