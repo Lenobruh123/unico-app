@@ -379,14 +379,34 @@ export default function Footer({ isMobile = false, isAuthenticated = false }) {
               UniCo — Nền tảng Chợ nội khu 2hand, Dịch vụ HSSV &amp; DIY
             </p>
             <p>
-              Địa bàn hoạt động: Mạng lưới 18 trường THPT &amp; Đại học tại Thành phố Hà Nội, Việt Nam
+              Địa chỉ: Số 20 phố Tùng Thiện, phường Tùng Thiện, Thành phố Hà Nội
             </p>
             <p>
-              Chăm sóc người dùng: Xem hướng dẫn tại{' '}
-              <Link to="/help" className="text-secondary underline-offset-2 hover:text-accent hover:underline">
-                Trung tâm trợ giúp UniCo
-              </Link>{' '}
-              hoặc trao đổi trực tiếp qua Hộp thư trên nền tảng
+              Chăm sóc người dùng: Email{' '}
+              <a
+                href="mailto:bund4utuong0t1836@gmail.com"
+                className="text-secondary underline-offset-2 hover:text-accent hover:underline"
+              >
+                bund4utuong0t1836@gmail.com
+              </a>{' '}
+              · Hotline:{' '}
+              <a
+                href="tel:0337252187"
+                className="text-secondary underline-offset-2 hover:text-accent hover:underline"
+              >
+                0337252187
+              </a>{' '}
+              /{' '}
+              <a
+                href="tel:0932798123"
+                className="text-secondary underline-offset-2 hover:text-accent hover:underline"
+              >
+                0932798123
+              </a>
+            </p>
+            <p>
+              Founder: <span className="font-medium text-secondary">HuwngNF</span> · Co-Founder:{' '}
+              <span className="font-medium text-secondary">Miith</span>
             </p>
             <p className="pt-1 text-[11px] text-muted/80">
               © 2026 - Bản quyền thuộc về UniCo Student Marketplace
