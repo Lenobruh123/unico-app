@@ -1,9 +1,10 @@
 import SchoolLogoBadge from '../components/SchoolLogoBadge';
-import { useMemo } from'react';
-import { Link, useNavigate, useParams } from'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   BadgeCheck,
+  ChevronLeft,
   ChevronRight,
   Heart,
   MapPin,
@@ -103,6 +104,20 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
 
   const pool = allListings.length ? allListings : listings;
   const item = useMemo(() => pool.find((x) => x.id === id) || null, [pool, id]);
+  const galleryImages = useMemo(() => {
+    if (!item) return [];
+    const list = Array.isArray(item.images) && item.images.length > 0
+      ? item.images.filter((u) => typeof u === 'string' && u.trim())
+      : (item.image ? [item.image] : []);
+    return Array.from(new Set(list));
+  }, [item]);
+  const [activeImageIdx, setActiveImageIdx] = useState(0);
+
+  useEffect(() => {
+    setActiveImageIdx(0);
+  }, [id]);
+
+  const activeImageSrc = galleryImages[activeImageIdx] || item?.image || '';
 
   const itemReviews = useMemo(
     () => (item ? reviews.filter((r) => r.listingId === item.id) : []),
@@ -215,12 +230,36 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start">
         <div className="lg:col-span-6 space-y-4">
+          <div className="space-y-2.5">
           <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-surfaceAlt shadow-[var(--shadow-sm)]">
             <img
-              src={item.image}
+              src={activeImageSrc}
               alt={item.title}
               className="h-full w-full object-cover"
             />
+            {galleryImages.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  aria-label="Ảnh trước"
+                  onClick={() => setActiveImageIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length)}
+                  className="absolute left-3 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-lg bg-overlayBg text-overlayInk backdrop-blur-sm transition-opacity hover:opacity-90"
+                >
+                  <ChevronLeft className="h-4 w-4" strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Ảnh tiếp theo"
+                  onClick={() => setActiveImageIdx((prev) => (prev + 1) % galleryImages.length)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-lg bg-overlayBg text-overlayInk backdrop-blur-sm transition-opacity hover:opacity-90"
+                >
+                  <ChevronRight className="h-4 w-4" strokeWidth={2} />
+                </button>
+                <span className="absolute bottom-3 right-3 rounded-md bg-overlayBg px-2 py-0.5 text-[11px] font-medium text-overlayInk backdrop-blur-sm">
+                  {activeImageIdx + 1} / {galleryImages.length}
+                </span>
+              </>
+            )}
             {isSoldOut2hand ? (
               <span className="absolute left-3 top-3 inline-flex items-center rounded-md bg-overlayBg px-2.5 py-1 text-xs font-medium text-overlayInk backdrop-blur-sm">
                 Đã có người đặt
@@ -255,6 +294,31 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
                 />
               </button>
             )}
+          </div>
+
+          {galleryImages.length > 1 && (
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              {galleryImages.map((imgUrl, idx) => (
+                <button
+                  key={`${imgUrl}-${idx}`}
+                  type="button"
+                  onClick={() => setActiveImageIdx(idx)}
+                  className={`relative h-16 w-20 shrink-0 overflow-hidden rounded-xl bg-surfaceAlt transition-opacity duration-150 ${
+                    idx === activeImageIdx
+                      ? 'ring-2 ring-ink opacity-100'
+                      : 'opacity-65 hover:opacity-100'
+                  }`}
+                >
+                  <img
+                    src={imgUrl}
+                    alt={`${item.title} - ảnh ${idx + 1}`}
+                    className="h-full w-full object-cover"
+                    loading="lazy"
+                  />
+                </button>
+              ))}
+            </div>
+          )}
           </div>
 
           <Link

@@ -73,7 +73,10 @@ const frontendSeed = {
   ...db,
   listings: db.listings.map((item) => ({
     ...item,
-    image: item.image.startsWith('/products/') ? `.${item.image}` : item.image
+    image: item.image.startsWith('/products/') ? `.${item.image}` : item.image,
+    ...(Array.isArray(item.images)
+      ? { images: item.images.map((u) => (typeof u === 'string' && u.startsWith('/products/') ? `.${u}` : u)) }
+      : {})
   }))
 };
 
