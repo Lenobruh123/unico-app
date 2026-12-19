@@ -8,6 +8,7 @@ import {
   createOrder,
   createReview,
   deleteListing,
+  fetchBootstrap,
   fetchListings,
   readInstantSnapshot,
   fetchMessages,
@@ -224,7 +225,30 @@ export function StoreProvider({ children }) {
     setReviews(list);
   }
 
+  function applyBootstrapPayload(boot) {
+    if (!boot) return;
+    setAllListings(boot.listings);
+    if (boot.listings.length > 0) {
+      const validIds = new Set(boot.listings.map((x) => x.id));
+      setFavoriteIds((prev) => {
+        const cleaned = prev.filter((id) => validIds.has(id));
+        return cleaned.length === prev.length ? prev : cleaned;
+      });
+    }
+    setOrders(boot.orders);
+    setMessages(boot.messages);
+    setReviews(boot.reviews);
+    setBackendStatus(boot.online ? 'online' : 'offline');
+    hasLoadedListingsRef.current = true;
+    setLoading(false);
+  }
+
   async function refreshAll(nextFilters = filters) {
+    const boot = await fetchBootstrap();
+    if (boot?.online) {
+      applyBootstrapPayload(boot);
+      return;
+    }
     await Promise.all([
       refreshListings(nextFilters),
       refreshOrders(),
@@ -260,6 +284,12 @@ export function StoreProvider({ children }) {
 
       if (info.ok) {
         setBackendStatus('online');
+        const boot = await fetchBootstrap();
+        if (cancelled) return;
+        if (boot?.online) {
+          applyBootstrapPayload(boot);
+          return;
+        }
         await Promise.all([refreshListings(), refreshOrders(), refreshMessages(), refreshReviews()]);
         return;
       }

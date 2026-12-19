@@ -61,7 +61,6 @@ export default function AppPreloader({ onReady }) {
     const imageTask = Promise.all(PRELOAD_PRODUCT_IMAGES.map(preloadImage));
 
     const chunkTask = Promise.allSettled([
-      import('../pages/KnosPayPage'),
       import('../pages/OrdersPage'),
       import('../pages/OrderDetailPage')
     ]);

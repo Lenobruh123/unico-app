@@ -390,68 +390,45 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
           </AnimatePresence>
         </div>
 
-        <AnimatePresence mode="wait">
-          {loading ? (
-            <motion.div
-              key="listings-skeleton"
-              initial={{ opacity: 0.7 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0, filter: 'blur(6px)' }}
-              transition={{ duration: 0.24, ease: EASE_CRAFT }}
-              className={`grid ${gridClass}`}
+        {loading ? (
+          <div className={`grid ${gridClass}`}>
+            {skeletonItems.map((n) => (
+              <OrganicSkeletonCard key={n} compact={isMobile && mobileGridCols === '2'} />
+            ))}
+          </div>
+        ) : filteredListings.length === 0 ? (
+          <div className="rounded-xl bg-surface/95 p-8 sm:p-12 text-center space-y-3 shadow-[var(--shadow-sm)]">
+            <p className="text-sm font-medium text-ink">
+              {filters.type === 'favorites' && !filters.q && !hasSecondaryFilter
+                ? 'Bạn chưa tim sản phẩm nào'
+                : 'Chưa có tin đăng phù hợp bộ lọc hiện tại'}
+            </p>
+            <button
+              type="button"
+              onClick={handleResetFilters}
+              className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas transition-colors duration-150 ease-unslop"
             >
-              {skeletonItems.map((n) => (
-                <OrganicSkeletonCard key={n} compact={isMobile && mobileGridCols === '2'} />
-              ))}
-            </motion.div>
-          ) : filteredListings.length === 0 ? (
-            <motion.div
-              key="listings-empty"
-              initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, filter: 'blur(4px)' }}
-              transition={{ duration: 0.24, ease: EASE_CRAFT }}
-              className="rounded-xl bg-surface/95 p-8 sm:p-12 text-center space-y-3 shadow-[var(--shadow-sm)]"
-            >
-              <p className="text-sm font-medium text-ink">
-                {filters.type === 'favorites' && !filters.q && !hasSecondaryFilter
-                  ? 'Bạn chưa tim sản phẩm nào'
-                  : 'Chưa có tin đăng phù hợp bộ lọc hiện tại'}
-              </p>
-              <button
-                type="button"
-                onClick={handleResetFilters}
-                className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas transition-colors duration-150 ease-unslop"
-              >
-                Xem tất cả tin đăng
-              </button>
-            </motion.div>
-          ) : (
-            <motion.div
-              key={`listings-grid-${filters.type}-${filters.sort}-${selectedSchool}`}
-              initial={{ opacity: 0, y: 6, filter: 'blur(6px)' }}
-              animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-              exit={{ opacity: 0, filter: 'blur(4px)' }}
-              transition={{ duration: 0.26, ease: EASE_CRAFT }}
-              className={`grid ${gridClass}`}
-            >
-              {displayedEntries.map(({ key, item }) => (
-                <ProductCard
-                  key={key}
-                  item={item}
-                  compact={isMobile && mobileGridCols === '2'}
-                  isLiked={isFavorite(item.id)}
-                  onSelect={onSelectListing}
-                  onContact={onOpenChat}
-                  onToggleFavorite={(prod) => {
-                    const res = toggleFavorite(prod);
-                    if (onNotify && res?.message) onNotify(res.message);
-                  }}
-                />
-              ))}
-            </motion.div>
-          )}
-        </AnimatePresence>
+              Xem tất cả tin đăng
+            </button>
+          </div>
+        ) : (
+          <div className={`grid ${gridClass}`}>
+            {displayedEntries.map(({ key, item }) => (
+              <ProductCard
+                key={key}
+                item={item}
+                compact={isMobile && mobileGridCols === '2'}
+                isLiked={isFavorite(item.id)}
+                onSelect={onSelectListing}
+                onContact={onOpenChat}
+                onToggleFavorite={(prod) => {
+                  const res = toggleFavorite(prod);
+                  if (onNotify && res?.message) onNotify(res.message);
+                }}
+              />
+            ))}
+          </div>
+        )}
 
         {!loading && filteredListings.length > 0 && canLoadMore && (
           <div className="flex justify-center pt-5 pb-2">

@@ -39,8 +39,26 @@ const LOCAL_DB_FILE = path.join(__dirname, 'unico-data.json');
 const app = express();
 const PORT = process.env.PORT || 4000;
 
+const STATE_CACHE_TTL_MS = 20000;
+let cachedState = null;
+let cachedStateAt = 0;
+let inflightStatePromise = null;
+
+function invalidateStateCache() {
+  cachedState = null;
+  cachedStateAt = 0;
+}
+
 app.use(cors());
 app.use(express.json());
+app.use((req, res, next) => {
+  if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) {
+    res.on('finish', () => {
+      if (res.statusCode < 400) invalidateStateCache();
+    });
+  }
+  next();
+});
 app.use('/uploads', express.static(UPLOAD_DIR));
 app.use('/products', express.static(path.join(__dirname, '..', 'public', 'products')));
 
@@ -59,14 +77,31 @@ function readLocalFallbackDb() {
 }
 
 function writeLocalFallbackDb(data) {
+  invalidateStateCache();
   fs.writeFileSync(LOCAL_DB_FILE, JSON.stringify(data, null, 2), 'utf8');
 }
 
-async function loadState() {
-  if (isSupabaseEnabled()) {
-    return readRelationalDb();
+async function loadState({ fresh = false } = {}) {
+  if (!isSupabaseEnabled()) {
+    return readLocalFallbackDb();
   }
-  return readLocalFallbackDb();
+  const now = Date.now();
+  if (!fresh && cachedState && now - cachedStateAt < STATE_CACHE_TTL_MS) {
+    return cachedState;
+  }
+  if (inflightStatePromise) {
+    return inflightStatePromise;
+  }
+  inflightStatePromise = readRelationalDb()
+    .then((data) => {
+      cachedState = data;
+      cachedStateAt = Date.now();
+      return data;
+    })
+    .finally(() => {
+      inflightStatePromise = null;
+    });
+  return inflightStatePromise;
 }
 
 function resolveUserById(users, rawId) {
@@ -155,6 +190,11 @@ app.get('/', (_req, res) => {
   });
 });
 
+app.get('/api/ping', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ ok: true, service: 'unico-backend', ts: Date.now() });
+});
+
 app.get('/api/health', async (_req, res) => {
   const dbHealth = await checkDatabaseHealth();
   const statusCode = dbHealth.ok ? 200 : 503;
@@ -180,6 +220,7 @@ app.get('/api/health', async (_req, res) => {
 
 app.post('/api/demo/reset', async (_req, res, next) => {
   try {
+    invalidateStateCache();
     await clearAllUploadedFiles();
     let fresh;
     if (isSupabaseEnabled()) {
@@ -188,6 +229,7 @@ app.post('/api/demo/reset', async (_req, res, next) => {
       fresh = JSON.parse(JSON.stringify(SEED_DATA));
       writeLocalFallbackDb(fresh);
     }
+    invalidateStateCache();
     res.json({
       ok: true,
       message: 'Đã khôi phục toàn bộ dữ liệu mẫu UniCo sạch sẽ cho buổi demo.',
@@ -203,11 +245,40 @@ app.post('/api/demo/reset', async (_req, res, next) => {
   }
 });
 
+app.get('/api/bootstrap', async (_req, res, next) => {
+  try {
+    const db = await loadState();
+    const listings = enrichListings([...db.listings], db.reviews).sort(
+      (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    );
+    const orders = (db.orders || []).map(({ _uuid: _hidden, ...pub }) => pub);
+    const messages = db.messages || [];
+    const reviews = db.reviews || [];
+    res.setHeader('Cache-Control', 'private, max-age=10');
+    res.json({
+      ok: true,
+      listings,
+      orders,
+      messages,
+      reviews,
+      counts: {
+        listings: listings.length,
+        orders: orders.length,
+        messages: messages.length,
+        reviews: reviews.length
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.get('/api/listings', async (req, res, next) => {
   try {
     const { type = 'all', q = '', category = '', sort = 'newest', school = 'all' } = req.query;
     const db = await loadState();
     let items = enrichListings([...db.listings], db.reviews);
+    res.setHeader('Cache-Control', 'public, max-age=15, stale-while-revalidate=30');
 
     if (type && type !== 'all') {
       items = items.filter((item) => item.type === type);
@@ -1131,4 +1202,12 @@ app.use((err, _req, res, _next) => {
 
 app.listen(PORT, () => {
   console.log(`UniCo backend running at http://localhost:${PORT} (${isSupabaseEnabled() ? 'Supabase 7-table mode' : 'Local JSON mode'})`);
+  const keepAliveBase = String(process.env.RENDER_EXTERNAL_URL || process.env.KEEP_ALIVE_URL || '').trim().replace(/\/+$/, '');
+  if (keepAliveBase) {
+    const pingUrl = `${keepAliveBase}/api/ping`;
+    setInterval(() => {
+      fetch(pingUrl, { headers: { 'user-agent': 'unico-keep-alive' } }).catch(() => {});
+    }, 10 * 60 * 1000).unref?.();
+    console.log(`Keep-alive enabled: pinging ${pingUrl} every 10m`);
+  }
 });

@@ -9,26 +9,74 @@ import Footer from './components/Footer';
 import MobileBottomNav from './components/MobileBottomNav';
 import AppPreloader from './components/AppPreloader';
 import { EASE_CRAFT } from './components/MotionPrimitives';
+import RouteErrorBoundary from './components/RouteErrorBoundary';
 import HomePage from './pages/HomePage';
+import ListingDetailPage from './pages/ListingDetailPage';
+import SchoolsPage from './pages/SchoolsPage';
+import KnosPayPage from './pages/KnosPayPage';
+import HelpPage from './pages/HelpPage';
+import SellerProfilePage from './pages/SellerProfilePage';
 import {
   QuickChatModal,
   FavoritesModal,
   DirectCheckoutModal
 } from './components/BuyerModals';
 
-const SellerDashboard = lazy(() => import('./pages/SellerDashboard'));
-const ListingDetailPage = lazy(() => import('./pages/ListingDetailPage'));
-const SellerProfilePage = lazy(() => import('./pages/SellerProfilePage'));
-const MessagesPage = lazy(() => import('./pages/MessagesPage'));
-const AuthPage = lazy(() => import('./pages/AuthPage'));
-const ProfilePage = lazy(() => import('./pages/ProfilePage'));
-const OrdersPage = lazy(() => import('./pages/OrdersPage'));
-const OrderDetailPage = lazy(() => import('./pages/OrderDetailPage'));
-const SellFormPage = lazy(() => import('./pages/SellFormPage'));
-const KnosPayPage = lazy(() => import('./pages/KnosPayPage'));
-const SchoolsPage = lazy(() => import('./pages/SchoolsPage'));
-const HelpPage = lazy(() => import('./pages/HelpPage'));
-const AdminModerationPage = lazy(() => import('./pages/AdminModerationPage'));
+function lazyWithRetry(importer, retries = 2) {
+  return lazy(async () => {
+    let lastErr;
+    for (let attempt = 0; attempt <= retries; attempt += 1) {
+      try {
+        return await importer();
+      } catch (err) {
+        lastErr = err;
+        if (attempt < retries) {
+          await new Promise((r) => setTimeout(r, 500 * (attempt + 1)));
+        }
+      }
+    }
+    try {
+      const key = 'unico_chunk_reload_at';
+      const lastReload = Number(sessionStorage.getItem(key) || 0);
+      if (Date.now() - lastReload > 15000) {
+        sessionStorage.setItem(key, String(Date.now()));
+        window.location.reload();
+        return new Promise(() => {});
+      }
+    } catch {
+      // fallback to ErrorBoundary
+    }
+    throw lastErr;
+  });
+}
+
+const loadSellerDashboard = () => import('./pages/SellerDashboard');
+const loadMessagesPage = () => import('./pages/MessagesPage');
+const loadAuthPage = () => import('./pages/AuthPage');
+const loadProfilePage = () => import('./pages/ProfilePage');
+const loadOrdersPage = () => import('./pages/OrdersPage');
+const loadOrderDetailPage = () => import('./pages/OrderDetailPage');
+const loadSellFormPage = () => import('./pages/SellFormPage');
+const loadAdminModerationPage = () => import('./pages/AdminModerationPage');
+
+const SellerDashboard = lazyWithRetry(loadSellerDashboard);
+const MessagesPage = lazyWithRetry(loadMessagesPage);
+const AuthPage = lazyWithRetry(loadAuthPage);
+const ProfilePage = lazyWithRetry(loadProfilePage);
+const OrdersPage = lazyWithRetry(loadOrdersPage);
+const OrderDetailPage = lazyWithRetry(loadOrderDetailPage);
+const SellFormPage = lazyWithRetry(loadSellFormPage);
+const AdminModerationPage = lazyWithRetry(loadAdminModerationPage);
+
+const IDLE_PRELOADERS = [
+  loadAuthPage,
+  loadOrdersPage,
+  loadOrderDetailPage,
+  loadMessagesPage,
+  loadProfilePage,
+  loadSellerDashboard,
+  loadSellFormPage
+];
 
 function RouteFallback() {
   return (
@@ -178,6 +226,31 @@ function UniCoShell() {
   }, []);
 
   useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    let cancelled = false;
+    const preloadAll = () => {
+      if (cancelled) return;
+      IDLE_PRELOADERS.forEach((loader, idx) => {
+        setTimeout(() => {
+          if (!cancelled) loader().catch(() => {});
+        }, idx * 220);
+      });
+    };
+    if ('requestIdleCallback' in window) {
+      const idleId = window.requestIdleCallback(preloadAll, { timeout: 2500 });
+      return () => {
+        cancelled = true;
+        window.cancelIdleCallback?.(idleId);
+      };
+    }
+    const timerId = setTimeout(preloadAll, 1600);
+    return () => {
+      cancelled = true;
+      clearTimeout(timerId);
+    };
+  }, []);
+
+  useEffect(() => {
     function handleKeyDown(e) {
       if (e.key !== 'Escape') return;
       if (chatListing) setChatListing(null);
@@ -233,6 +306,10 @@ function UniCoShell() {
       <div className={isStandaloneAuth ? 'flex-1' : 'mx-auto flex w-full max-w-[1560px] flex-1 items-start gap-5 xl:gap-6 px-3 sm:px-5 lg:px-6 pt-3 sm:pt-4'}>
         {!isStandaloneAuth && <LeftSidebar onOpenSell={openCreateSell} />}
         <main className="min-w-0 flex-1">
+        <RouteErrorBoundary
+          resetKey={`${location.pathname}${location.search}`}
+          onGoHome={() => navigate('/')}
+        >
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route
@@ -347,6 +424,7 @@ function UniCoShell() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
+        </RouteErrorBoundary>
         </main>
       </div>
 

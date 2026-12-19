@@ -402,6 +402,20 @@ export async function resetDemoData() {
   }
 }
 
+export async function fetchBootstrap() {
+  try {
+    const data = await requestJson('/api/bootstrap', {}, { maxAttempts: 2 });
+    const listings = (data.listings || []).map(normalizeListing);
+    const orders = (data.orders || []).map(normalizeOrder);
+    const messages = Array.isArray(data.messages) ? data.messages : [];
+    const reviews = Array.isArray(data.reviews) ? data.reviews : [];
+    writeInstantSnapshot({ listings, orders, messages, reviews });
+    return { listings, orders, messages, reviews, online: true };
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchListings({ type = 'all', q = '', category = 'all', sort = 'newest', school = 'all' } = {}) {
   const params = new URLSearchParams({ type, q, category, sort, school });
   try {

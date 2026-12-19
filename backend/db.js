@@ -367,10 +367,24 @@ export async function readRelationalDb() {
     if (!latestVerByUser.has(v.user_id)) latestVerByUser.set(v.user_id, v);
   }
 
+  const nowTs = Date.now();
+  const signedUrlCache = readRelationalDb._signedUrlCache || (readRelationalDb._signedUrlCache = new Map());
+
   const users = await Promise.all(
     (userRows || []).map(async (u) => {
       const ver = latestVerByUser.get(u.id) || null;
-      const signedUrl = ver?.card_image_path ? await getSignedStudentCardUrl(ver.card_image_path, 300) : null;
+      let signedUrl = null;
+      if (ver?.card_image_path) {
+        const cached = signedUrlCache.get(ver.card_image_path);
+        if (cached && cached.expiresAt > nowTs) {
+          signedUrl = cached.url;
+        } else {
+          signedUrl = await getSignedStudentCardUrl(ver.card_image_path, 300);
+          if (signedUrl) {
+            signedUrlCache.set(ver.card_image_path, { url: signedUrl, expiresAt: nowTs + 240000 });
+          }
+        }
+      }
       return mapUserFromRow(u, ver, signedUrl);
     })
   );
@@ -385,6 +399,7 @@ export async function readRelationalDb() {
   const listingByLegacyId = new Map(listings.map((l) => [l.id, l]));
 
   const orders = (orderRows || []).map((row) => mapOrderRow(row, listingByUuid, userByUuid));
+  const orderByUuid = new Map(orders.map((o) => [o._uuid, o]));
 
   const convById = new Map((convRows || []).map((c) => [c.id, c]));
   const messages = (msgRows || []).map((m) => {
@@ -406,7 +421,7 @@ export async function readRelationalDb() {
   const reviews = (revRows || []).map((r) => {
     const lst = listingByUuid.get(r.listing_id);
     const reviewer = userByUuid.get(r.reviewer_id);
-    const matchedOrder = orders.find((o) => o._uuid === r.order_id);
+    const matchedOrder = r.order_id ? orderByUuid.get(r.order_id) : null;
     return {
       id: r.id,
       listingId: lst?.id || r.listing_id,
