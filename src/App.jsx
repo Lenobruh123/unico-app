@@ -212,13 +212,21 @@ function UniCoShell() {
     navigate(`/sell/edit/${encodeURIComponent(item.id)}`);
   }
 
+  const isStandaloneAuth = location.pathname === '/auth';
+  const openQuickChat = useCallback(
+    (item) => requireAuthAction(() => setChatListing(item), 'Vui lòng đăng nhập để nhắn tin với người bán.'),
+    [requireAuthAction]
+  );
+
   return (
     <div className="min-h-[100svh] overflow-x-clip text-ink flex flex-col">
-      <Navbar
-        onOpenFavorites={() =>
-          requireAuthAction(() => setFavoritesOpen(true), 'Vui lòng đăng nhập để xem danh sách đã tim.')
-        }
-      />
+      {!isStandaloneAuth && (
+        <Navbar
+          onOpenFavorites={() =>
+            requireAuthAction(() => setFavoritesOpen(true), 'Vui lòng đăng nhập để xem danh sách đã tim.')
+          }
+        />
+      )}
 
       <main className="flex-1">
         <Suspense fallback={<RouteFallback />}>
@@ -230,6 +238,7 @@ function UniCoShell() {
                   onSelectListing={(item) => {
                     if (item?.id) navigate(`/listing/${item.id}`);
                   }}
+                  onOpenChat={openQuickChat}
                   onNotify={notify}
                 />
               }
@@ -263,7 +272,7 @@ function UniCoShell() {
             />
             <Route
               path="/seller/:sellerId"
-              element={<SellerProfilePage onNotify={notify} />}
+              element={<SellerProfilePage onOpenChat={openQuickChat} onNotify={notify} />}
             />
             <Route
               path="/messages"
@@ -283,7 +292,7 @@ function UniCoShell() {
               path="/profile"
               element={
                 <RequireAuth onNotify={notify}>
-                  <ProfilePage onNotify={notify} />
+                  <ProfilePage onOpenChat={openQuickChat} onNotify={notify} />
                 </RequireAuth>
               }
             />
@@ -320,8 +329,8 @@ function UniCoShell() {
               }
             />
             <Route path="/knospay" element={<KnosPayPage />} />
-            <Route path="/schools" element={<SchoolsPage onNotify={notify} />} />
-            <Route path="/campus/:school" element={<SchoolsPage onNotify={notify} />} />
+            <Route path="/schools" element={<SchoolsPage onOpenChat={openQuickChat} onNotify={notify} />} />
+            <Route path="/campus/:school" element={<SchoolsPage onOpenChat={openQuickChat} onNotify={notify} />} />
             <Route path="/help" element={<HelpPage />} />
             <Route
               path="/admin"
@@ -336,6 +345,7 @@ function UniCoShell() {
         </Suspense>
       </main>
 
+      {!isStandaloneAuth && (
       <footer
         className={`bg-surface/95 backdrop-blur-sm pt-5 text-xs text-muted shadow-[var(--shadow-sm)] ${
           isMobile ? 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]' : 'pb-5'
@@ -366,8 +376,9 @@ function UniCoShell() {
           </nav>
         </div>
       </footer>
+      )}
 
-      <MobileBottomNav onOpenSell={openCreateSell} />
+      {!isStandaloneAuth && <MobileBottomNav onOpenSell={openCreateSell} />}
 
       <QuickChatModal
         listing={chatListing}

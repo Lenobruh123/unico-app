@@ -27,7 +27,7 @@ const VERIFY_LABELS = {
   student_card: 'Thẻ học sinh / sinh viên'
 };
 
-export default function SellerProfilePage({ onNotify }) {
+export default function SellerProfilePage({ onOpenChat, onNotify }) {
   const { sellerId } = useParams();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -352,6 +352,7 @@ export default function SellerProfilePage({ onNotify }) {
                 compact={isMobile}
                 isLiked={isFavorite(item.id)}
                 onSelect={(prod) => navigate(`/listing/${prod.id}`)}
+                onContact={onOpenChat}
                 onToggleFavorite={(prod) => {
                   const res = toggleFavorite(prod);
                   if (onNotify && res?.message) onNotify(res.message);

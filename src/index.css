@@ -127,16 +127,51 @@ html, body {
   max-width: 100%;
 }
 
-/* Infinite vertical scrolling city map background for light theme */
+/* Infinite vertical scrolling city map background for light theme with subtle dark overlay for card contrast */
 :root:not([data-theme="dark"]) body,
 [data-theme="light"] body {
   min-height: 100svh;
   background-color: #4A4A48;
-  background-image: url('./assets/city-bg-light.webp');
-  background-repeat: repeat-y;
-  background-position: top center;
-  background-size: 100% auto;
-  background-attachment: scroll;
+  background-image:
+    linear-gradient(rgba(15, 20, 32, 0.16), rgba(15, 20, 32, 0.16)),
+    url('./assets/city-bg-light.webp');
+  background-repeat: no-repeat, repeat-y;
+  background-position: top center, top center;
+  background-size: 100% 100%, 100% auto;
+  background-attachment: fixed, scroll;
+}
+
+/* Standalone AuthPage brand-tricolor mesh gradients (#FBB040 Amber, #8CD64F Green, #F57B7B Coral) */
+.auth-hero-mesh {
+  background-color: #fff6f2;
+  background-image:
+    radial-gradient(circle at 14% 18%, rgba(251, 176, 64, 0.80) 0%, rgba(251, 176, 64, 0) 52%),
+    radial-gradient(circle at 86% 24%, rgba(140, 214, 79, 0.72) 0%, rgba(140, 214, 79, 0) 54%),
+    radial-gradient(circle at 66% 84%, rgba(245, 123, 123, 0.86) 0%, rgba(245, 123, 123, 0) 58%),
+    linear-gradient(135deg, #f57b7b 0%, #fbb040 52%, #8cd64f 100%);
+}
+
+[data-theme="dark"] .auth-hero-mesh {
+  background-color: #13131c;
+  background-image:
+    radial-gradient(circle at 18% 20%, rgba(251, 176, 64, 0.44) 0%, rgba(251, 176, 64, 0) 50%),
+    radial-gradient(circle at 84% 28%, rgba(140, 214, 79, 0.34) 0%, rgba(140, 214, 79, 0) 50%),
+    radial-gradient(circle at 46% 84%, rgba(245, 123, 123, 0.52) 0%, rgba(245, 123, 123, 0) 56%),
+    linear-gradient(155deg, #161622 0%, #1c1926 55%, #12121a 100%);
+}
+
+.auth-mobile-orb {
+  background-image:
+    radial-gradient(circle at 26% 28%, rgba(251, 176, 64, 0.55) 0%, rgba(251, 176, 64, 0) 58%),
+    radial-gradient(circle at 74% 38%, rgba(140, 214, 79, 0.46) 0%, rgba(140, 214, 79, 0) 58%),
+    radial-gradient(circle at 46% 72%, rgba(245, 123, 123, 0.52) 0%, rgba(245, 123, 123, 0) 64%);
+}
+
+[data-theme="dark"] .auth-mobile-orb {
+  background-image:
+    radial-gradient(circle at 24% 26%, rgba(251, 176, 64, 0.36) 0%, rgba(251, 176, 64, 0) 56%),
+    radial-gradient(circle at 74% 36%, rgba(140, 214, 79, 0.28) 0%, rgba(140, 214, 79, 0) 56%),
+    radial-gradient(circle at 46% 74%, rgba(245, 123, 123, 0.42) 0%, rgba(245, 123, 123, 0) 62%);
 }
 
 [data-theme="dark"] body {

@@ -21,7 +21,7 @@ function classifySchoolLevel(name) {
   return'uni';
 }
 
-export default function SchoolsPage({ onNotify }) {
+export default function SchoolsPage({ onOpenChat, onNotify }) {
   const { school: encodedSchool } = useParams();
   const navigate = useNavigate();
   const {
@@ -262,6 +262,7 @@ export default function SchoolsPage({ onNotify }) {
                 compact={isMobile}
                 isLiked={isFavorite(item.id)}
                 onSelect={(selected) => navigate(`/listing/${selected.id}`)}
+                onContact={onOpenChat}
                 onToggleFavorite={(toggled) => {
                   const res = toggleFavorite(toggled);
                   if (onNotify && res?.message) onNotify(res.message);

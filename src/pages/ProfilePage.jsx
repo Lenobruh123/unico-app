@@ -29,7 +29,7 @@ const VERIFY_METHOD_LABELS = {
   none: 'Chưa xác thực'
 };
 
-export default function ProfilePage({ onNotify }) {
+export default function ProfilePage({ onOpenChat, onNotify }) {
   const navigate = useNavigate();
   const location = useLocation();
   const [searchParams] = useSearchParams();
@@ -441,6 +441,7 @@ export default function ProfilePage({ onNotify }) {
                 compact={isMobile}
                 isLiked={isFavorite(item.id)}
                 onSelect={(selected) => navigate(`/listing/${selected.id}`)}
+                onContact={onOpenChat}
                 onToggleFavorite={(toggled) => {
                   const res = toggleFavorite(toggled);
                   if (onNotify && res?.message) onNotify(res.message);

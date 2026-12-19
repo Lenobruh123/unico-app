@@ -1,52 +1,62 @@
-import { useEffect, useState } from'react';
-import { Link, useNavigate, useSearchParams } from'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
-  BadgeCheck,
+  ChevronLeft,
+  Eye,
+  EyeOff,
   GraduationCap,
-  LogIn,
+  Lock,
   LogOut,
-  ShieldAlert,
-  ShieldCheck,
-  UserCheck,
-  UserPlus,
+  Mail,
+  Moon,
+  School,
+  Sun,
+  User,
   UserX
-} from'lucide-react';
-import { useStore } from'../context/StoreContext';
+} from 'lucide-react';
+import { useStore } from '../context/StoreContext';
+import UnicoLogo from '../components/UnicoLogo';
 
 export default function AuthPage({ onNotify }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const {
     user,
+    theme,
+    toggleTheme,
     demoUsers,
-    unverifiedOrderLimit,
     switchDemoUser,
     handleRegisterBasicAccount,
     logoutUser
   } = useStore();
 
   const requestedTab = searchParams.get('tab');
-  const redirectPath = searchParams.get('redirect') ||'';
+  const redirectPath = searchParams.get('redirect') || '';
 
-  const [mode, setMode] = useState(() => (requestedTab ==='register'? 'register' : 'login'));
-  const [basicForm, setBasicForm] = useState({
+  const [mode, setMode] = useState(() => (requestedTab === 'register' ? 'register' : 'login'));
+  const [showPassword, setShowPassword] = useState(false);
+  const [loginForm, setLoginForm] = useState({
+    contact: '',
+    password: ''
+  });
+  const [registerForm, setRegisterForm] = useState({
     name: '',
     role: 'Học sinh THPT',
     school: '',
-    contact: ''
+    contact: '',
+    password: ''
   });
 
-  // Chuyển hướng các đường dẫn cũ /auth?tab=verify sang khu vực xác thực trong Hồ sơ cá nhân
   useEffect(() => {
-    if (requestedTab ==='verify') {
-      const next = new URLSearchParams({ section: 'verify'});
+    if (requestedTab === 'verify') {
+      const next = new URLSearchParams({ section: 'verify' });
       if (redirectPath) next.set('redirect', redirectPath);
       navigate(`/profile?${next.toString()}`, { replace: true });
       return;
     }
-    if (requestedTab ==='login'|| requestedTab ==='register') {
+    if (requestedTab === 'login' || requestedTab === 'register') {
       setMode(requestedTab);
     }
   }, [requestedTab, redirectPath, navigate]);
@@ -58,317 +68,524 @@ export default function AuthPage({ onNotify }) {
     setSearchParams(nextParams, { replace: true });
   }
 
-  function handleBasicSubmit(e) {
+  function handleLoginSubmit(e) {
+    e.preventDefault();
+    const cleanContact = loginForm.contact.trim();
+    if (!cleanContact) {
+      onNotify?.('Vui lòng nhập email hoặc số điện thoại.');
+      return;
+    }
+    const matchedDemo = (demoUsers || []).find(
+      (u) =>
+        String(u.contact || '').toLowerCase() === cleanContact.toLowerCase() ||
+        String(u.name || '').toLowerCase() === cleanContact.toLowerCase()
+    );
+    if (matchedDemo) {
+      switchDemoUser(matchedDemo);
+      onNotify?.(`Chào mừng trở lại, ${matchedDemo.name}`);
+      navigate(redirectPath || '/');
+      return;
+    }
+    try {
+      const guessedName = cleanContact.includes('@')
+        ? cleanContact.split('@')[0]
+        : `Thành viên ${cleanContact.slice(-4)}`;
+      const res = handleRegisterBasicAccount({
+        name: guessedName,
+        role: 'Học sinh THPT',
+        school: 'Chưa cập nhật trường',
+        contact: cleanContact
+      });
+      onNotify?.(res.message);
+      navigate(redirectPath || '/');
+    } catch (err) {
+      onNotify?.(err.message || 'Không thể đăng nhập.');
+    }
+  }
+
+  function handleRegisterSubmit(e) {
     e.preventDefault();
     try {
-      const res = handleRegisterBasicAccount(basicForm);
-      if (onNotify) onNotify(res.message);
-      navigate(redirectPath ||'/profile');
+      const res = handleRegisterBasicAccount({
+        name: registerForm.name,
+        role: registerForm.role,
+        school: registerForm.school,
+        contact: registerForm.contact
+      });
+      onNotify?.(res.message);
+      navigate(redirectPath || '/profile');
     } catch (err) {
-      if (onNotify) onNotify(err.message ||'Không thể tạo tài khoản');
+      onNotify?.(err.message || 'Không thể tạo tài khoản.');
     }
   }
 
   function handleSelectDemo(demoUser) {
     switchDemoUser(demoUser);
     if (demoUser) {
-      if (onNotify) onNotify(`Đã đăng nhập tài khoản ${demoUser.name} (${demoUser.school})`);
-      navigate(redirectPath ||'/profile');
+      onNotify?.(`Đã đăng nhập ${demoUser.name} (${demoUser.school})`);
+      navigate(redirectPath || '/');
     } else {
-      if (onNotify) onNotify('Đã chuyển sang chế độ Khách (chỉ xem sản phẩm)');
+      onNotify?.('Đang xem với tư cách Khách');
+      navigate('/');
     }
   }
 
-  if (requestedTab ==='verify') return null;
+  if (requestedTab === 'verify') return null;
 
-  return (
-    <div className="mx-auto max-w-4xl px-3 sm:px-6 py-4 sm:py-8 space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+  const isRegister = mode === 'register';
+  const demoThpt = demoUsers?.[0] || null;
+  const demoUni = demoUsers?.[1] || null;
+
+  const quickAuthButtons = (
+    <div className="grid grid-cols-3 gap-2">
+      {demoThpt && (
         <button
           type="button"
-          onClick={() => navigate(-1)}
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-secondary hover:text-ink transition-colors"
+          onClick={() => handleSelectDemo(demoThpt)}
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-black/[0.045] dark:bg-white/[0.07] px-2.5 text-xs font-medium text-[#14141A] dark:text-[#F8F8FC] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] transition-colors"
         >
-          <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.75} />
-          <span>Quay lại</span>
+          <span className="h-2 w-2 rounded-full bg-[#FBB040] shrink-0" />
+          <span>Demo THPT</span>
         </button>
-        {user && (
-          <Link
-            to="/profile"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 text-xs font-medium text-ink transition-colors"
-          >
-            <span>Vào hồ sơ cá nhân</span>
-          </Link>
-        )}
-      </div>
-
-      <section className="rounded-2xl bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="space-y-1">
-            <h1 className="text-lg sm:text-xl font-medium tracking-[-0.015em] text-ink">
-              Đăng nhập &amp; Đăng ký tài khoản
-            </h1>
-            <p className="text-xs sm:text-sm text-secondary max-w-2xl">
-              Tạo tài khoản hoặc đăng nhập để lưu sản phẩm đã tim, nhắn tin và theo dõi đơn hàng. Việc{' '}
-              <span className="font-medium text-ink">xác thực HSSV (eKYC)</span> được thực hiện riêng trong{' '}
-              <Link to="/profile?section=verify" className="font-medium text-accent hover:underline">
-                Hồ sơ cá nhân
-              </Link>
-              .
-            </p>
-          </div>
-          {user && (
-            <div
-              className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium ${
-                user.verified
-                  ? 'bg-positiveSoft text-positive'
-                  : 'bg-warningSoft text-warning'
-              }`}
-            >
-              {user.verified ? (
-                <ShieldCheck className="h-4 w-4" strokeWidth={1.6} />
-              ) : (
-                <ShieldAlert className="h-4 w-4" strokeWidth={1.6} />
-              )}
-              <span>
-                {user.name} · {user.verified ? 'Đã xác thực HSSV' : 'Tài khoản cơ bản'}
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div
-          role="tablist"
-          aria-label="Chọn đăng nhập hoặc đăng ký"
-          className="grid grid-cols-2 gap-2 rounded-xl bg-surfaceAlt/70 p-1.5 sm:max-w-md"
+      )}
+      {demoUni && (
+        <button
+          type="button"
+          onClick={() => handleSelectDemo(demoUni)}
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-black/[0.045] dark:bg-white/[0.07] px-2.5 text-xs font-medium text-[#14141A] dark:text-[#F8F8FC] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] transition-colors"
         >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode ==='login'}
-            onClick={() => switchMode('login')}
-            className={`inline-flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-medium transition-colors ${
-              mode ==='login'
-                ? 'bg-surface text-ink shadow-[var(--shadow-sm)]'
-                : 'text-secondary hover:text-ink'
-            }`}
-          >
-            <LogIn className="h-4 w-4" strokeWidth={1.6} />
-            <span>Đăng nhập</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={mode ==='register'}
-            onClick={() => switchMode('register')}
-            className={`inline-flex h-9 items-center justify-center gap-2 rounded-lg text-xs font-medium transition-colors ${
-              mode ==='register'
-                ? 'bg-surface text-ink shadow-[var(--shadow-sm)]'
-                : 'text-secondary hover:text-ink'
-            }`}
-          >
-            <UserPlus className="h-4 w-4" strokeWidth={1.6} />
-            <span>Đăng ký mới</span>
-          </button>
-        </div>
-      </section>
+          <span className="h-2 w-2 rounded-full bg-[#8CD64F] shrink-0" />
+          <span>Demo ĐH</span>
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => handleSelectDemo(null)}
+        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-black/[0.045] dark:bg-white/[0.07] px-2.5 text-xs font-medium text-[#4A4A5A] dark:text-[#A6A6B8] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] transition-colors"
+      >
+        <UserX className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} />
+        <span>Khách</span>
+      </button>
+    </div>
+  );
 
-      {mode ==='login'? (
-        <section className="rounded-2xl bg-surface p-5 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]">
-          <div className="space-y-1">
-            <h2 className="text-sm font-medium text-ink">Đăng nhập nhanh bằng tài khoản mẫu</h2>
-            <p className="text-xs text-muted">
-              Chọn hồ sơ có sẵn để trải nghiệm đầy đủ vai trò Người mua, Kênh người bán &amp; KnosPay, hoặc chuyển sang tab Đăng ký mới để tạo tài khoản của bạn.
-            </p>
-          </div>
+  return (
+    <div className="min-h-[100svh] w-full bg-white dark:bg-[#101016] text-[#14141A] dark:text-[#F8F8FC] transition-colors">
+      {/* ==================== DESKTOP SPLIT-SCREEN (lg+) ==================== */}
+      <div className="hidden lg:grid min-h-[100svh] grid-cols-12 p-4 xl:p-6 gap-6 max-w-[1440px] mx-auto">
+        <section className="col-span-6 xl:col-span-6 relative overflow-hidden rounded-[28px] auth-hero-mesh p-10 xl:p-12 flex flex-col justify-between shadow-[0_24px_60px_-18px_rgba(20,20,36,0.22)]">
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/40 via-black/5 to-transparent dark:from-black/55 dark:via-transparent" />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {demoUsers.map((demo, idx) => {
-              const isActive = user?.id === demo.id;
-              const Icon = idx === 0 ? UserCheck : GraduationCap;
-              return (
-                <button
-                  key={demo.id}
-                  type="button"
-                  onClick={() => handleSelectDemo(demo)}
-                  className={`btn-multiline whitespace-normal w-full text-left rounded-xl p-4 transition-colors ${
-                    isActive
-                      ? 'bg-positiveSoft/70'
-                      : 'bg-surfaceAlt/50'
-                  }`}
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface text-ink">
-                        <Icon className="h-4 w-4" strokeWidth={1.6} />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate text-xs font-medium text-ink">{demo.name}</span>
-                          <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-positive" strokeWidth={1.7} />
-                        </div>
-                        <div className="truncate text-[11px] text-secondary">
-                          {demo.role} · {demo.school}
-                        </div>
-                        <div className="truncate font-mono text-[10px] text-muted mt-0.5">
-                          {demo.contact}
-                        </div>
-                      </div>
-                    </div>
-                    {isActive && (
-                      <span className="shrink-0 rounded-full bg-positive px-2 py-0.5 text-[10px] font-medium text-white">
-                        Đang dùng
-                      </span>
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => handleSelectDemo(null)}
-            className={`btn-multiline whitespace-normal w-full text-left rounded-xl p-3.5 transition-colors ${
-              !user
-                ? 'bg-warningSoft/60'
-                : 'bg-surfaceAlt/40'
-            }`}
-          >
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface text-muted">
-                  <UserX className="h-4 w-4" strokeWidth={1.6} />
-                </div>
-                <div>
-                  <div className="text-xs font-medium text-ink">Tiếp tục với chế độ Khách (chưa đăng nhập)</div>
-                  <div className="text-[11px] text-muted">
-                    Chỉ xem sản phẩm · Cần đăng nhập để tim, nhắn tin và đặt mua
-                  </div>
-                </div>
-              </div>
-              {!user && (
-                <span className="shrink-0 rounded-full bg-warning px-2 py-0.5 text-[10px] font-medium text-white">
-                  Đang dùng
-                </span>
-              )}
-            </div>
-          </button>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => switchMode('register')}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-accent hover:underline"
-            >
-              <span>Chưa có tài khoản? Đăng ký tài khoản mới</span>
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.7} />
-            </button>
-
-            {user && (
-              <button
-                type="button"
-                onClick={() => {
-                  logoutUser();
-                  if (onNotify) onNotify('Đã đăng xuất tài khoản hiện tại');
-                }}
-                className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-medium text-secondary hover:text-danger transition-colors"
-              >
-                <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
-                <span>Đăng xuất</span>
-              </button>
-            )}
-          </div>
-        </section>
-      ) : (
-        <form
-          onSubmit={handleBasicSubmit}
-          className="rounded-2xl bg-surface p-5 sm:p-6 space-y-4 shadow-[var(--shadow-sm)] text-xs"
-        >
-          <div className="flex items-center gap-2">
-            <UserPlus className="h-4 w-4 text-accent" strokeWidth={1.6} />
-            <div>
-              <h2 className="text-sm font-medium text-ink">Đăng ký tài khoản cơ bản</h2>
-              <p className="text-[11px] text-muted">
-                Dùng để lưu danh sách tim, nhắn tin và đặt đơn &le; {unverifiedOrderLimit.toLocaleString('vi-VN')}₫. Sau khi tạo, bạn có thể xác thực HSSV ngay trong Hồ sơ cá nhân.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block font-medium text-secondary mb-1">Họ và tên *</label>
-              <input
-                required
-                value={basicForm.name}
-                onChange={(e) => setBasicForm({ ...basicForm, name: e.target.value })}
-                placeholder="VD: Lê Thu Hà"
-                className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
-              />
-            </div>
-            <div>
-              <label className="block font-medium text-secondary mb-1">Bậc học</label>
-              <select
-                value={basicForm.role}
-                onChange={(e) => setBasicForm({ ...basicForm, role: e.target.value })}
-                className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-ink"
-              >
-                <option value="Học sinh THPT">Học sinh THPT</option>
-                <option value="Sinh viên ĐH-CĐ">Sinh viên ĐH-CĐ</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block font-medium text-secondary mb-1">Trường / Cơ sở đang học *</label>
-              <input
-                required
-                value={basicForm.school}
-                onChange={(e) => setBasicForm({ ...basicForm, school: e.target.value })}
-                placeholder="VD: THPT Tùng Thiện / ĐH Quốc gia Hà Nội"
-                className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
-              />
-            </div>
-            <div>
-              <label className="block font-medium text-secondary mb-1">Email cá nhân hoặc SĐT/Zalo *</label>
-              <input
-                required
-                value={basicForm.contact}
-                onChange={(e) => setBasicForm({ ...basicForm, contact: e.target.value })}
-                placeholder="VD: thuha@gmail.com hoặc 0912345678"
-                className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
-              />
-            </div>
-          </div>
-
-          <div className="rounded-xl bg-surfaceAlt/60 p-3 text-[11px] text-secondary flex flex-wrap items-center justify-between gap-2">
-            <span>Muốn đăng bán đồ 2hand, dịch vụ hoặc DIY? Hãy hoàn tất xác thực HSSV trong Hồ sơ cá nhân.</span>
+          <div className="relative z-10 flex items-center justify-between">
             <Link
-              to="/profile?section=verify"
-              className="font-medium text-accent hover:underline shrink-0"
+              to="/"
+              aria-label="Về trang chủ UniCo"
+              className="inline-flex items-center rounded-xl bg-white/85 dark:bg-[#14141C]/80 backdrop-blur-md px-3.5 py-2 shadow-sm"
             >
-              Đi tới Xác thực HSSV →
+              <UnicoLogo className="h-6" />
             </Link>
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="relative z-10 space-y-2.5 max-w-md text-white">
+            <p className="text-sm font-medium text-white/85 tracking-wide">
+              Chợ nội khu HSSV
+            </p>
+            <h2 className="text-3xl xl:text-4xl font-semibold leading-[1.18] tracking-tight">
+              Mua bán 2hand, dịch vụ &amp; DIY ngay tại trường
+            </h2>
+          </div>
+        </section>
+
+        <section className="col-span-6 xl:col-span-6 relative flex flex-col justify-between px-8 xl:px-14 py-4">
+          <div className="flex items-center justify-between">
+            <Link
+              to="/"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-medium text-[#4A4A5A] dark:text-[#A6A6B8] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" strokeWidth={1.8} />
+              <span>Trang chủ</span>
+            </Link>
             <button
               type="button"
-              onClick={() => switchMode('login')}
-              className="inline-flex h-9 items-center rounded-lg px-3.5 text-xs font-medium text-secondary hover:text-ink"
+              onClick={toggleTheme}
+              aria-label="Đổi giao diện sáng tối"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-black/[0.04] dark:bg-white/[0.06] text-[#4A4A5A] dark:text-[#A6A6B8] hover:text-[#14141A] dark:hover:text-white transition-colors"
             >
-              Quay lại Đăng nhập
-            </button>
-            <button
-              type="submit"
-              className="h-10 rounded-lg bg-accent px-5 font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas transition-colors"
-            >
-              Tạo tài khoản &amp; tiếp tục
+              {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
           </div>
-        </form>
-      )}
+
+          <div className="mx-auto w-full max-w-[390px] space-y-6 my-auto py-6">
+            <div className="space-y-2">
+              <UnicoLogo variant="mark" className="h-7" />
+              <h1 className="text-2xl xl:text-[1.75rem] font-semibold tracking-tight">
+                {isRegister ? 'Tạo tài khoản' : 'Đăng nhập'}
+              </h1>
+              <p className="text-xs text-[#6A6A7D] dark:text-[#9A9AB0]">
+                {isRegister
+                  ? 'Tham gia chợ nội khu trường bạn trong vài giây.'
+                  : 'Tiếp tục giao dịch an toàn cùng KnosPay.'}
+              </p>
+            </div>
+
+            {user && (
+              <div className="flex items-center justify-between gap-2 rounded-xl bg-black/[0.035] dark:bg-white/[0.05] px-3.5 py-2.5 text-xs">
+                <span className="truncate text-[#4A4A5A] dark:text-[#C5C5D6]">
+                  Đang dùng: <strong className="text-[#14141A] dark:text-white">{user.name}</strong>
+                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Link to="/profile" className="font-medium text-[#D94848] dark:text-[#FF8282] hover:underline">
+                    Hồ sơ
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      logoutUser();
+                      onNotify?.('Đã đăng xuất.');
+                    }}
+                    className="text-[#6A6A7D] hover:text-[#D94848] transition-colors"
+                    aria-label="Đăng xuất"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {!isRegister ? (
+              <form onSubmit={handleLoginSubmit} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">
+                    Email hoặc số điện thoại
+                  </label>
+                  <input
+                    required
+                    type="text"
+                    value={loginForm.contact}
+                    onChange={(e) => setLoginForm({ ...loginForm, contact: e.target.value })}
+                    placeholder="tenban@school.edu.vn hoặc 09xx..."
+                    className="h-11 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] px-3.5 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none transition-colors"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">
+                    Mật khẩu
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={loginForm.password}
+                      onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                      placeholder="••••••••"
+                      className="h-11 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] pl-3.5 pr-10 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none transition-colors"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6A6A7D] hover:text-[#14141A] dark:hover:text-white"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="h-11 w-full rounded-xl bg-[#E05252] dark:bg-[#F57B7B] text-sm font-medium text-white dark:text-[#14141A] shadow-[0_10px_24px_-6px_rgba(224,82,82,0.52)] hover:opacity-95 active:scale-[0.99] transition-all"
+                >
+                  Đăng nhập
+                </button>
+              </form>
+            ) : (
+              <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">Họ và tên</label>
+                    <input
+                      required
+                      type="text"
+                      value={registerForm.name}
+                      onChange={(e) => setRegisterForm({ ...registerForm, name: e.target.value })}
+                      placeholder="Nguyễn Minh Khang"
+                      className="h-10 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] px-3 text-xs placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">Vai trò</label>
+                    <select
+                      value={registerForm.role}
+                      onChange={(e) => setRegisterForm({ ...registerForm, role: e.target.value })}
+                      className="h-10 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] px-2.5 text-xs focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                    >
+                      <option value="Học sinh THPT">Học sinh THPT</option>
+                      <option value="Sinh viên ĐH-CĐ">Sinh viên ĐH-CĐ</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">Trường đang học</label>
+                  <input
+                    required
+                    type="text"
+                    value={registerForm.school}
+                    onChange={(e) => setRegisterForm({ ...registerForm, school: e.target.value })}
+                    placeholder="VD: THPT Tùng Thiện / ĐH Bách Khoa Hà Nội"
+                    className="h-10 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] px-3 text-xs placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">Email hoặc SĐT</label>
+                  <input
+                    required
+                    type="text"
+                    value={registerForm.contact}
+                    onChange={(e) => setRegisterForm({ ...registerForm, contact: e.target.value })}
+                    placeholder="tenban@school.edu.vn hoặc 09xx..."
+                    className="h-10 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] px-3 text-xs placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">Mật khẩu</label>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      value={registerForm.password}
+                      onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
+                      placeholder="Tối thiểu 6 ký tự"
+                      className="h-10 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] pl-3 pr-9 text-xs placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6A6A7D]"
+                    >
+                      {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="h-11 w-full rounded-xl bg-[#E05252] dark:bg-[#F57B7B] text-sm font-medium text-white dark:text-[#14141A] shadow-[0_10px_24px_-6px_rgba(224,82,82,0.52)] hover:opacity-95 active:scale-[0.99] transition-all"
+                >
+                  Tạo tài khoản
+                </button>
+              </form>
+            )}
+
+            <div className="relative flex items-center justify-center">
+              <div className="h-px w-full bg-black/10 dark:bg-white/10" />
+              <span className="absolute bg-white dark:bg-[#101016] px-3 text-[11px] text-[#8A8AA0]">
+                hoặc đăng nhập nhanh
+              </span>
+            </div>
+
+            {quickAuthButtons}
+
+            <p className="text-center text-xs text-[#6A6A7D] dark:text-[#9A9AB0]">
+              {isRegister ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? '}
+              <button
+                type="button"
+                onClick={() => switchMode(isRegister ? 'login' : 'register')}
+                className="font-semibold text-[#D94848] dark:text-[#FF8282] hover:underline"
+              >
+                {isRegister ? 'Đăng nhập' : 'Đăng ký'}
+              </button>
+            </p>
+          </div>
+
+          <div className="text-center text-[11px] text-[#9A9AB0]">
+            UniCo · KnosPay Escrow
+          </div>
+        </section>
+      </div>
+
+      {/* ==================== MOBILE FULL-SCREEN (< lg) ==================== */}
+      <div className="lg:hidden relative min-h-[100svh] flex flex-col justify-between overflow-hidden px-6 pt-5 pb-8">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 -top-24 h-72 w-72 rounded-full auth-mobile-orb blur-xl"
+        />
+
+        <div className="relative z-10 flex items-center justify-between">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            aria-label="Về trang chủ"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/70 dark:bg-[#1B1C26]/70 backdrop-blur-md text-[#14141A] dark:text-white shadow-sm"
+          >
+            <ChevronLeft className="h-5 w-5" strokeWidth={2} />
+          </button>
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label="Đổi giao diện sáng tối"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/70 dark:bg-[#1B1C26]/70 backdrop-blur-md text-[#4A4A5A] dark:text-[#C5C5D6] shadow-sm"
+          >
+            {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+          </button>
+        </div>
+
+        <div className="relative z-10 my-auto py-8 space-y-6">
+          <div className="space-y-1.5">
+            <UnicoLogo variant="mark" className="h-6 mb-2" />
+            <h1 className="text-3xl font-semibold tracking-tight">
+              {isRegister ? 'Tạo tài khoản' : 'Đăng nhập'}
+            </h1>
+            <p className="text-xs text-[#6A6A7D] dark:text-[#9A9AB0]">
+              {isRegister ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? '}
+              <button
+                type="button"
+                onClick={() => switchMode(isRegister ? 'login' : 'register')}
+                className="font-semibold text-[#D94848] dark:text-[#FF8282]"
+              >
+                {isRegister ? 'Đăng nhập' : 'Đăng ký'}
+              </button>
+            </p>
+          </div>
+
+          {!isRegister ? (
+            <form onSubmit={handleLoginSubmit} className="space-y-3.5">
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
+                <input
+                  required
+                  type="text"
+                  value={loginForm.contact}
+                  onChange={(e) => setLoginForm({ ...loginForm, contact: e.target.value })}
+                  placeholder="Email hoặc SĐT"
+                  className="h-12 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                />
+              </div>
+
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={loginForm.password}
+                  onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                  placeholder="Mật khẩu"
+                  className="h-12 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-11 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8A8AA0]"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="submit"
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[#E05252] dark:bg-[#F57B7B] px-6 text-sm font-medium text-white dark:text-[#14141A] shadow-[0_10px_22px_-6px_rgba(224,82,82,0.55)] active:scale-[0.98] transition-all"
+                >
+                  <span>Đăng nhập</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={2} />
+                </button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleRegisterSubmit} className="space-y-3">
+              <div className="relative">
+                <User className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
+                <input
+                  required
+                  type="text"
+                  value={registerForm.name}
+                  onChange={(e) => setRegisterForm({ ...registerForm, name: e.target.value })}
+                  placeholder="Họ và tên"
+                  className="h-11 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {['Học sinh THPT', 'Sinh viên ĐH-CĐ'].map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setRegisterForm({ ...registerForm, role: r })}
+                    className={`inline-flex h-10 items-center justify-center gap-1.5 rounded-full text-xs font-medium border transition-colors ${
+                      registerForm.role === r
+                        ? 'border-[#E05252] bg-[#E05252]/10 text-[#D94848] dark:border-[#F57B7B] dark:bg-[#F57B7B]/15 dark:text-[#FF8282]'
+                        : 'border-black/10 dark:border-white/10 text-[#6A6A7D] dark:text-[#9A9AB0]'
+                    }`}
+                  >
+                    <GraduationCap className="h-3.5 w-3.5" />
+                    <span>{r === 'Học sinh THPT' ? 'THPT' : 'ĐH-CĐ'}</span>
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative">
+                <School className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
+                <input
+                  required
+                  type="text"
+                  value={registerForm.school}
+                  onChange={(e) => setRegisterForm({ ...registerForm, school: e.target.value })}
+                  placeholder="Trường đang học"
+                  className="h-11 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                />
+              </div>
+
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
+                <input
+                  required
+                  type="text"
+                  value={registerForm.contact}
+                  onChange={(e) => setRegisterForm({ ...registerForm, contact: e.target.value })}
+                  placeholder="Email hoặc SĐT"
+                  className="h-11 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                />
+              </div>
+
+              <div className="relative">
+                <Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  value={registerForm.password}
+                  onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
+                  placeholder="Mật khẩu"
+                  className="h-11 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-11 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8A8AA0]"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+
+              <div className="flex justify-end pt-2">
+                <button
+                  type="submit"
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[#E05252] dark:bg-[#F57B7B] px-6 text-sm font-medium text-white dark:text-[#14141A] shadow-[0_10px_22px_-6px_rgba(224,82,82,0.55)] active:scale-[0.98] transition-all"
+                >
+                  <span>Đăng ký</span>
+                  <ArrowRight className="h-4 w-4" strokeWidth={2} />
+                </button>
+              </div>
+            </form>
+          )}
+        </div>
+
+        <div className="relative z-10 space-y-2.5">
+          <div className="text-center text-[11px] text-[#8A8AA0]">Đăng nhập nhanh</div>
+          {quickAuthButtons}
+        </div>
+      </div>
     </div>
   );
 }

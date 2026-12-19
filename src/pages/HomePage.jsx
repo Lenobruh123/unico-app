@@ -36,7 +36,7 @@ const SORT_OPTIONS = [
   { value: 'price-desc', label: 'Giá cao đến thấp' }
 ];
 
-export default function HomePage({ onSelectListing, onNotify }) {
+export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
   const {
     viewport,
     isMobile,
@@ -380,6 +380,7 @@ export default function HomePage({ onSelectListing, onNotify }) {
                   compact={isMobile && mobileGridCols === '2'}
                   isLiked={isFavorite(item.id)}
                   onSelect={onSelectListing}
+                  onContact={onOpenChat}
                   onToggleFavorite={(prod) => {
                     const res = toggleFavorite(prod);
                     if (onNotify && res?.message) onNotify(res.message);

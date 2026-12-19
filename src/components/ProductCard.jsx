@@ -10,10 +10,37 @@ const TYPE_LABELS = {
   diy: 'Góc DIY'
 };
 
-function ProductCard({ item, onSelect, isLiked = false, onToggleFavorite, compact = false }) {
-  const { isAuthenticated } = useStore();
+function ContactBubbleIcon({ className = 'h-3.5 w-3.5' }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-hidden="true"
+    >
+      <path
+        d="M5.2 4.5H18.8C20.29 4.5 21.5 5.71 21.5 7.2V14.8C21.5 16.29 20.29 17.5 18.8 17.5H9.2L4.5 21V17.5H5.2C3.71 17.5 2.5 16.29 2.5 14.8V7.2C2.5 5.71 3.71 4.5 5.2 4.5Z"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7.75 9.6H16.25M7.75 13H12.75"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+function ProductCard({ item, onSelect, onContact, isLiked = false, onToggleFavorite, compact = false }) {
+  const { isAuthenticated, user } = useStore();
   const remainingStock = typeof item.stock === 'number' ? item.stock : 1;
   const isSoldOut2hand = item.type === '2hand' && remainingStock <= 0;
+  const isOwnListing = Boolean(isAuthenticated && user?.id && item.sellerId === user.id);
   const highlightDetail =
     item.type === 'service'
       ? item.details?.turnaround || item.condition
@@ -130,20 +157,39 @@ function ProductCard({ item, onSelect, isLiked = false, onToggleFavorite, compac
         </div>
 
         <div
-          className={`flex items-center justify-between gap-1 rounded-lg bg-surfaceAlt/75 ${
+          className={`flex items-center justify-between gap-2 rounded-lg bg-surfaceAlt/80 ${
             compact ? 'px-2 py-1.5' : 'px-3 py-2'
           }`}
         >
           <span
-            className={`font-mono font-medium tabular-nums text-ink shrink-0 ${
-              compact ? 'text-[0.8125rem]' : 'text-[0.9375rem]'
+            className={`font-mono font-semibold tabular-nums tracking-tight text-[#D94848] dark:text-[#FF8282] shrink-0 ${
+              compact ? 'text-[0.9375rem]' : 'text-[1.125rem]'
             }`}
           >
             {Number(item.price).toLocaleString('vi-VN')}₫
           </span>
-          <span className="font-mono text-[0.6875rem] tabular-nums text-muted truncate">
-            {item.type === 'service' ? (compact ? 'Đặt lịch' : 'Nhận đặt lịch') : item.type === 'diy' ? (compact ? 'Đặt làm' : 'Nhận làm theo đơn') : remainingStock > 0 ? (compact ? `Còn ${remainingStock}` : `Còn ${remainingStock} sản phẩm`) : 'Hết hàng'}
-          </span>
+
+          {isOwnListing ? (
+            <span className="text-[11px] font-medium text-muted truncate">
+              Tin của bạn
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                if (onContact) onContact(item);
+                else onSelect?.(item);
+              }}
+              aria-label={`Liên hệ người bán ${item.title}`}
+              className={`inline-flex items-center gap-1 rounded-md bg-surface font-medium text-ink shadow-sm hover:bg-ink hover:text-canvas dark:hover:bg-ink dark:hover:text-canvas transition-colors shrink-0 ${
+                compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1 text-xs'
+              }`}
+            >
+              <ContactBubbleIcon className={compact ? 'h-3.5 w-3.5 shrink-0' : 'h-4 w-4 shrink-0'} />
+              <span>Liên hệ</span>
+            </button>
+          )}
         </div>
       </div>
     </article>

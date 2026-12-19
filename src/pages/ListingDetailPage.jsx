@@ -470,6 +470,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
                 item={other}
                 isLiked={isFavorite(other.id)}
                 onSelect={(prod) => navigate(`/listing/${prod.id}`)}
+                onContact={onOpenChat}
                 onToggleFavorite={(prod) => {
                   const res = toggleFavorite(prod);
                   if (onNotify && res?.message) onNotify(res.message);
@@ -500,6 +501,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
                 item={rel}
                 isLiked={isFavorite(rel.id)}
                 onSelect={(prod) => navigate(`/listing/${prod.id}`)}
+                onContact={onOpenChat}
                 onToggleFavorite={(prod) => {
                   const res = toggleFavorite(prod);
                   if (onNotify && res?.message) onNotify(res.message);
