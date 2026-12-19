@@ -1679,14 +1679,18 @@ export const SEED_DATA = {
       "featured": true,
       "sold": 19,
       "stock": null,
-      "image": "./products/prod-27.jpg",
+      "image": "./products/prod-60-fix-1.webp",
       "description": "Sinh viên năm 3 Tự động hóa ĐH Bách Khoa (28.25 điểm khối A00) nhận kèm 1-1 môn Toán & Vật Lý cho các bạn THPT Tùng Thiện, Chu Văn An, Yên Hòa. Có sẵn bộ đề bấm máy Casio fx-580VN X giải nhanh trắc nghiệm.",
       "details": {
         "turnaround": "Buổi học 90 phút - gửi tài liệu PDF trước buổi",
         "revisions": "Hỗ trợ giải đáp bài tập qua chat 24/7",
         "deliveryFormat": "Học trực tiếp tại thư viện hoặc Google Meet + bảng vẽ"
       },
-      "createdAt": "2026-12-13T13:00:00.000Z"
+      "createdAt": "2026-12-13T13:00:00.000Z",
+      "images": [
+        "./products/prod-60-fix-1.webp",
+        "./products/prod-60-fix-2.webp"
+      ]
     },
     {
       "id": "prod-61",
@@ -1704,7 +1708,7 @@ export const SEED_DATA = {
       "featured": true,
       "sold": 27,
       "stock": null,
-      "image": "./products/prod-51.jpg",
+      "image": "./products/prod-61-fix.webp",
       "description": "Nhận cài lại Win 10/11 mượt nhẹ, cài trọn bộ Word/Excel/PowerPoint, AutoCAD, VS Code, dọn bụi quạt gió và tra keo tản nhiệt Arctic MX-4 cho laptop sinh viên. Làm trực tiếp trước mặt hoặc qua KnosPay bảo hành 30 ngày.",
       "details": {
         "turnaround": "45 - 60 phút lấy ngay tại phòng hoặc quán cà phê",
@@ -1729,14 +1733,18 @@ export const SEED_DATA = {
       "featured": true,
       "sold": 23,
       "stock": null,
-      "image": "./products/prod-56.jpg",
+      "image": "./products/prod-62-fix-1.webp",
       "description": "Nhận thiết kế slide PowerPoint / Canva tối giản, có animation mượt, infographic trực quan cho bài thuyết trình môn học, dự án khởi nghiệp HSSV hoặc poster truyền thông CLB. Gửi kèm file gốc chỉnh sửa thoải mái.",
       "details": {
         "turnaround": "12 - 24 giờ tùy số lượng slide",
         "revisions": "Chỉnh sửa không giới hạn đến khi thuyết trình",
         "deliveryFormat": "File .PPTX + link Canva editable qua Drive"
       },
-      "createdAt": "2026-12-13T13:20:00.000Z"
+      "createdAt": "2026-12-13T13:20:00.000Z",
+      "images": [
+        "./products/prod-62-fix-1.webp",
+        "./products/prod-62-fix-2.webp"
+      ]
     },
     {
       "id": "prod-63",
@@ -1754,14 +1762,18 @@ export const SEED_DATA = {
       "featured": false,
       "sold": 11,
       "stock": null,
-      "image": "./products/prod-11.jpg",
+      "image": "./products/prod-63-fix-1.webp",
       "description": "Nhận bấm part bằng kìm 2 lưỡi chuyên dụng không để lại vết trắng, chà nhám mịn, kẻ lằn chìm panel line, dán decal nước và phủ mờ topcoat cho các bạn bận ôn thi chưa có thời gian ráp kit.",
       "details": {
         "turnaround": "2 - 4 ngày tùy cấp độ HG/RG/MG",
         "revisions": "Gửi ảnh tiến độ từng phần trước khi giao",
         "deliveryFormat": "Giao tận tay tại trường hoặc đóng hộp xốp chống va đập"
       },
-      "createdAt": "2026-12-13T13:30:00.000Z"
+      "createdAt": "2026-12-13T13:30:00.000Z",
+      "images": [
+        "./products/prod-63-fix-1.webp",
+        "./products/prod-63-fix-2.webp"
+      ]
     },
     {
       "id": "prod-64",
@@ -1779,14 +1791,18 @@ export const SEED_DATA = {
       "featured": true,
       "sold": 31,
       "stock": 6,
-      "image": "./products/prod-21.jpg",
+      "image": "./products/prod-64-fix-1.webp",
       "description": "Hoa len milk cotton 125g sợi mềm mịn, phối giấy gói Hàn Quốc kèm thiệp viết tay miễn phí. Giữ được mãi không héo, cực hợp tặng lễ tri ân, kỷ yếu hoặc sinh nhật bạn cùng lớp.",
       "details": {
         "leadTime": "Có sẵn mẫu 3-5 bông hoặc đặt phối màu 1 ngày",
         "customizable": "Tùy chọn màu giấy gói và thiệp chúc mừng miễn phí",
         "material": "Len Milk Cotton 5 sợi + kẽm cành bọc len"
       },
-      "createdAt": "2026-12-13T13:40:00.000Z"
+      "createdAt": "2026-12-13T13:40:00.000Z",
+      "images": [
+        "./products/prod-64-fix-1.webp",
+        "./products/prod-64-fix-2.webp"
+      ]
     },
     {
       "id": "prod-65",
@@ -1804,14 +1820,18 @@ export const SEED_DATA = {
       "featured": false,
       "sold": 42,
       "stock": 15,
-      "image": "./products/prod-22.jpg",
+      "image": "./products/prod-65-fix-1.webp",
       "description": "Móc khóa len amigurumi nhỏ xinh gắn khoen inox chắc chắn treo balo, chìa khóa phòng trọ hoặc xe đạp điện. Nhận làm số lượng lớn làm quà lưu niệm cho cả lớp hoặc CLB.",
       "details": {
         "leadTime": "1 - 2 ngày (giảm 10% khi đặt từ 5 chiếc)",
         "customizable": "Chọn màu mũ, màu áo và thêu chữ cái đầu tên",
         "material": "Len cotton Việt Nam + bông gòn bi Hàn Quốc"
       },
-      "createdAt": "2026-12-13T13:50:00.000Z"
+      "createdAt": "2026-12-13T13:50:00.000Z",
+      "images": [
+        "./products/prod-65-fix-1.webp",
+        "./products/prod-65-fix-2.webp"
+      ]
     },
     {
       "id": "prod-66",
@@ -1829,14 +1849,18 @@ export const SEED_DATA = {
       "featured": true,
       "sold": 14,
       "stock": null,
-      "image": "./products/prod-35.jpg",
+      "image": "./products/prod-66-fix-1.webp",
       "description": "Nhận chụp ảnh chân dung cá nhân, nhóm bạn thân 2-4 người, ảnh profile LinkedIn/CV bằng máy ảnh mirrorless ống kính khẩu lớn. Hỗ trợ hướng dẫn tạo dáng tự nhiên, trả toàn bộ file gốc ngay sau buổi chụp.",
       "details": {
         "turnaround": "48 giờ trả full bộ ảnh chỉnh màu qua Google Drive",
         "revisions": "Chỉnh lại tone màu theo yêu cầu 2 lần",
         "deliveryFormat": "Link Google Drive chất lượng cao không nén"
       },
-      "createdAt": "2026-12-13T14:00:00.000Z"
+      "createdAt": "2026-12-13T14:00:00.000Z",
+      "images": [
+        "./products/prod-66-fix-1.webp",
+        "./products/prod-66-fix-2.webp"
+      ]
     },
     {
       "id": "prod-67",
@@ -1854,7 +1878,7 @@ export const SEED_DATA = {
       "featured": false,
       "sold": 9,
       "stock": 0,
-      "image": "./products/prod-27.jpg",
+      "image": "./products/prod-67-fix.webp",
       "description": "Trọn bộ 4 cuốn giáo trình và sách bài tập đại cương năm nhất HUST kèm tập đề cương ôn thi giữa kỳ, cuối kỳ có lời giải chi tiết viết tay cực dễ hiểu.",
       "details": {
         "usageDuration": "Dùng xong kỳ 1 năm nhất",
@@ -1878,7 +1902,7 @@ export const SEED_DATA = {
       "featured": false,
       "sold": 4,
       "stock": 0,
-      "image": "./products/prod-57.jpg",
+      "image": "./products/prod-68-fix.webp",
       "description": "Đèn LED để bàn gập gọn màu trắng, chỉnh được ánh sáng trắng/vàng/trung tính và tăng giảm độ sáng cảm ứng. Tích hợp khay cắm bút và giá đỡ điện thoại tiện lợi.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
@@ -1889,7 +1913,7 @@ export const SEED_DATA = {
     {
       "id": "prod-69",
       "title": "Balo laptop chống nước 15.6 inch ngăn chống sốc dày dặn cho sinh viên",
-      "category": "Sách & Dụng cụ học tập",
+      "category": "Thời trang & Phụ kiện",
       "type": "2hand",
       "price": 140000,
       "oldPrice": 320000,
@@ -1902,7 +1926,7 @@ export const SEED_DATA = {
       "featured": false,
       "sold": 3,
       "stock": 0,
-      "image": "./products/prod-02.jpg",
+      "image": "./products/prod-69-fix.webp",
       "description": "Balo vải Oxford trượt nước màu đen tối giản, đệm lưng thoáng khí và ngăn riêng đựng laptop 15.6 inch cùng sách vở khổ A4. Đổi sang balo du lịch lớn hơn nên nhượng lại.",
       "details": {
         "usageDuration": "Đã dùng 1 học kỳ",
@@ -1913,7 +1937,7 @@ export const SEED_DATA = {
     {
       "id": "prod-70",
       "title": "Kệ sách gỗ để bàn lắp ghép 4 tầng màu trắng kem decor góc học tập KTX",
-      "category": "Hoa Len & DIY",
+      "category": "Mô hình & DIY",
       "type": "diy",
       "price": 125000,
       "oldPrice": 220000,
@@ -1926,7 +1950,7 @@ export const SEED_DATA = {
       "featured": false,
       "sold": 16,
       "stock": 4,
-      "image": "./products/prod-57.jpg",
+      "image": "./products/prod-70-fix.webp",
       "description": "Kệ sách mini để bàn học tự lắp ghép kèm đầy đủ ốc vít và tua-vít nhỏ, chia nhiều ngăn để giáo trình, hộp bút, mô hình và chậu cây mini gọn gàng.",
       "details": {
         "leadTime": "Có sẵn hàng tại KTX Bách Khoa",
@@ -1951,14 +1975,18 @@ export const SEED_DATA = {
       "featured": true,
       "sold": 18,
       "stock": null,
-      "image": "./products/prod-40.jpg",
+      "image": "./products/prod-71-fix-1.webp",
       "description": "Sinh viên năm cuối Ngôn ngữ Anh HANU nhận review, viết lại CV tiếng Anh chuẩn ATS ứng tuyển thực tập/CLB quốc tế và luyện phản xạ Speaking 1-1 theo chủ đề học đường.",
       "details": {
         "turnaround": "Trả bản sửa CV trong 24h hoặc luyện nói 60 phút/buổi",
         "revisions": "Sửa lại CV 2 vòng sau khi nhận feedback",
         "deliveryFormat": "File Google Docs comment chi tiết + Meet"
       },
-      "createdAt": "2026-12-13T14:25:00.000Z"
+      "createdAt": "2026-12-13T14:25:00.000Z",
+      "images": [
+        "./products/prod-71-fix-1.webp",
+        "./products/prod-71-fix-2.webp"
+      ]
     },
     {
       "id": "prod-72",
@@ -1976,7 +2004,7 @@ export const SEED_DATA = {
       "featured": false,
       "sold": 2,
       "stock": 0,
-      "image": "./products/prod-24.jpg",
+      "image": "./products/prod-72-fix.webp",
       "description": "Bảng vẽ Wacom CTL-472 siêu nhẹ dùng để viết bảng online khi dạy gia sư, ghi chú OneNote hoặc vẽ minh họa đồ án. Đầy đủ cáp micro-USB, bút không cần sạc pin và 3 ngòi dự phòng.",
       "details": {
         "usageDuration": "Đã dùng dạy gia sư 1 kỳ",
@@ -6873,7 +6901,7 @@ export const SEED_DATA = {
         "./products/prod-256.webp",
         "./products/prod-256-2.webp"
       ],
-      "description": "Bộ giáo trình & đề cương ôn thi. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh KTX ĐH FPT Hòa Lạc để kiểm tra máy/đồ tận tay.",
+      "description": "Bộ giáo trình & đề cương ôn thi. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh KTX ĐH FPT Hòa Lạc để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại KTX ĐH FPT Hòa Lạc"
@@ -6900,7 +6928,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-257.webp"
       ],
-      "description": "Bộ giáo trình & đề cương ôn thi. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Bộ giáo trình & đề cương ôn thi. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Quang Trung / Sơn Tây"
@@ -6927,7 +6955,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-258.webp"
       ],
-      "description": "Giáo trình đại cương pass nhanh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng Trần Phú / Hà Đông để kiểm tra máy/đồ tận tay.",
+      "description": "Giáo trình đại cương pass nhanh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng Trần Phú / Hà Đông để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng Trần Phú / Hà Đông"
@@ -6954,7 +6982,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-259.webp"
       ],
-      "description": "Giáo trình đại cương pass nhanh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Khu vực Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Giáo trình đại cương pass nhanh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Khu vực Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Khu vực Chùa Thông / Sơn Tây"
@@ -6981,7 +7009,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-260.webp"
       ],
-      "description": "Sách giáo trình kèm ghi chú gọn. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện để kiểm tra máy/đồ tận tay.",
+      "description": "Sách giáo trình kèm ghi chú gọn. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện"
@@ -7008,7 +7036,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-261.webp"
       ],
-      "description": "Bộ giáo trình & đề cương ôn thi. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Bộ giáo trình & đề cương ôn thi. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây"
@@ -7035,7 +7063,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-262.webp"
       ],
-      "description": "Bộ giáo trình & đề cương ôn thi. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Xuân Khanh (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Bộ giáo trình & đề cương ôn thi. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Xuân Khanh (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Xuân Khanh (Sơn Tây)"
@@ -7062,7 +7090,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-263.webp"
       ],
-      "description": "Bộ giáo trình & đề cương ôn thi. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Bộ giáo trình & đề cương ôn thi. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây"
@@ -7089,7 +7117,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-264.webp"
       ],
-      "description": "Giáo trình đại cương pass nhanh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Giáo trình đại cương pass nhanh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -7116,7 +7144,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-265.webp"
       ],
-      "description": "Sách giáo trình kèm ghi chú gọn. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Khu vực Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Sách giáo trình kèm ghi chú gọn. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Khu vực Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Khu vực Chùa Thông / Sơn Tây"
@@ -7143,7 +7171,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-266.webp"
       ],
-      "description": "Giáo trình đại học cũ còn sạch. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Giáo trình đại học cũ còn sạch. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Chùa Thông / Sơn Tây"
@@ -7170,7 +7198,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-267.webp"
       ],
-      "description": "Giáo trình đại học cũ còn sạch. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Giáo trình đại học cũ còn sạch. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây"
@@ -7197,7 +7225,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-268.webp"
       ],
-      "description": "Sách giáo trình kèm ghi chú gọn. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng Chùa Láng / FTU để kiểm tra máy/đồ tận tay.",
+      "description": "Sách giáo trình kèm ghi chú gọn. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng Chùa Láng / FTU để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng Chùa Láng / FTU"
@@ -7224,7 +7252,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-269.webp"
       ],
-      "description": "Giáo trình đại cương pass nhanh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Giáo trình đại cương pass nhanh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -7251,7 +7279,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-270.webp"
       ],
-      "description": "Giáo trình đại học cũ còn sạch. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Giáo trình đại học cũ còn sạch. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Chùa Thông / Sơn Tây"
@@ -7278,7 +7306,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-271.webp"
       ],
-      "description": "Sách giáo trình kèm ghi chú gọn. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Khu vực Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Sách giáo trình kèm ghi chú gọn. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Khu vực Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Khu vực Chùa Thông / Sơn Tây"
@@ -7305,7 +7333,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-272.webp"
       ],
-      "description": "Sách giáo trình kèm ghi chú gọn. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Sách giáo trình kèm ghi chú gọn. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Ngã tư Chùa Thông / Sơn Tây"
@@ -7332,7 +7360,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-273.webp"
       ],
-      "description": "Giáo trình đại cương pass nhanh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng chính ĐH FPT Hòa Lạc để kiểm tra máy/đồ tận tay.",
+      "description": "Giáo trình đại cương pass nhanh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng chính ĐH FPT Hòa Lạc để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng chính ĐH FPT Hòa Lạc"
@@ -7359,7 +7387,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-274.webp"
       ],
-      "description": "Sách giáo trình kèm ghi chú gọn. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Sách giáo trình kèm ghi chú gọn. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Lê Lợi / Trung tâm Sơn Tây"
@@ -7386,7 +7414,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-275.webp"
       ],
-      "description": "Bộ giáo trình & đề cương ôn thi. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện để kiểm tra máy/đồ tận tay.",
+      "description": "Bộ giáo trình & đề cương ôn thi. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện"
@@ -7413,7 +7441,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-276.webp"
       ],
-      "description": "Bộ giáo trình & đề cương ôn thi. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng Parabol / KTX Bách Khoa để kiểm tra máy/đồ tận tay.",
+      "description": "Bộ giáo trình & đề cương ôn thi. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng Parabol / KTX Bách Khoa để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng Parabol / KTX Bách Khoa"
@@ -7440,7 +7468,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-277.webp"
       ],
-      "description": "Giáo trình đại cương pass nhanh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng Trần Phú / Hà Đông để kiểm tra máy/đồ tận tay.",
+      "description": "Giáo trình đại cương pass nhanh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng Trần Phú / Hà Đông để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng Trần Phú / Hà Đông"
@@ -7467,7 +7495,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-278.webp"
       ],
-      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Ngã tư Xuân Khanh / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Ngã tư Xuân Khanh / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Ngã tư Xuân Khanh / Sơn Tây"
@@ -7494,7 +7522,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-279.webp"
       ],
-      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -7523,7 +7551,7 @@ export const SEED_DATA = {
         "./products/prod-280-2.webp",
         "./products/prod-280-3.webp"
       ],
-      "description": "Giày 2hand ít đi thanh lý giá học sinh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Giày 2hand ít đi thanh lý giá học sinh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Chùa Thông / Sơn Tây"
@@ -7550,7 +7578,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-281.webp"
       ],
-      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -7577,7 +7605,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-282.webp"
       ],
-      "description": "Pass giày đi học / sneaker cũ giữ sạch. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Pass giày đi học / sneaker cũ giữ sạch. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Chùa Thông / Sơn Tây"
@@ -7604,7 +7632,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-283.webp"
       ],
-      "description": "Giày 2hand ít đi thanh lý giá học sinh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Giày 2hand ít đi thanh lý giá học sinh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -7631,7 +7659,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-284.webp"
       ],
-      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -7658,7 +7686,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-285.webp"
       ],
-      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -7685,7 +7713,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-286.webp"
       ],
-      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -7712,7 +7740,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-287.webp"
       ],
-      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng Parabol / KTX Bách Khoa để kiểm tra máy/đồ tận tay.",
+      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng Parabol / KTX Bách Khoa để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng Parabol / KTX Bách Khoa"
@@ -7739,7 +7767,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-288.webp"
       ],
-      "description": "Pass giày đi học / sneaker cũ giữ sạch. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Khu vực Chùa Thông / THPT Tùng Thiện để kiểm tra máy/đồ tận tay.",
+      "description": "Pass giày đi học / sneaker cũ giữ sạch. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Khu vực Chùa Thông / THPT Tùng Thiện để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Khu vực Chùa Thông / THPT Tùng Thiện"
@@ -7767,7 +7795,7 @@ export const SEED_DATA = {
         "./products/prod-289.webp",
         "./products/prod-289-2.webp"
       ],
-      "description": "Giày 2hand ít đi thanh lý giá học sinh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Khu vực Chùa Thông / THPT Tùng Thiện để kiểm tra máy/đồ tận tay.",
+      "description": "Giày 2hand ít đi thanh lý giá học sinh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Khu vực Chùa Thông / THPT Tùng Thiện để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Khu vực Chùa Thông / THPT Tùng Thiện"
@@ -7794,7 +7822,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-290.webp"
       ],
-      "description": "Pass giày đi học / sneaker cũ giữ sạch. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Xuân Khanh (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Pass giày đi học / sneaker cũ giữ sạch. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Xuân Khanh (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Xuân Khanh (Sơn Tây)"
@@ -7821,7 +7849,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-291.webp"
       ],
-      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Ngã tư Chùa Thông / Sơn Tây"
@@ -7848,7 +7876,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-292.webp"
       ],
-      "description": "Giày 2hand ít đi thanh lý giá học sinh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Giày 2hand ít đi thanh lý giá học sinh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây"
@@ -7875,7 +7903,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-293.webp"
       ],
-      "description": "Giày 2hand ít đi thanh lý giá học sinh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện để kiểm tra máy/đồ tận tay.",
+      "description": "Giày 2hand ít đi thanh lý giá học sinh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện"
@@ -7902,7 +7930,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-294.webp"
       ],
-      "description": "Pass giày đi học / sneaker cũ giữ sạch. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng Chùa Láng / FTU để kiểm tra máy/đồ tận tay.",
+      "description": "Pass giày đi học / sneaker cũ giữ sạch. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng Chùa Láng / FTU để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng Chùa Láng / FTU"
@@ -7930,7 +7958,7 @@ export const SEED_DATA = {
         "./products/prod-295.webp",
         "./products/prod-295-2.webp"
       ],
-      "description": "Pass giày đi học / sneaker cũ giữ sạch. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Pass giày đi học / sneaker cũ giữ sạch. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Quang Trung / Sơn Tây"
@@ -7957,7 +7985,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-296.webp"
       ],
-      "description": "Pass giày đi học / sneaker cũ giữ sạch. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Pass giày đi học / sneaker cũ giữ sạch. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây"
@@ -7985,7 +8013,7 @@ export const SEED_DATA = {
         "./products/prod-297.webp",
         "./products/prod-297-2.webp"
       ],
-      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Giày thể thao 2hand đế còn đẹp. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Ngã tư Chùa Thông / Sơn Tây"
@@ -8012,7 +8040,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-298.webp"
       ],
-      "description": "Giày 2hand ít đi thanh lý giá học sinh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Giày 2hand ít đi thanh lý giá học sinh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -8039,7 +8067,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-299.webp"
       ],
-      "description": "Pass giày đi học / sneaker cũ giữ sạch. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Pass giày đi học / sneaker cũ giữ sạch. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây"
@@ -8067,7 +8095,7 @@ export const SEED_DATA = {
         "./products/prod-300.webp",
         "./products/prod-300-2.webp"
       ],
-      "description": "Giày 2hand ít đi thanh lý giá học sinh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Giày 2hand ít đi thanh lý giá học sinh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -8095,7 +8123,7 @@ export const SEED_DATA = {
         "./products/prod-301.webp",
         "./products/prod-301-2.webp"
       ],
-      "description": "Pass gọng kính / kính râm 2hand. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Pass gọng kính / kính râm 2hand. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Ngã tư Chùa Thông / Sơn Tây"
@@ -8123,7 +8151,7 @@ export const SEED_DATA = {
         "./products/prod-302.webp",
         "./products/prod-302-2.webp"
       ],
-      "description": "Kính thời trang cá nhân còn mới. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Kính thời trang cá nhân còn mới. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Quang Trung / Sơn Tây"
@@ -8151,7 +8179,7 @@ export const SEED_DATA = {
         "./products/prod-303.webp",
         "./products/prod-303-2.webp"
       ],
-      "description": "Kính thời trang cá nhân còn mới. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Xuân Khanh (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Kính thời trang cá nhân còn mới. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Xuân Khanh (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Xuân Khanh (Sơn Tây)"
@@ -8179,7 +8207,7 @@ export const SEED_DATA = {
         "./products/prod-304.webp",
         "./products/prod-304-2.webp"
       ],
-      "description": "Kính mắt cũ form đẹp ít đeo. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Kính mắt cũ form đẹp ít đeo. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Quang Trung / Sơn Tây"
@@ -8206,7 +8234,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-305.webp"
       ],
-      "description": "Kính thời trang cá nhân còn mới. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Ngã tư Xuân Khanh / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Kính thời trang cá nhân còn mới. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Ngã tư Xuân Khanh / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Ngã tư Xuân Khanh / Sơn Tây"
@@ -8233,7 +8261,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-306.webp"
       ],
-      "description": "Kính mắt cũ form đẹp ít đeo. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Kính mắt cũ form đẹp ít đeo. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Chùa Thông / Sơn Tây"
@@ -8260,7 +8288,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-307.webp"
       ],
-      "description": "Kính mắt cũ form đẹp ít đeo. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng Chùa Láng / FTU để kiểm tra máy/đồ tận tay.",
+      "description": "Kính mắt cũ form đẹp ít đeo. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng Chùa Láng / FTU để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng Chùa Láng / FTU"
@@ -8287,7 +8315,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-308.webp"
       ],
-      "description": "Kính thời trang cá nhân còn mới. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh KTX ĐH FPT Hòa Lạc để kiểm tra máy/đồ tận tay.",
+      "description": "Kính thời trang cá nhân còn mới. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh KTX ĐH FPT Hòa Lạc để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại KTX ĐH FPT Hòa Lạc"
@@ -8314,7 +8342,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-309.webp"
       ],
-      "description": "Kính mắt cũ form đẹp ít đeo. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Kính mắt cũ form đẹp ít đeo. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -8341,7 +8369,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-310.webp"
       ],
-      "description": "Kính thời trang cá nhân còn mới. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Kính thời trang cá nhân còn mới. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây (Sơn Tây)"
@@ -8369,7 +8397,7 @@ export const SEED_DATA = {
         "./products/prod-311.webp",
         "./products/prod-311-2.webp"
       ],
-      "description": "Kính thời trang cá nhân còn mới. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Kính thời trang cá nhân còn mới. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Ngã tư Chùa Thông / Sơn Tây"
@@ -8396,7 +8424,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-312.webp"
       ],
-      "description": "Kính mắt cũ form đẹp ít đeo. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Ngã tư Xuân Khanh / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Kính mắt cũ form đẹp ít đeo. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Ngã tư Xuân Khanh / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Ngã tư Xuân Khanh / Sơn Tây"
@@ -8423,7 +8451,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-313.webp"
       ],
-      "description": "Pass gọng kính / kính râm 2hand. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện để kiểm tra máy/đồ tận tay.",
+      "description": "Pass gọng kính / kính râm 2hand. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện"
@@ -8451,7 +8479,7 @@ export const SEED_DATA = {
         "./products/prod-314.webp",
         "./products/prod-314-2.webp"
       ],
-      "description": "Kính mắt cũ form đẹp ít đeo. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Kính mắt cũ form đẹp ít đeo. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây"
@@ -8478,7 +8506,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-315.webp"
       ],
-      "description": "Kính mắt cũ form đẹp ít đeo. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng Xuân Thủy / ĐHQG để kiểm tra máy/đồ tận tay.",
+      "description": "Kính mắt cũ form đẹp ít đeo. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng Xuân Thủy / ĐHQG để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng Xuân Thủy / ĐHQG"
@@ -9958,7 +9986,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-369.webp"
       ],
-      "description": "Pass mỹ phẩm cá nhân không hợp da. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Pass mỹ phẩm cá nhân không hợp da. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Ngã tư Chùa Thông / Sơn Tây"
@@ -9985,7 +10013,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-370.webp"
       ],
-      "description": "Mỹ phẩm pass lại còn nhiều dùng thử 1-2 lần. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Xuân Khanh (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Mỹ phẩm pass lại còn nhiều dùng thử 1-2 lần. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Xuân Khanh (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Xuân Khanh (Sơn Tây)"
@@ -10012,7 +10040,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-371.webp"
       ],
-      "description": "Pass mỹ phẩm cá nhân không hợp da. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Pass mỹ phẩm cá nhân không hợp da. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây (Sơn Tây)"
@@ -10040,7 +10068,7 @@ export const SEED_DATA = {
         "./products/prod-372.webp",
         "./products/prod-372-2.webp"
       ],
-      "description": "Pass mỹ phẩm cá nhân không hợp da. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Pass mỹ phẩm cá nhân không hợp da. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện / Sơn Tây"
@@ -10068,7 +10096,7 @@ export const SEED_DATA = {
         "./products/prod-373.webp",
         "./products/prod-373-2.webp"
       ],
-      "description": "Pass mỹ phẩm cá nhân không hợp da. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Pass mỹ phẩm cá nhân không hợp da. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây (Sơn Tây)"
@@ -10095,7 +10123,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-374.webp"
       ],
-      "description": "Mỹ phẩm pass lại còn nhiều dùng thử 1-2 lần. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Mỹ phẩm pass lại còn nhiều dùng thử 1-2 lần. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Ngã tư Chùa Thông / Sơn Tây"
@@ -10122,7 +10150,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-375.webp"
       ],
-      "description": "Mỹ phẩm pass lại còn nhiều dùng thử 1-2 lần. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Mỹ phẩm pass lại còn nhiều dùng thử 1-2 lần. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -10149,7 +10177,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-376.webp"
       ],
-      "description": "Đồ skincare / trang điểm chính hãng pass nhanh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng Chùa Láng / FTU để kiểm tra máy/đồ tận tay.",
+      "description": "Đồ skincare / trang điểm chính hãng pass nhanh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng Chùa Láng / FTU để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng Chùa Láng / FTU"
@@ -10176,7 +10204,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-377.webp"
       ],
-      "description": "Mỹ phẩm pass lại còn nhiều dùng thử 1-2 lần. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Mỹ phẩm pass lại còn nhiều dùng thử 1-2 lần. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Quang Trung / Sơn Tây"
@@ -10203,7 +10231,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-378.webp"
       ],
-      "description": "Pass mỹ phẩm cá nhân không hợp da. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Pass mỹ phẩm cá nhân không hợp da. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Ngã tư Chùa Thông / Sơn Tây"
@@ -10230,7 +10258,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-379.webp"
       ],
-      "description": "Pass mỹ phẩm cá nhân không hợp da. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Pass mỹ phẩm cá nhân không hợp da. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Lê Lợi / Trung tâm Sơn Tây"
@@ -10257,7 +10285,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-380.webp"
       ],
-      "description": "Đồ skincare / trang điểm chính hãng pass nhanh. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng Chùa Láng / FTU để kiểm tra máy/đồ tận tay.",
+      "description": "Đồ skincare / trang điểm chính hãng pass nhanh. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng Chùa Láng / FTU để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng Chùa Láng / FTU"
@@ -10284,7 +10312,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-381.webp"
       ],
-      "description": "Pass mỹ phẩm cá nhân không hợp da. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng Parabol / KTX Bách Khoa để kiểm tra máy/đồ tận tay.",
+      "description": "Pass mỹ phẩm cá nhân không hợp da. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng Parabol / KTX Bách Khoa để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng Parabol / KTX Bách Khoa"
@@ -10311,7 +10339,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-382.webp"
       ],
-      "description": "Mỹ phẩm pass lại còn nhiều dùng thử 1-2 lần. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Mỹ phẩm pass lại còn nhiều dùng thử 1-2 lần. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -11375,7 +11403,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-421.webp"
       ],
-      "description": "Pass áo khoác / đồ mặc đi học giá mềm. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Pass áo khoác / đồ mặc đi học giá mềm. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Lê Lợi / Trung tâm Sơn Tây"
@@ -11402,7 +11430,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-422.webp"
       ],
-      "description": "Áo khoác 2hand mặc ấm form đẹp. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng Parabol / KTX Bách Khoa để kiểm tra máy/đồ tận tay.",
+      "description": "Áo khoác 2hand mặc ấm form đẹp. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng Parabol / KTX Bách Khoa để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng Parabol / KTX Bách Khoa"
@@ -11949,7 +11977,7 @@ export const SEED_DATA = {
         "./products/prod-442-2.webp",
         "./products/prod-442-3.webp"
       ],
-      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Lê Lợi / Trung tâm Sơn Tây"
@@ -11977,7 +12005,7 @@ export const SEED_DATA = {
         "./products/prod-443.webp",
         "./products/prod-443-2.webp"
       ],
-      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Lê Lợi / Trung tâm Sơn Tây"
@@ -12004,7 +12032,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-444.webp"
       ],
-      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -12032,7 +12060,7 @@ export const SEED_DATA = {
         "./products/prod-445.webp",
         "./products/prod-445-2.webp"
       ],
-      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -12059,7 +12087,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-446.webp"
       ],
-      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -12087,7 +12115,7 @@ export const SEED_DATA = {
         "./products/prod-447.webp",
         "./products/prod-447-2.webp"
       ],
-      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây"
@@ -12114,7 +12142,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-448.webp"
       ],
-      "description": "Combo sách tham khảo pass lại. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Combo sách tham khảo pass lại. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -12141,7 +12169,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-449.webp"
       ],
-      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -12168,7 +12196,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-450.webp"
       ],
-      "description": "Sách cũ đọc lướt còn mới. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Sách cũ đọc lướt còn mới. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Chùa Thông / Sơn Tây"
@@ -12195,7 +12223,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-451.webp"
       ],
-      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng Chùa Láng / FTU để kiểm tra máy/đồ tận tay.",
+      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng Chùa Láng / FTU để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng Chùa Láng / FTU"
@@ -12222,7 +12250,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-452.webp"
       ],
-      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Lê Lợi / Trung tâm Sơn Tây"
@@ -12250,7 +12278,7 @@ export const SEED_DATA = {
         "./products/prod-453.webp",
         "./products/prod-453-2.webp"
       ],
-      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây"
@@ -12278,7 +12306,7 @@ export const SEED_DATA = {
         "./products/prod-454.webp",
         "./products/prod-454-2.webp"
       ],
-      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Quang Trung / Sơn Tây"
@@ -12305,7 +12333,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-455.webp"
       ],
-      "description": "Combo sách tham khảo pass lại. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Combo sách tham khảo pass lại. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Chùa Thông / Sơn Tây"
@@ -12332,7 +12360,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-456.webp"
       ],
-      "description": "Combo sách tham khảo pass lại. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Xuân Khanh (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Combo sách tham khảo pass lại. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Xuân Khanh (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Xuân Khanh (Sơn Tây)"
@@ -12359,7 +12387,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-457.webp"
       ],
-      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng chính ĐH FPT Hòa Lạc để kiểm tra máy/đồ tận tay.",
+      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng chính ĐH FPT Hòa Lạc để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng chính ĐH FPT Hòa Lạc"
@@ -12386,7 +12414,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-458.webp"
       ],
-      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Quang Trung / Sơn Tây"
@@ -12413,7 +12441,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-459.webp"
       ],
-      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Lê Lợi / Trung tâm Sơn Tây"
@@ -12440,7 +12468,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-460.webp"
       ],
-      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Truyện & sách kỹ năng cũ giữ kỹ. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -12467,7 +12495,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-461.webp"
       ],
-      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Quang Trung / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Quang Trung / Sơn Tây"
@@ -12494,7 +12522,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-462.webp"
       ],
-      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -12521,7 +12549,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-463.webp"
       ],
-      "description": "Sách cũ đọc lướt còn mới. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Khu vực Chùa Thông / THPT Tùng Thiện để kiểm tra máy/đồ tận tay.",
+      "description": "Sách cũ đọc lướt còn mới. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Khu vực Chùa Thông / THPT Tùng Thiện để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Khu vực Chùa Thông / THPT Tùng Thiện"
@@ -12548,7 +12576,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-464.webp"
       ],
-      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Sách học tập cũ không rách trang. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Ngã tư Chùa Thông / Sơn Tây"
@@ -13538,7 +13566,7 @@ export const SEED_DATA = {
         "./products/prod-500-2.webp",
         "./products/prod-500-3.webp"
       ],
-      "description": "Balo đi học cũ chắc chắn nhiều ngăn. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Balo đi học cũ chắc chắn nhiều ngăn. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây"
@@ -13565,7 +13593,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-501.webp"
       ],
-      "description": "Balo đi học cũ chắc chắn nhiều ngăn. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Balo đi học cũ chắc chắn nhiều ngăn. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -13594,7 +13622,7 @@ export const SEED_DATA = {
         "./products/prod-502-2.webp",
         "./products/prod-502-3.webp"
       ],
-      "description": "Balo đi học cũ chắc chắn nhiều ngăn. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Balo đi học cũ chắc chắn nhiều ngăn. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Ngã tư Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Ngã tư Chùa Thông / Sơn Tây"
@@ -13621,7 +13649,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-503.webp"
       ],
-      "description": "Balo đi học cũ chắc chắn nhiều ngăn. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Balo đi học cũ chắc chắn nhiều ngăn. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Phố Lê Lợi / Trung tâm Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Phố Lê Lợi / Trung tâm Sơn Tây"
@@ -13650,7 +13678,7 @@ export const SEED_DATA = {
         "./products/prod-504-2.webp",
         "./products/prod-504-3.webp"
       ],
-      "description": "Balo sinh viên cũ dây khóa còn tốt. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Balo sinh viên cũ dây khóa còn tốt. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây"
@@ -13677,7 +13705,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-505.webp"
       ],
-      "description": "Balo đi học cũ chắc chắn nhiều ngăn. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Balo đi học cũ chắc chắn nhiều ngăn. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -13704,7 +13732,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-506.webp"
       ],
-      "description": "Balo sinh viên cũ dây khóa còn tốt. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng Parabol / KTX Bách Khoa để kiểm tra máy/đồ tận tay.",
+      "description": "Balo sinh viên cũ dây khóa còn tốt. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng Parabol / KTX Bách Khoa để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng Parabol / KTX Bách Khoa"
@@ -13731,7 +13759,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-507.webp"
       ],
-      "description": "Balo sinh viên cũ dây khóa còn tốt. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Khu vực Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Balo sinh viên cũ dây khóa còn tốt. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Khu vực Chùa Thông / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Khu vực Chùa Thông / Sơn Tây"
@@ -13758,7 +13786,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-508.webp"
       ],
-      "description": "Pass balo laptop / túi đeo chéo 2hand. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Pass balo laptop / túi đeo chéo 2hand. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -13785,7 +13813,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-509.webp"
       ],
-      "description": "Balo sinh viên cũ dây khóa còn tốt. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Balo sinh viên cũ dây khóa còn tốt. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -13813,7 +13841,7 @@ export const SEED_DATA = {
         "./products/prod-510.webp",
         "./products/prod-510-2.webp"
       ],
-      "description": "Balo đi học cũ chắc chắn nhiều ngăn. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Balo đi học cũ chắc chắn nhiều ngăn. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 6 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện / Sơn Tây"
@@ -13841,7 +13869,7 @@ export const SEED_DATA = {
         "./products/prod-511.webp",
         "./products/prod-511-2.webp"
       ],
-      "description": "Balo sinh viên cũ dây khóa còn tốt. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Balo sinh viên cũ dây khóa còn tốt. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây (Sơn Tây)"
@@ -13868,7 +13896,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-512.webp"
       ],
-      "description": "Balo đi học cũ chắc chắn nhiều ngăn. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Balo đi học cũ chắc chắn nhiều ngăn. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Tùng Thiện (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Tùng Thiện (Sơn Tây)"
@@ -13895,7 +13923,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-513.webp"
       ],
-      "description": "Pass balo laptop / túi đeo chéo 2hand. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây (Sơn Tây) để kiểm tra máy/đồ tận tay.",
+      "description": "Pass balo laptop / túi đeo chéo 2hand. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Cổng trường THPT Sơn Tây (Sơn Tây) để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Kiểm tra trực tiếp tại Cổng trường THPT Sơn Tây (Sơn Tây)"
@@ -13922,7 +13950,7 @@ export const SEED_DATA = {
       "images": [
         "./products/prod-514.webp"
       ],
-      "description": "Balo sinh viên cũ dây khóa còn tốt. Ảnh chụp thật sản phẩm hiện có, hoạt động bình thường. Ưu tiên giao trực tiếp quanh Ngã tư Xuân Khanh / Sơn Tây để kiểm tra máy/đồ tận tay.",
+      "description": "Balo sinh viên cũ dây khóa còn tốt. Ảnh chụp thật sản phẩm hiện có, còn sạch đẹp, dùng tốt. Ưu tiên giao trực tiếp quanh Ngã tư Xuân Khanh / Sơn Tây để kiểm tra máy/đồ tận tay.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Kiểm tra trực tiếp tại Ngã tư Xuân Khanh / Sơn Tây"
@@ -14282,7 +14310,7 @@ export const SEED_DATA = {
     },
     {
       "id": "prod-527",
-      "title": "LAPTOP DELL CŨ ĐEN XÁM KHÔNG PIN",
+      "title": "Laptop Dell cũ màu đen xám (không pin)",
       "category": "Máy tính & Phụ kiện",
       "type": "2hand",
       "price": 390000,
@@ -14302,7 +14330,7 @@ export const SEED_DATA = {
         "./products/prod-527-2.webp",
         "./products/prod-527-3.webp"
       ],
-      "description": "LAPTOP DELL CŨ ĐEN XÁM KHÔNG PIN. Đồ cá nhân đang sử dụng, ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng trường THPT Tùng Thiện.",
+      "description": "Laptop Dell cũ màu đen xám, hiện không có pin (cắm sạc dùng trực tiếp bình thường). Ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng trường THPT Tùng Thiện.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Test trực tiếp tại Cổng trường THPT Tùng Thiện"
@@ -14311,7 +14339,7 @@ export const SEED_DATA = {
     },
     {
       "id": "prod-528",
-      "title": "Laptop Dell cũ màu đen hư",
+      "title": "Laptop Dell cũ màu đen bị hư (bán xác lấy linh kiện)",
       "category": "Máy tính & Phụ kiện",
       "type": "2hand",
       "price": 500000,
@@ -14330,7 +14358,7 @@ export const SEED_DATA = {
         "./products/prod-528.webp",
         "./products/prod-528-2.webp"
       ],
-      "description": "Laptop Dell cũ màu đen hư. Đồ cá nhân đang sử dụng, ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng Parabol / KTX Bách Khoa.",
+      "description": "Laptop Dell cũ màu đen bị hư, bán xác cho bạn nào cần lấy linh kiện hoặc thực hành sửa chữa. Ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng Parabol / KTX Bách Khoa.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Test trực tiếp tại Cổng Parabol / KTX Bách Khoa"
@@ -14368,7 +14396,7 @@ export const SEED_DATA = {
     },
     {
       "id": "prod-530",
-      "title": "LAPTOP ACER CŨ HỎNG",
+      "title": "Laptop Acer cũ hỏng (bán xác lấy linh kiện)",
       "category": "Máy tính & Phụ kiện",
       "type": "2hand",
       "price": 1800000,
@@ -14387,7 +14415,7 @@ export const SEED_DATA = {
         "./products/prod-530.webp",
         "./products/prod-530-2.webp"
       ],
-      "description": "LAPTOP ACER CŨ HỎNG. Đồ cá nhân đang sử dụng, ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng Trần Phú / Hà Đông.",
+      "description": "Laptop Acer cũ bị hỏng, phù hợp cho sinh viên kỹ thuật lấy linh kiện hoặc học sửa máy. Ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng Trần Phú / Hà Đông.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Test trực tiếp tại Cổng Trần Phú / Hà Đông"
@@ -14426,7 +14454,7 @@ export const SEED_DATA = {
     },
     {
       "id": "prod-532",
-      "title": "Laptop cũ xác hỏng",
+      "title": "Laptop cũ xác hỏng (lấy linh kiện)",
       "category": "Máy tính & Phụ kiện",
       "type": "2hand",
       "price": 800000,
@@ -14445,7 +14473,7 @@ export const SEED_DATA = {
         "./products/prod-532.webp",
         "./products/prod-532-2.webp"
       ],
-      "description": "Laptop cũ xác hỏng. Đồ cá nhân đang sử dụng, ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Khu vực Chùa Thông / THPT Tùng Thiện.",
+      "description": "Xác laptop cũ bị hỏng, phù hợp lấy linh kiện hoặc tập tháo lắp sửa chữa. Ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Khu vực Chùa Thông / THPT Tùng Thiện.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Test trực tiếp tại Khu vực Chùa Thông / THPT Tùng Thiện"
@@ -14514,7 +14542,7 @@ export const SEED_DATA = {
     },
     {
       "id": "prod-535",
-      "title": "Áo khoác ship cod",
+      "title": "Áo khoác 2hand mặc đi học form gọn",
       "category": "Thời trang & Phụ kiện",
       "type": "2hand",
       "price": 150000,
@@ -14535,7 +14563,7 @@ export const SEED_DATA = {
         "./products/prod-535-3.webp",
         "./products/prod-535-4.webp"
       ],
-      "description": "Áo khoác ship cod. Đồ cá nhân đang sử dụng, ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây.",
+      "description": "Áo khoác 2hand cá nhân còn sạch đẹp, ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng trường THPT Sơn Tây.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Test trực tiếp tại Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây"
@@ -15445,7 +15473,7 @@ export const SEED_DATA = {
     },
     {
       "id": "prod-567",
-      "title": "Xe đạp học sinh Nikxus  Thủ Đức",
+      "title": "Xe đạp học sinh Nikxus cũ còn chắc chắn",
       "category": "Xe đi học & Phụ kiện",
       "type": "2hand",
       "price": 500000,
@@ -15464,7 +15492,7 @@ export const SEED_DATA = {
         "./products/prod-567.webp",
         "./products/prod-567-2.webp"
       ],
-      "description": "Xe đạp học sinh Nikxus  Thủ Đức. Đồ cá nhân đang sử dụng, ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng trường THPT Xuân Khanh (Sơn Tây).",
+      "description": "Xe đạp học sinh Nikxus cũ khung chắc chắn, ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng trường THPT Tùng Thiện.",
       "details": {
         "usageDuration": "Đã dùng gần 1 năm",
         "warrantyNote": "Test trực tiếp tại Cổng trường THPT Xuân Khanh (Sơn Tây)"
@@ -15796,7 +15824,7 @@ export const SEED_DATA = {
     },
     {
       "id": "prod-579",
-      "title": "Máy tính cầm tay Casio fx-580VN X Không Nắp",
+      "title": "Máy tính cầm tay Casio fx-580VN X (không nắp)",
       "category": "Sách & Dụng cụ học tập",
       "type": "2hand",
       "price": 200000,
@@ -15815,7 +15843,7 @@ export const SEED_DATA = {
         "./products/prod-579.webp",
         "./products/prod-579-2.webp"
       ],
-      "description": "Máy tính cầm tay Casio fx-580VN X Không Nắp. Đồ cá nhân đang sử dụng, ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng Chùa Láng / FTU.",
+      "description": "Máy tính cầm tay Casio fx-580VN X bị mất nắp trượt, các phím bấm và màn hình hoạt động bình thường. Ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng Chùa Láng / FTU.",
       "details": {
         "usageDuration": "Đã dùng 4 tháng",
         "warrantyNote": "Test trực tiếp tại Cổng Chùa Láng / FTU"
@@ -16964,7 +16992,7 @@ export const SEED_DATA = {
     },
     {
       "id": "prod-619",
-      "title": "Tai nghe Bluetooth Apple AirPods Pro trắng hư tai phải.",
+      "title": "Tai nghe Bluetooth Apple AirPods Pro trắng (hư tai phải)",
       "category": "Âm thanh & Điện tử",
       "type": "2hand",
       "price": 550000,
@@ -16983,7 +17011,7 @@ export const SEED_DATA = {
         "./products/prod-619.webp",
         "./products/prod-619-2.webp"
       ],
-      "description": "Tai nghe Bluetooth Apple AirPods Pro trắng hư tai phải.. Đồ cá nhân đang sử dụng, ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây.",
+      "description": "Tai nghe Apple AirPods Pro màu trắng, tai trái và hộp sạc hoạt động bình thường, riêng tai phải bị hư. Ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây.",
       "details": {
         "usageDuration": "Dùng lướt vài lần",
         "warrantyNote": "Test trực tiếp tại Cổng trường THPT Sơn Tây / Thành cổ Sơn Tây"
@@ -17311,7 +17339,7 @@ export const SEED_DATA = {
     },
     {
       "id": "prod-631",
-      "title": "túi đeo chéo da thật Versace như mới",
+      "title": "Túi đeo chéo da thật Versace như mới",
       "category": "Thời trang & Phụ kiện",
       "type": "2hand",
       "price": 300000,
@@ -17330,7 +17358,7 @@ export const SEED_DATA = {
         "./products/prod-631.webp",
         "./products/prod-631-2.webp"
       ],
-      "description": "túi đeo chéo da thật Versace như mới. Đồ cá nhân đang sử dụng, ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng Chùa Láng / FTU.",
+      "description": "Túi đeo chéo da thật Versace còn như mới, ảnh thật chụp nhiều góc. Xem và nhận trực tiếp quanh Cổng Chùa Láng / FTU.",
       "details": {
         "usageDuration": "Đã dùng 2 tháng",
         "warrantyNote": "Test trực tiếp tại Cổng Chùa Láng / FTU"
@@ -17834,7 +17862,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "./products/prod-27.jpg",
+          "image": "./products/prod-60-fix-1.webp",
           "qty": 2
         }
       ],
@@ -17984,7 +18012,7 @@ export const SEED_DATA = {
           "school": "ĐH Ngoại thương (FTU)",
           "sellerId": "u-sv-ftu",
           "sellerName": "Phạm Khánh Linh",
-          "image": "./products/prod-21.jpg",
+          "image": "./products/prod-64-fix-1.webp",
           "qty": 1
         }
       ],
@@ -18394,7 +18422,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "./products/prod-56.jpg",
+          "image": "./products/prod-62-fix-1.webp",
           "qty": 1
         }
       ],
@@ -18544,7 +18572,7 @@ export const SEED_DATA = {
           "school": "ĐH Hà Nội (HANU)",
           "sellerId": "u-sv-hanu",
           "sellerName": "Ngô Tuấn Kiệt",
-          "image": "./products/prod-40.jpg",
+          "image": "./products/prod-71-fix-1.webp",
           "qty": 1
         }
       ],
@@ -18674,7 +18702,7 @@ export const SEED_DATA = {
           "school": "ĐHQG Hà Nội",
           "sellerId": "u-sv-qghn",
           "sellerName": "Lê Hoàng Nam",
-          "image": "./products/prod-35.jpg",
+          "image": "./products/prod-66-fix-1.webp",
           "qty": 1
         }
       ],
@@ -18970,7 +18998,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "./products/prod-57.jpg",
+          "image": "./products/prod-68-fix.webp",
           "qty": 1
         },
         {
@@ -18981,7 +19009,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "./products/prod-02.jpg",
+          "image": "./products/prod-69-fix.webp",
           "qty": 1
         }
       ],
@@ -19120,7 +19148,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "./products/prod-11.jpg",
+          "image": "./products/prod-63-fix-1.webp",
           "qty": 1
         }
       ],
@@ -19426,7 +19454,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "./products/prod-51.jpg",
+          "image": "./products/prod-61-fix.webp",
           "qty": 1
         }
       ],
@@ -19652,7 +19680,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "./products/prod-57.jpg",
+          "image": "./products/prod-70-fix.webp",
           "qty": 2
         }
       ],
@@ -19711,7 +19739,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "./products/prod-24.jpg",
+          "image": "./products/prod-72-fix.webp",
           "qty": 1
         }
       ],
@@ -19790,7 +19818,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "./products/prod-27.jpg",
+          "image": "./products/prod-67-fix.webp",
           "qty": 1
         }
       ],
