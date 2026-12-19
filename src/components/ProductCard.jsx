@@ -158,20 +158,20 @@ function ProductCard({ item, onSelect, onContact, isLiked = false, onToggleFavor
         </div>
 
         <div
-          className={`flex items-center justify-between gap-2 rounded-lg bg-surfaceAlt/80 ${
-            compact ? 'px-2 py-1.5' : 'px-3 py-2'
+          className={`flex items-center justify-between min-w-0 rounded-lg bg-surfaceAlt/80 ${
+            compact ? 'gap-1.5 px-2 py-1.5' : 'gap-2 px-3 py-2'
           }`}
         >
           <span
-            className={`font-mono font-semibold tabular-nums tracking-tight text-[#D94848] dark:text-[#FF8282] shrink-0 ${
-              compact ? 'text-[0.9375rem]' : 'text-[1.125rem]'
+            className={`font-mono font-semibold tabular-nums tracking-tight text-[#D94848] dark:text-[#FF8282] min-w-0 truncate ${
+              compact ? 'text-[0.875rem]' : 'text-[1.125rem]'
             }`}
           >
             {Number(item.price).toLocaleString('vi-VN')}₫
           </span>
 
           {isOwnListing ? (
-            <span className="text-[11px] font-medium text-muted truncate">
+            <span className="text-[10px] sm:text-[11px] font-medium text-muted shrink-0">
               Tin của bạn
             </span>
           ) : (
@@ -182,13 +182,14 @@ function ProductCard({ item, onSelect, onContact, isLiked = false, onToggleFavor
                 if (onContact) onContact(item);
                 else onSelect?.(item);
               }}
+              title="Liên hệ người bán"
               aria-label={`Liên hệ người bán ${item.title}`}
-              className={`inline-flex items-center gap-1 rounded-md bg-surface font-medium text-ink shadow-sm hover:bg-ink hover:text-canvas dark:hover:bg-ink dark:hover:text-canvas transition-colors shrink-0 ${
-                compact ? 'px-2 py-1 text-[11px]' : 'px-2.5 py-1 text-xs'
+              className={`inline-flex items-center justify-center rounded-md bg-surface font-medium text-ink shadow-sm hover:bg-ink hover:text-canvas dark:hover:bg-ink dark:hover:text-canvas transition-colors shrink-0 ${
+                compact ? 'h-7 w-7 p-0' : 'gap-1 px-2.5 py-1 text-xs'
               }`}
             >
               <ContactBubbleIcon className={compact ? 'h-3.5 w-3.5 shrink-0' : 'h-4 w-4 shrink-0'} />
-              <span>Liên hệ</span>
+              {!compact && <span>Liên hệ</span>}
             </button>
           )}
         </div>
