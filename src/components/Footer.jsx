@@ -254,17 +254,17 @@ export default function Footer({ isMobile = false, isAuthenticated = false }) {
         </div>
 
         {/* Middle divider: copyright & Hanoi coverage */}
-        <div className="mt-8 flex flex-col gap-3 border-t border-borderSubtle pt-5 text-[12.5px] text-muted lg:flex-row lg:items-center lg:justify-between">
-          <p className="shrink-0">© 2026 UniCo. Tất cả các quyền được bảo lưu.</p>
-          <div className="flex flex-wrap items-center gap-y-1 text-[12.5px]">
-            <span className="mr-1.5 text-secondary font-medium">Khu vực hoạt động:</span>
+        <div className="mt-8 flex flex-col gap-2.5 border-t border-borderSubtle pt-5 text-[12px] text-muted lg:flex-row lg:items-center lg:justify-between lg:gap-4">
+          <p className="shrink-0 whitespace-nowrap">© 2026 UniCo. Tất cả các quyền được bảo lưu.</p>
+          <div className="flex flex-wrap items-center gap-y-1 text-[12px] lg:justify-end">
+            <span className="mr-1.5 shrink-0 font-medium text-secondary">Khu vực hoạt động:</span>
             {HANOI_AREAS.map((area, idx) => (
-              <span key={area} className="inline-flex items-center">
+              <span key={area} className="inline-flex items-center whitespace-nowrap">
                 <Link to="/schools" className="hover:text-ink transition-colors">
                   {area}
                 </Link>
                 {idx < HANOI_AREAS.length - 1 && (
-                  <span className="mx-2 text-borderStrong" aria-hidden="true">
+                  <span className="mx-1.5 text-muted/45" aria-hidden="true">
                     |
                   </span>
                 )}
@@ -276,7 +276,7 @@ export default function Footer({ isMobile = false, isAuthenticated = false }) {
 
       {/* Bottom policy & brand section */}
       <div
-        className={`border-t border-borderSubtle/70 bg-surfaceAlt/70 dark:bg-canvas/55 pt-8 ${isMobile ? 'pb-[calc(5.75rem+env(safe-area-inset-bottom))]' : 'pb-10'}`}
+        className={`border-t border-borderSubtle bg-surfaceAlt/70 dark:bg-canvas/55 pt-8 ${isMobile ? 'pb-[calc(5.75rem+env(safe-area-inset-bottom))]' : 'pb-10'}`}
       >
         <div className="mx-auto max-w-6xl 3xl:max-w-[90rem] 4xl:max-w-[96rem] px-4 sm:px-6 3xl:px-8">
           {/* Policy links */}
@@ -290,7 +290,7 @@ export default function Footer({ isMobile = false, isAuthenticated = false }) {
                   {item.label}
                 </Link>
                 {idx < POLICY_LINKS.length - 1 && (
-                  <span className="ml-4 hidden text-borderStrong sm:inline" aria-hidden="true">
+                  <span className="ml-4 hidden text-muted/45 sm:inline" aria-hidden="true">
                     |
                   </span>
                 )}

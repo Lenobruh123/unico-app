@@ -39,7 +39,6 @@ const SORT_OPTIONS = [
 
 const PAGE_LOAD_SHUFFLE_SEED = Math.floor(Math.random() * 2147483647) || 1337;
 const BATCH_SIZE = 24;
-const MAX_INFINITE_ITEMS = 480;
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -135,16 +134,9 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
     return shuffleWithSeed(filteredListings, PAGE_LOAD_SHUFFLE_SEED);
   }, [filteredListings, useRandomOrder]);
 
-  const canInfiniteLoop =
-    useRandomOrder &&
-    filters.type !== 'favorites' &&
-    filters.category === 'all' &&
-    !String(filters.q || '').trim() &&
-    !hasSecondaryFilter &&
-    orderedListings.length > 0;
-
-  const maxTargetCount = canInfiniteLoop ? MAX_INFINITE_ITEMS : orderedListings.length;
-  const canLoadMore = visibleCount < maxTargetCount;
+  const maxTargetCount = orderedListings.length;
+  const remainingCount = Math.max(0, maxTargetCount - visibleCount);
+  const canLoadMore = remainingCount > 0;
 
   useEffect(() => {
     setVisibleCount(BATCH_SIZE);
@@ -164,29 +156,8 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
   const displayedEntries = useMemo(() => {
     const target = Math.min(visibleCount, maxTargetCount);
     if (target <= 0 || orderedListings.length === 0) return [];
-    if (!canInfiniteLoop) {
-      return orderedListings.slice(0, target).map((item) => ({ key: item.id, item }));
-    }
-    const entries = [];
-    let round = 0;
-    let lastId = null;
-    while (entries.length < target) {
-      const batch =
-        round === 0
-          ? orderedListings
-          : shuffleWithSeed(filteredListings, PAGE_LOAD_SHUFFLE_SEED + round * 7919, lastId);
-      for (let i = 0; i < batch.length && entries.length < target; i += 1) {
-        const item = batch[i];
-        entries.push({
-          key: round === 0 ? item.id : item.id + '-r' + round + '-' + i,
-          item
-        });
-        lastId = item.id;
-      }
-      round += 1;
-    }
-    return entries;
-  }, [visibleCount, maxTargetCount, orderedListings, filteredListings, canInfiniteLoop]);
+    return orderedListings.slice(0, target).map((item) => ({ key: item.id, item }));
+  }, [visibleCount, maxTargetCount, orderedListings]);
 
   function handleResetFilters() {
     setHasExplicitSort(false);
@@ -489,7 +460,7 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
               onClick={() => setVisibleCount((prev) => Math.min(maxTargetCount, prev + BATCH_SIZE))}
               className="inline-flex items-center justify-center gap-2 rounded-lg border border-borderSubtle bg-surface px-7 py-2.5 text-[13px] font-medium text-ink shadow-[var(--shadow-sm)] transition-colors duration-150 ease-unslop hover:border-borderStrong hover:bg-surfaceAlt active:scale-[0.99]"
             >
-              <span>Hiện thêm sản phẩm</span>
+              <span>Hiện thêm sản phẩm ({remainingCount})</span>
             </button>
           </div>
         )}
