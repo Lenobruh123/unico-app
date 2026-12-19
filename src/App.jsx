@@ -1,9 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import Navbar from './components/Navbar';
+import Footer from './components/Footer';
 import MobileBottomNav from './components/MobileBottomNav';
 import AppPreloader from './components/AppPreloader';
 import { EASE_CRAFT } from './components/MotionPrimitives';
@@ -345,38 +346,7 @@ function UniCoShell() {
         </Suspense>
       </main>
 
-      {!isStandaloneAuth && (
-      <footer
-        className={`bg-surface/95 backdrop-blur-sm pt-5 text-xs text-muted shadow-[var(--shadow-sm)] ${
-          isMobile ? 'pb-[calc(5.25rem+env(safe-area-inset-bottom))]' : 'pb-5'
-        }`}
-      >
-        <div className="mx-auto max-w-6xl 3xl:max-w-[90rem] 4xl:max-w-[96rem] px-4 sm:px-6 3xl:px-8 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <span>UniCo · Chợ nội khu 2hand, Dịch vụ HSSV &amp; DIY tích hợp KnosPay</span>
-          <nav aria-label="Liên kết nhanh chân trang" className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <Link to="/schools" className="hover:text-ink transition-colors">
-              Trường nội khu
-            </Link>
-            <Link to="/knospay" className="hover:text-ink transition-colors">
-              An toàn KnosPay
-            </Link>
-            <Link to="/help" className="hover:text-ink transition-colors">
-              Quy định &amp; FAQ
-            </Link>
-            {isAuthenticated && (
-              <>
-                <Link to="/seller-center" className="hover:text-ink transition-colors">
-                  Kênh người bán
-                </Link>
-                <Link to="/admin" className="hover:text-ink transition-colors">
-                  Kiểm duyệt Admin
-                </Link>
-              </>
-            )}
-          </nav>
-        </div>
-      </footer>
-      )}
+      {!isStandaloneAuth && <Footer isMobile={isMobile} isAuthenticated={isAuthenticated} />}
 
       {!isStandaloneAuth && <MobileBottomNav onOpenSell={openCreateSell} />}
 
