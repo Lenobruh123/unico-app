@@ -1,5 +1,5 @@
 import SearchBarWithDropdown from './SearchBarWithDropdown';
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Compass,
@@ -12,7 +12,10 @@ import {
   MessageSquare,
   User,
   School,
-  Store
+  Store,
+  LayoutDashboard,
+  LogOut,
+  ChevronDown
 } from 'lucide-react';
 import UnicoLogo from './UnicoLogo';
 import { DissolveInput } from './MotionPrimitives';
@@ -35,10 +38,31 @@ export default function Navbar({ onOpenFavorites }) {
     unreadMessagesCount,
     user,
     isAuthenticated,
+    isAdminAccount,
+    isAdminModeActive,
+    setAdminMode,
+    logoutUser,
     backendStatus
   } = useStore();
 
   const isVerified = Boolean(user?.verified);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef(null);
+
+  useEffect(() => {
+    setAccountMenuOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const onDocClick = (e) => {
+      if (accountMenuRef.current && !accountMenuRef.current.contains(e.target)) {
+        setAccountMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [accountMenuOpen]);
 
   const activeOrdersCount = useMemo(() => {
     if (!isAuthenticated || !user?.id) return 0;
@@ -233,17 +257,24 @@ export default function Navbar({ onOpenFavorites }) {
             )}
           </button>
 
-          {(isMobile || !isMobile) && (
+          <div ref={accountMenuRef} className="relative">
             <button
               type="button"
-              onClick={() => navigate(accountTarget)}
-              aria-label={user ? 'Hồ sơ cá nhân' : 'Đăng nhập hoặc đăng ký tài khoản'}
+              onClick={() => {
+                if (isAdminAccount) setAccountMenuOpen((o) => !o);
+                else navigate(accountTarget);
+              }}
+              aria-label={user ? 'Tài khoản cá nhân' : 'Đăng nhập hoặc đăng ký tài khoản'}
               className={`inline-flex md:hidden lg:inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 sm:px-3 text-xs font-medium transition-colors duration-150 ease-unslop ${
-                isVerified
-                  ? 'bg-positiveSoft text-positive hover:opacity-90'
-                  : isAccountActive
-                    ? 'bg-accentSoft text-accent'
-                    : 'bg-surfaceAlt text-ink hover:bg-accentSoft'
+                isAdminAccount
+                  ? isAdminModeActive
+                    ? 'bg-ink text-canvas'
+                    : 'bg-dangerSoft text-danger hover:opacity-90'
+                  : isVerified
+                    ? 'bg-positiveSoft text-positive hover:opacity-90'
+                    : isAccountActive
+                      ? 'bg-accentSoft text-accent'
+                      : 'bg-surfaceAlt text-ink hover:bg-accentSoft'
               }`}
             >
               {isVerified ? (
@@ -251,11 +282,80 @@ export default function Navbar({ onOpenFavorites }) {
               ) : (
                 <User className="h-4 w-4 shrink-0 text-secondary" strokeWidth={1.5} />
               )}
-              <span className="max-w-[5.25rem] truncate">
-                {displayUserLabel}
+              <span className="max-w-[5.75rem] truncate">
+                {isAdminAccount && isAdminModeActive ? 'Admin' : displayUserLabel}
               </span>
+              {isAdminAccount && <ChevronDown className="h-3.5 w-3.5 shrink-0 opacity-75" />}
             </button>
-          )}
+
+            {isAdminAccount && accountMenuOpen && (
+              <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-surface p-2 shadow-[var(--shadow-float)] z-50 space-y-1">
+                <div className="px-2.5 py-1.5 border-b border-surfaceAlt">
+                  <div className="text-xs font-semibold text-ink truncate">{user?.name}</div>
+                  <div className="text-[11px] text-muted truncate">{user?.contact}</div>
+                </div>
+                <div className="px-2 pt-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
+                  Chuyển chế độ
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdminMode('user');
+                    setAccountMenuOpen(false);
+                    navigate('/');
+                  }}
+                  className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium transition-colors ${!isAdminModeActive ? 'bg-ink text-canvas' : 'text-secondary hover:bg-surfaceAlt hover:text-ink'}`}
+                >
+                  <span className="flex items-center gap-2">
+                    <Store className="h-3.5 w-3.5" />
+                    <span>Người mua / bán</span>
+                  </span>
+                  {!isAdminModeActive && <span className="text-[10px]">Đang bật</span>}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAdminMode('admin');
+                    setAccountMenuOpen(false);
+                    navigate('/admin?tab=overview');
+                  }}
+                  className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium transition-colors ${isAdminModeActive ? 'bg-ink text-canvas' : 'text-secondary hover:bg-surfaceAlt hover:text-ink'}`}
+                >
+                  <span className="flex items-center gap-2">
+                    <LayoutDashboard className="h-3.5 w-3.5" />
+                    <span>Quản trị Admin</span>
+                  </span>
+                  {isAdminModeActive && <span className="text-[10px]">Đang bật</span>}
+                </button>
+                <div className="pt-1 border-t border-surfaceAlt space-y-0.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      navigate('/profile');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs text-secondary hover:bg-surfaceAlt hover:text-ink"
+                  >
+                    <User className="h-3.5 w-3.5" />
+                    <span>Hồ sơ cá nhân</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      setAdminMode('user');
+                      logoutUser();
+                      navigate('/auth');
+                    }}
+                    className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-xs text-danger hover:bg-dangerSoft/60"
+                  >
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>Đăng xuất</span>
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
           {isAuthenticated && (
             <button

@@ -122,7 +122,7 @@ export default function AuthPage({ onNotify }) {
   function handleSelectDemo(demoUser) {
     switchDemoUser(demoUser);
     if (demoUser) {
-      onNotify?.(`Đã đăng nhập ${demoUser.name} (${demoUser.school})`);
+      onNotify?.(demoUser.isAdmin ? `Đã đăng nhập Admin ${demoUser.name} — bạn có thể chuyển sang chế độ Quản trị trong Hồ sơ hoặc menu tài khoản.` : `Đã đăng nhập ${demoUser.name} (${demoUser.school})`);
       navigate(redirectPath || '/');
     } else {
       onNotify?.('Đang xem với tư cách Khách');
@@ -135,9 +135,10 @@ export default function AuthPage({ onNotify }) {
   const isRegister = mode === 'register';
   const demoThpt = demoUsers?.[0] || null;
   const demoUni = demoUsers?.[1] || null;
+  const demoAdmin = (demoUsers || []).find((u) => u.isAdmin || u.id === 'u-demo-admin') || null;
 
   const quickAuthButtons = (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
       {demoThpt && (
         <button
           type="button"
@@ -156,6 +157,16 @@ export default function AuthPage({ onNotify }) {
         >
           <span className="h-2 w-2 rounded-full bg-[#8CD64F] shrink-0" />
           <span>Demo ĐH</span>
+        </button>
+      )}
+      {demoAdmin && (
+        <button
+          type="button"
+          onClick={() => handleSelectDemo(demoAdmin)}
+          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-black/[0.045] dark:bg-white/[0.07] px-2.5 text-xs font-medium text-[#14141A] dark:text-[#F8F8FC] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] transition-colors"
+        >
+          <span className="h-2 w-2 rounded-full bg-[#F57B7B] shrink-0" />
+          <span>Demo Admin</span>
         </button>
       )}
       <button

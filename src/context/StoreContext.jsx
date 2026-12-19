@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import useViewport from '../hooks/useViewport';
-import { DEFAULT_FAVORITE_IDS_BY_USER, DEMO_USERS } from '../data/constants';
+import { ADMIN_DEMO_USER, DEFAULT_FAVORITE_IDS_BY_USER, DEMO_USERS } from '../data/constants';
 import {
   checkBackendHealth,
   confirmOrderPayment,
@@ -53,6 +53,7 @@ export function StoreProvider({ children }) {
   const viewport = useViewport();
   const [theme, setTheme] = useState(() => safeStorageGet('unico_theme', 'light'));
   const [workspaceMode, setWorkspaceMode] = useState('buyer');
+  const [adminMode, setAdminModeState] = useState(() => safeStorageGet('unico_admin_mode', 'user'));
   const [backendStatus, setBackendStatus] = useState('connecting');
   const backendOnline = backendStatus === 'online';
   const [unverifiedOrderLimit, setUnverifiedOrderLimit] = useState(200000);
@@ -232,7 +233,7 @@ export function StoreProvider({ children }) {
       if (cancelled) return;
       setUnverifiedOrderLimit(info.unverifiedOrderLimit);
       setKnosPayFeeRate(info.knosPayFeeRate);
-      if (info.demoUsers?.length) setDemoUsers(info.demoUsers);
+      if (info.demoUsers?.length) { const hasAdmin = info.demoUsers.some((u) => u.id === ADMIN_DEMO_USER.id || u.isAdmin); setDemoUsers(hasAdmin ? info.demoUsers : [...info.demoUsers, ADMIN_DEMO_USER]); }
 
       if (info.ok) {
         setBackendStatus('online');
@@ -315,8 +316,26 @@ export function StoreProvider({ children }) {
     setFavoriteIds([]);
   }
 
+  const isAdminAccount = Boolean(user?.isAdmin || user?.id === ADMIN_DEMO_USER.id);
+  const isAdminModeActive = isAdminAccount && adminMode === 'admin';
+
+  const setAdminMode = useCallback((nextMode) => {
+    const resolved = nextMode === 'admin' ? 'admin' : 'user';
+    setAdminModeState(resolved);
+    safeStorageSet('unico_admin_mode', resolved);
+  }, []);
+
+  useEffect(() => {
+    if (!isAdminAccount && adminMode === 'admin') {
+      setAdminMode('user');
+    }
+  }, [isAdminAccount, adminMode, setAdminMode]);
+
   function switchDemoUser(presetUser) {
     setUser(presetUser || null);
+    if (!presetUser || !(presetUser.isAdmin || presetUser.id === ADMIN_DEMO_USER.id)) {
+      setAdminMode('user');
+    }
   }
 
   function handleRegisterBasicAccount({ name, role, school, contact }) {
@@ -635,6 +654,10 @@ export function StoreProvider({ children }) {
     clearFavorites,
     user,
     isAuthenticated,
+    isAdminAccount,
+    adminMode,
+    isAdminModeActive,
+    setAdminMode,
     switchDemoUser,
     handleRegisterBasicAccount,
     logoutUser: () => setUser(null),

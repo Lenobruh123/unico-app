@@ -21,8 +21,21 @@ export const DEMO_USERS = [
     verifiedMethod: 'edu_email',
     verified: true,
     createdAt: '2026-12-01T08:30:00.000Z'
+  },
+  {
+    id: 'u-demo-admin',
+    name: 'Lê Hoàng Nam',
+    role: 'Quản trị viên UniCo',
+    school: 'Ban Điều Hành UniCo',
+    contact: 'admin@unico.edu.vn',
+    verifiedMethod: 'edu_email',
+    verified: true,
+    isAdmin: true,
+    createdAt: '2026-12-01T07:00:00.000Z'
   }
 ];
+
+export const ADMIN_DEMO_USER = DEMO_USERS[2];
 
 export const DEFAULT_FAVORITE_IDS_BY_USER = {
   'u-demo-thpt': [
@@ -36,6 +49,7 @@ export const DEFAULT_FAVORITE_IDS_BY_USER = {
     'prod-52', 'prod-55', 'prod-57', 'prod-62', 'prod-63', 'prod-64',
     'prod-65', 'prod-71'
   ],
+  'u-demo-admin': ['prod-1', 'prod-2', 'prod-6', 'prod-15'],
   guest: [
     'prod-1', 'prod-2', 'prod-5', 'prod-19', 'prod-22', 'prod-62', 'prod-64', 'prod-65'
   ]
