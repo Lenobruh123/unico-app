@@ -1,3 +1,4 @@
+import { normalizeAssetUrl } from '../services/api';
 import { useEffect, useMemo, useState } from'react';
 import { Link, useNavigate, useSearchParams } from'react-router-dom';
 import {
@@ -519,7 +520,7 @@ export default function OrdersPage({ onNotify }) {
                       <div className="flex items-center gap-3 min-w-0">
                         {item.image && (
                           <img
-                            src={item.image}
+                            src={normalizeAssetUrl(item.image)}
                             alt={item.title}
                             className="h-12 w-12 shrink-0 rounded-lg object-cover"
                           />

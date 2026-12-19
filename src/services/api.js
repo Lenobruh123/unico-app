@@ -22,7 +22,7 @@ function resolveApiUrl(url) {
   return `${API_BASE_URL}${url}`;
 }
 
-function normalizeAssetUrl(url) {
+export function normalizeAssetUrl(url) {
   if (typeof url === 'string' && url.startsWith('/uploads/')) {
     return API_BASE_URL ? `${API_BASE_URL}${url}` : url;
   }
@@ -30,6 +30,29 @@ function normalizeAssetUrl(url) {
     return `.${url}`;
   }
   return url;
+}
+
+function normalizeListing(item) {
+  if (!item || typeof item !== 'object') return item;
+  const next = { ...item, image: normalizeAssetUrl(item.image) };
+  if (Array.isArray(item.images)) {
+    next.images = item.images.map((img) => {
+      if (typeof img === 'string') return normalizeAssetUrl(img);
+      if (img && typeof img === 'object' && img.url) return { ...img, url: normalizeAssetUrl(img.url) };
+      return img;
+    });
+  }
+  return next;
+}
+
+function normalizeOrder(ord) {
+  if (!ord || typeof ord !== 'object') return ord;
+  return {
+    ...ord,
+    items: Array.isArray(ord.items)
+      ? ord.items.map((it) => (it && typeof it === 'object' ? { ...it, image: normalizeAssetUrl(it.image) } : it))
+      : []
+  };
 }
 
 async function readStaticDb() {
@@ -48,15 +71,16 @@ async function readStaticDb() {
     const needsSeed = !Array.isArray(parsed.listings) || !Array.isArray(parsed.users) || !Array.isArray(parsed.messages) || !Array.isArray(parsed.reviews);
     const fallbackSeed = needsSeed ? await cloneSeed() : null;
     const listings = (Array.isArray(parsed.listings) ? parsed.listings : fallbackSeed.listings).map((item) => ({
-      ...item,
-      image: normalizeAssetUrl(item.image),
+      ...normalizeListing(item),
       stock: item.type === '2hand' ? (typeof item.stock === 'number' ? item.stock : 1) : (item.stock ?? null)
     }));
-    const orders = (Array.isArray(parsed.orders) ? parsed.orders : []).map((ord) => ({
-      ...ord,
-      reviewedItemIds: Array.isArray(ord.reviewedItemIds) ? ord.reviewedItemIds : [],
-      statusHistory: Array.isArray(ord.statusHistory) ? ord.statusHistory : []
-    }));
+    const orders = (Array.isArray(parsed.orders) ? parsed.orders : []).map((ord) =>
+      normalizeOrder({
+        ...ord,
+        reviewedItemIds: Array.isArray(ord.reviewedItemIds) ? ord.reviewedItemIds : [],
+        statusHistory: Array.isArray(ord.statusHistory) ? ord.statusHistory : []
+      })
+    );
     return {
       users: Array.isArray(parsed.users) ? parsed.users : fallbackSeed.users,
       listings,
@@ -105,7 +129,7 @@ function enrichListings(listings, reviews) {
     const stat = statsByListing.get(item.id);
     const reviewCount = stat ? stat.count : 0;
     const avgRating = reviewCount ? Number((stat.sum / reviewCount).toFixed(1)) : 0;
-    return { ...item, image: normalizeAssetUrl(item.image), reviewCount, avgRating };
+    return { ...normalizeListing(item), reviewCount, avgRating };
   });
 }
 
@@ -343,7 +367,7 @@ export async function fetchListings({ type = 'all', q = '', category = 'all', so
   const params = new URLSearchParams({ type, q, category, sort, school });
   try {
     const data = await requestJson(`/api/listings?${params.toString()}`);
-    const items = (data.items || []).map((item) => ({ ...item, image: normalizeAssetUrl(item.image) }));
+    const items = (data.items || []).map(normalizeListing);
     return { items, online: true };
   } catch {
     const db = await readStaticDb();
@@ -396,7 +420,7 @@ export async function createListing(payload, actorId = '') {
       headers,
       body: formData
     });
-    return { ...data.item, image: normalizeAssetUrl(data.item.image) };
+    return normalizeListing(data.item);
   } catch (err) {
     if (!isNetworkFallbackError(err)) throw err;
     const db = await readStaticDb();
@@ -459,7 +483,7 @@ export async function updateListing(id, payload, actorId = '') {
         headers,
         body: formData
       });
-      return { ...data.item, image: normalizeAssetUrl(data.item.image) };
+      return normalizeListing(data.item);
     }
     const { imageFile: _ignored, ...jsonPayload } = payload || {};
     const headers = { 'Content-Type': 'application/json' };
@@ -469,7 +493,7 @@ export async function updateListing(id, payload, actorId = '') {
       headers,
       body: JSON.stringify(jsonPayload)
     });
-    return { ...data.item, image: normalizeAssetUrl(data.item.image) };
+    return normalizeListing(data.item);
   } catch (err) {
     if (!isNetworkFallbackError(err)) throw err;
     const db = await readStaticDb();
@@ -617,7 +641,7 @@ export async function verifyStudentAccount({ existingUserId = '', name, role, sc
 export async function fetchOrders() {
   try {
     const data = await requestJson('/api/orders');
-    return data.orders || [];
+    return (data.orders || []).map(normalizeOrder);
   } catch {
     return (await readStaticDb()).orders;
   }
@@ -630,7 +654,7 @@ export async function createOrder(orderInput) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(orderInput)
     });
-    return data.order;
+    return normalizeOrder(data.order);
   } catch (err) {
     if (!isNetworkFallbackError(err)) throw err;
     const {
@@ -790,7 +814,7 @@ export async function confirmOrderPayment(orderId, actorId = '') {
       method: 'POST',
       headers
     });
-    return data.order;
+    return normalizeOrder(data.order);
   } catch (err) {
     if (!isNetworkFallbackError(err)) throw err;
     const db = await readStaticDb();
@@ -837,7 +861,7 @@ export async function updateOrderStatus(orderId, status, options = {}) {
       headers,
       body: JSON.stringify({ status, disputeReason, actorRole, resolutionNote })
     });
-    return data.order;
+    return normalizeOrder(data.order);
   } catch (err) {
     if (!isNetworkFallbackError(err)) throw err;
     const db = await readStaticDb();

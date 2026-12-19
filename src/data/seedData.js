@@ -17755,7 +17755,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "/products/prod-04.jpg",
+          "image": "./products/prod-04.jpg",
           "qty": 1
         }
       ],
@@ -17834,7 +17834,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "/products/prod-27.jpg",
+          "image": "./products/prod-27.jpg",
           "qty": 2
         }
       ],
@@ -17913,7 +17913,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "/products/prod-24.jpg",
+          "image": "./products/prod-24.jpg",
           "qty": 1
         }
       ],
@@ -17984,7 +17984,7 @@ export const SEED_DATA = {
           "school": "ĐH Ngoại thương (FTU)",
           "sellerId": "u-sv-ftu",
           "sellerName": "Phạm Khánh Linh",
-          "image": "/products/prod-21.jpg",
+          "image": "./products/prod-21.jpg",
           "qty": 1
         }
       ],
@@ -18049,7 +18049,7 @@ export const SEED_DATA = {
           "school": "Học viện Công nghệ Bưu chính Viễn thông (PTIT)",
           "sellerId": "u-sv-ptit",
           "sellerName": "Đỗ Quang Huy",
-          "image": "/products/prod-07.jpg",
+          "image": "./products/prod-07.jpg",
           "qty": 1
         }
       ],
@@ -18108,7 +18108,7 @@ export const SEED_DATA = {
           "school": "Học viện Công nghệ Bưu chính Viễn thông (PTIT)",
           "sellerId": "u-sv-ptit",
           "sellerName": "Đỗ Quang Huy",
-          "image": "/products/prod-19.jpg",
+          "image": "./products/prod-19.jpg",
           "qty": 2
         }
       ],
@@ -18167,7 +18167,7 @@ export const SEED_DATA = {
           "school": "ĐH FPT Hà Nội",
           "sellerId": "u-sv-fpt",
           "sellerName": "Vũ Đức Mạnh",
-          "image": "/products/prod-36.jpg",
+          "image": "./products/prod-36.jpg",
           "qty": 1
         }
       ],
@@ -18244,7 +18244,7 @@ export const SEED_DATA = {
           "school": "Học viện Công nghệ Bưu chính Viễn thông (PTIT)",
           "sellerId": "u-sv-ptit",
           "sellerName": "Đỗ Quang Huy",
-          "image": "/products/prod-48.jpg",
+          "image": "./products/prod-48.jpg",
           "qty": 1
         }
       ],
@@ -18315,7 +18315,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "/products/prod-10.jpg",
+          "image": "./products/prod-10.jpg",
           "qty": 1
         }
       ],
@@ -18394,7 +18394,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "/products/prod-56.jpg",
+          "image": "./products/prod-56.jpg",
           "qty": 1
         }
       ],
@@ -18473,7 +18473,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "/products/prod-35.jpg",
+          "image": "./products/prod-35.jpg",
           "qty": 1
         }
       ],
@@ -18544,7 +18544,7 @@ export const SEED_DATA = {
           "school": "ĐH Hà Nội (HANU)",
           "sellerId": "u-sv-hanu",
           "sellerName": "Ngô Tuấn Kiệt",
-          "image": "/products/prod-40.jpg",
+          "image": "./products/prod-40.jpg",
           "qty": 1
         }
       ],
@@ -18609,7 +18609,7 @@ export const SEED_DATA = {
           "school": "ĐH FPT Hà Nội",
           "sellerId": "u-sv-fpt",
           "sellerName": "Vũ Đức Mạnh",
-          "image": "/products/prod-28.jpg",
+          "image": "./products/prod-28.jpg",
           "qty": 1
         }
       ],
@@ -18674,7 +18674,7 @@ export const SEED_DATA = {
           "school": "ĐHQG Hà Nội",
           "sellerId": "u-sv-qghn",
           "sellerName": "Lê Hoàng Nam",
-          "image": "/products/prod-35.jpg",
+          "image": "./products/prod-35.jpg",
           "qty": 1
         }
       ],
@@ -18733,7 +18733,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "/products/prod-11.jpg",
+          "image": "./products/prod-11.jpg",
           "qty": 1
         }
       ],
@@ -18812,7 +18812,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "/products/prod-43.jpg",
+          "image": "./products/prod-43.jpg",
           "qty": 1
         }
       ],
@@ -18891,7 +18891,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "/products/prod-08.jpg",
+          "image": "./products/prod-08.jpg",
           "qty": 1
         }
       ],
@@ -18970,7 +18970,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "/products/prod-57.jpg",
+          "image": "./products/prod-57.jpg",
           "qty": 1
         },
         {
@@ -18981,7 +18981,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "/products/prod-02.jpg",
+          "image": "./products/prod-02.jpg",
           "qty": 1
         }
       ],
@@ -19055,7 +19055,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "/products/prod-27.jpg",
+          "image": "./products/prod-27.jpg",
           "qty": 1
         }
       ],
@@ -19120,7 +19120,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "/products/prod-11.jpg",
+          "image": "./products/prod-11.jpg",
           "qty": 1
         }
       ],
@@ -19191,7 +19191,7 @@ export const SEED_DATA = {
           "school": "THPT Tùng Thiện",
           "sellerId": "u-demo-thpt",
           "sellerName": "Nguyễn Minh Quân",
-          "image": "/products/prod-45.jpg",
+          "image": "./products/prod-45.jpg",
           "qty": 1
         }
       ],
@@ -19268,7 +19268,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "/products/prod-56.jpg",
+          "image": "./products/prod-56.jpg",
           "qty": 1
         }
       ],
@@ -19347,7 +19347,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "/products/prod-38.jpg",
+          "image": "./products/prod-38.jpg",
           "qty": 1
         }
       ],
@@ -19426,7 +19426,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "/products/prod-51.jpg",
+          "image": "./products/prod-51.jpg",
           "qty": 1
         }
       ],
@@ -19505,7 +19505,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "/products/prod-01.jpg",
+          "image": "./products/prod-01.jpg",
           "qty": 1
         },
         {
@@ -19516,7 +19516,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "/products/prod-05.jpg",
+          "image": "./products/prod-05.jpg",
           "qty": 1
         }
       ],
@@ -19581,7 +19581,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "/products/prod-25.jpg",
+          "image": "./products/prod-25.jpg",
           "qty": 1
         }
       ],
@@ -19652,7 +19652,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "/products/prod-57.jpg",
+          "image": "./products/prod-57.jpg",
           "qty": 2
         }
       ],
@@ -19711,7 +19711,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "/products/prod-24.jpg",
+          "image": "./products/prod-24.jpg",
           "qty": 1
         }
       ],
@@ -19790,7 +19790,7 @@ export const SEED_DATA = {
           "school": "ĐH Bách Khoa Hà Nội",
           "sellerId": "u-demo-uni",
           "sellerName": "Trần Đăng Khoa",
-          "image": "/products/prod-27.jpg",
+          "image": "./products/prod-27.jpg",
           "qty": 1
         }
       ],

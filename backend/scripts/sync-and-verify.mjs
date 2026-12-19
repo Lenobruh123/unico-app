@@ -69,14 +69,22 @@ if (errors.length > 0) {
 }
 
 const demoUsers = db.users.slice(0, 2);
+const normalizeSeedUrl = (u) => (typeof u === 'string' && u.startsWith('/products/') ? `.${u}` : u);
 const frontendSeed = {
   ...db,
   listings: db.listings.map((item) => ({
     ...item,
-    image: item.image.startsWith('/products/') ? `.${item.image}` : item.image,
+    image: normalizeSeedUrl(item.image),
     ...(Array.isArray(item.images)
-      ? { images: item.images.map((u) => (typeof u === 'string' && u.startsWith('/products/') ? `.${u}` : u)) }
+      ? { images: item.images.map(normalizeSeedUrl) }
       : {})
+  })),
+  orders: (db.orders || []).map((ord) => ({
+    ...ord,
+    items: (ord.items || []).map((it) => ({
+      ...it,
+      image: normalizeSeedUrl(it.image)
+    }))
   }))
 };
 
