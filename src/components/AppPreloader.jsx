@@ -60,15 +60,10 @@ export default function AppPreloader({ onReady }) {
 
     const imageTask = Promise.all(PRELOAD_PRODUCT_IMAGES.map(preloadImage));
 
-    const chunkTask = Promise.allSettled([
-      import('../pages/OrdersPage'),
-      import('../pages/OrderDetailPage')
-    ]);
-
     let finishTimer = null;
     let hideTimer = null;
 
-    Promise.all([fontTask, imageTask, chunkTask]).then(() => {
+    Promise.all([fontTask, imageTask]).then(() => {
       if (cancelled) return;
       const elapsed = performance.now() - startedAt;
       const remaining = Math.max(0, minDisplayMs - elapsed);

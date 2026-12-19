@@ -48,7 +48,10 @@ export default function ProfilePage({ onOpenChat, onNotify }) {
     toggleFavorite,
     clearFavorites,
     switchDemoUser,
-    logoutUser
+    logoutUser,
+    isAdminAccount,
+    isAdminModeActive,
+    setAdminMode
   } = useStore();
 
   const requestedVerify =
