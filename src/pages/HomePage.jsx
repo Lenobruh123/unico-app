@@ -460,7 +460,7 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
               onClick={() => setVisibleCount((prev) => Math.min(maxTargetCount, prev + BATCH_SIZE))}
               className="inline-flex items-center justify-center gap-2 rounded-lg border border-borderSubtle bg-surface px-7 py-2.5 text-[13px] font-medium text-ink shadow-[var(--shadow-sm)] transition-colors duration-150 ease-unslop hover:border-borderStrong hover:bg-surfaceAlt active:scale-[0.99]"
             >
-              <span>Hiện thêm sản phẩm ({remainingCount})</span>
+              <span>Hiện thêm sản phẩm</span>
             </button>
           </div>
         )}
