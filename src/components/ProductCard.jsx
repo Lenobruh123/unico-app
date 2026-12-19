@@ -1,3 +1,4 @@
+import SchoolLogoBadge from './SchoolLogoBadge';
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, MapPin, Star, ShieldCheck, Clock, Store } from 'lucide-react';
@@ -130,7 +131,7 @@ function ProductCard({ item, onSelect, onContact, isLiked = false, onToggleFavor
 
           <div className={`${compact ? 'space-y-0.5 text-[0.6875rem]' : 'space-y-1 text-xs'} text-muted`}>
             <div className="flex items-center gap-1.5 truncate">
-              <MapPin className={`${compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} shrink-0`} strokeWidth={1.5} />
+              <SchoolLogoBadge school={item.school} size={compact ? 'xs' : 'sm'} />
               <span className="truncate">{item.school}</span>
             </div>
             {!compact && item.sellerName && (

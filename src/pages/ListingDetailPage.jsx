@@ -1,3 +1,4 @@
+import SchoolLogoBadge from '../components/SchoolLogoBadge';
 import { useMemo } from'react';
 import { Link, useNavigate, useParams } from'react-router-dom';
 import {
@@ -276,7 +277,10 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
                     </span>
                   )}
                 </div>
-                <div className="text-xs text-muted truncate">{item.school}</div>
+                <div className="flex items-center gap-1.5 text-xs text-muted truncate">
+                  <SchoolLogoBadge school={item.school} size="sm" />
+                  <span className="truncate">{item.school}</span>
+                </div>
               </div>
             </div>
             <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-surfaceAlt px-3 py-1.5 text-xs font-medium text-ink">
