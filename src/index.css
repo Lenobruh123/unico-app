@@ -5,7 +5,7 @@
 /* Design system tokens — borderless tonal hierarchy with RGB channels for Tailwind opacity modifiers */
 :root, [data-theme="light"] {
   color-scheme: light;
-  --bg-canvas-rgb: 245 246 250;
+  --bg-canvas-rgb: 247 248 252;
   --bg-surface-rgb: 255 255 255;
   --bg-surface-alt-rgb: 234 235 243;
   --text-primary-rgb: 20 20 26;
@@ -127,18 +127,17 @@ html, body {
   max-width: 100%;
 }
 
-/* Infinite vertical scrolling city map background for light theme with subtle dark overlay for card contrast */
+/* Clean off-white canvas with soft UniCo tricolor ambient hero glow at top */
 :root:not([data-theme="dark"]) body,
 [data-theme="light"] body {
   min-height: 100svh;
-  background-color: #4A4A48;
+  background-color: var(--bg-canvas);
   background-image:
-    linear-gradient(rgba(15, 20, 32, 0.32), rgba(15, 20, 32, 0.32)),
-    url('./assets/city-bg-light.webp');
-  background-repeat: no-repeat, repeat-y;
-  background-position: top center, top center;
-  background-size: 100% 100%, 100% auto;
-  background-attachment: fixed, scroll;
+    radial-gradient(62% 520px at 12% -60px, rgba(251, 176, 64, 0.14) 0%, rgba(251, 176, 64, 0) 70%),
+    radial-gradient(54% 480px at 88% -40px, rgba(140, 214, 79, 0.12) 0%, rgba(140, 214, 79, 0) 70%),
+    radial-gradient(58% 520px at 52% 40px, rgba(245, 123, 123, 0.09) 0%, rgba(245, 123, 123, 0) 72%);
+  background-repeat: no-repeat;
+  background-attachment: scroll;
 }
 
 /* Standalone AuthPage brand-tricolor mesh gradients (#FBB040 Amber, #8CD64F Green, #F57B7B Coral) */
@@ -174,10 +173,16 @@ html, body {
     radial-gradient(circle at 46% 74%, rgba(245, 123, 123, 0.42) 0%, rgba(245, 123, 123, 0) 62%);
 }
 
+/* Deep charcoal canvas with subtle UniCo tricolor ambient hero glow at top */
 [data-theme="dark"] body {
   min-height: 100svh;
   background-color: var(--bg-canvas);
-  background-image: none;
+  background-image:
+    radial-gradient(58% 500px at 14% -80px, rgba(251, 176, 64, 0.11) 0%, rgba(251, 176, 64, 0) 70%),
+    radial-gradient(52% 460px at 86% -60px, rgba(140, 214, 79, 0.09) 0%, rgba(140, 214, 79, 0) 70%),
+    radial-gradient(56% 500px at 50% 20px, rgba(245, 123, 123, 0.08) 0%, rgba(245, 123, 123, 0) 72%);
+  background-repeat: no-repeat;
+  background-attachment: scroll;
 }
 
 /* Never let standard button text wrap */
