@@ -9,14 +9,23 @@ const FRONTEND_SEED_FILE = path.resolve(__dirname, '..', '..', 'src', 'data', 's
 const db = JSON.parse(fs.readFileSync(DATA_FILE, 'utf8'));
 
 const userIds = new Set(db.users.map((u) => u.id));
+const userMap = new Map(db.users.map((u) => [u.id, u]));
 const listingIds = new Set(db.listings.map((l) => l.id));
 const orderIds = new Set(db.orders.map((o) => o.id));
 
 const errors = [];
 
 for (const l of db.listings) {
-  if (!userIds.has(l.sellerId)) {
+  const seller = userMap.get(l.sellerId);
+  if (!seller) {
     errors.push(`Listing ${l.id} tham chiếu sellerId không tồn tại: ${l.sellerId}`);
+  } else {
+    if (l.sellerName && seller.name && l.sellerName !== seller.name) {
+      errors.push(`Listing ${l.id} lệch sellerName: "${l.sellerName}" != "${seller.name}"`);
+    }
+    if (l.school && seller.school && l.school !== seller.school) {
+      errors.push(`Listing ${l.id} lệch school: "${l.school}" != "${seller.school}"`);
+    }
   }
 }
 

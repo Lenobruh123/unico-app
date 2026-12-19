@@ -327,7 +327,7 @@ app.patch('/api/listings/:id', upload.single('imageFile'), async (req, res, next
     }
 
     const body = req.body || {};
-    const allowed = ['title', 'price', 'category', 'type', 'school', 'location', 'condition', 'description'];
+    const allowed = ['title', 'price', 'oldPrice', 'category', 'type', 'school', 'location', 'condition', 'description'];
     for (const key of allowed) {
       if (body[key] !== undefined) {
         if (key === 'price') {
@@ -336,8 +336,19 @@ app.patch('/api/listings/:id', upload.single('imageFile'), async (req, res, next
             return res.status(400).json({ error: 'Giá bán phải lớn hơn 0đ.' });
           }
           current[key] = p;
-          if (current.oldPrice && Number(current.oldPrice) <= p) {
+          if (body.oldPrice === undefined && current.oldPrice && Number(current.oldPrice) <= p) {
             current.oldPrice = Math.round(p * 1.25);
+          }
+        } else if (key === 'oldPrice') {
+          if (body[key] === '' || body[key] === null) {
+            current.oldPrice = null;
+          } else {
+            const op = Number(body[key]);
+            if (Number.isFinite(op) && op > Number(current.price || 0)) {
+              current.oldPrice = op;
+            } else {
+              current.oldPrice = null;
+            }
           }
         } else if (key === 'type') {
           if (['2hand', 'service', 'diy'].includes(body[key])) {
@@ -453,7 +464,8 @@ app.post('/api/auth/verify-student', upload.single('studentCardFile'), async (re
     const verified = isEduEmail || hasCardAndFace;
     const verifiedMethod = isEduEmail ? 'edu_email' : (hasCardAndFace ? 'card_and_face' : 'pending_review');
 
-    const rawUserId = `u-${Date.now()}`;
+    const existingUserId = String(req.headers['x-user-id'] || body.userId || '').trim();
+    const rawUserId = existingUserId && existingUserId !== 'guest' ? existingUserId : `u-${Date.now()}`;
     const ownerUuid = toUuid('user', rawUserId);
     const cardUpload = req.file ? await persistStudentCardImage(req.file, ownerUuid) : { path: null, localUrl: null };
 
@@ -472,19 +484,23 @@ app.post('/api/auth/verify-student', upload.single('studentCardFile'), async (re
       });
     } else {
       const db = await loadState();
+      const existingIdx = db.users.findIndex((u) => isSameUserId(u.id, rawUserId));
+      const prevUser = existingIdx !== -1 ? db.users[existingIdx] : null;
       user = {
-        id: rawUserId,
+        ...(prevUser || {}),
+        id: prevUser?.id || rawUserId,
         name,
         role,
         school,
         contact,
         verifiedMethod,
         faceSimilarity,
-        cardImageUrl: cardUpload.localUrl || cardUpload.path,
+        cardImageUrl: cardUpload.localUrl || cardUpload.path || prevUser?.cardImageUrl || null,
         verified,
-        createdAt: new Date().toISOString()
+        createdAt: prevUser?.createdAt || new Date().toISOString()
       };
-      db.users.push(user);
+      if (existingIdx !== -1) db.users[existingIdx] = user;
+      else db.users.push(user);
       writeLocalFallbackDb(db);
     }
 
@@ -552,6 +568,9 @@ app.post('/api/orders', async (req, res, next) => {
       const found = db.listings.find((l) => l.id === itemId || l._uuid === itemId);
       if (!found) {
         return res.status(404).json({ error: `Tin đăng (${itemId}) không còn tồn tại trên hệ thống.` });
+      }
+      if (found.sellerId && isSameUserId(found.sellerId, effectiveBuyerId)) {
+        return res.status(400).json({ error: 'Bạn không thể tự đặt mua tin đăng của chính mình.' });
       }
       if (found.type === '2hand') {
         const avail = typeof found.stock === 'number' ? found.stock : 1;
@@ -872,6 +891,8 @@ app.patch('/api/orders/:id/status', async (req, res, next) => {
           ord.resolutionNote = String(resolutionNote || 'Trọng tài KnosPay chấp thuận khiếu nại và hoàn tiền về cho người mua.').trim();
         }
       }
+    } else if (status === 'paid' && !ord.paidAt) {
+      ord.paidAt = now;
     }
 
     if (status === 'completed' && !ord.soldCounted) {

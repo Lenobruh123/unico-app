@@ -4,7 +4,7 @@ import {
   UNVERIFIED_ORDER_LIMIT
 } from '../data/constants';
 
-const STATIC_DB_KEY = 'unico_static_db_v2';
+const STATIC_DB_KEY = 'unico_static_db_v3';
 
 let cachedSeedPromise = null;
 async function cloneSeed() {
@@ -446,7 +446,7 @@ export async function updateListing(id, payload, actorId = '') {
     if (payload?.imageFile) {
       const formData = new FormData();
       Object.entries(payload).forEach(([key, value]) => {
-        if (value === undefined || value === null || value === '') return;
+        if (value === undefined || value === null || (value === '' && key !== 'oldPrice')) return;
         if (key === 'details' && typeof value === 'object') {
           formData.append('details', JSON.stringify(value));
         } else {
@@ -483,13 +483,23 @@ export async function updateListing(id, payload, actorId = '') {
       throw new Error('Bạn chỉ được phép chỉnh sửa tin đăng do chính tài khoản mình tạo.');
     }
     const body = payload || {};
-    const allowed = ['title', 'price', 'category', 'type', 'school', 'location', 'condition', 'description'];
+    const allowed = ['title', 'price', 'oldPrice', 'category', 'type', 'school', 'location', 'condition', 'description'];
     for (const key of allowed) {
       if (body[key] !== undefined) {
         if (key === 'price') {
           const p = Number(body[key]);
           if (!Number.isFinite(p) || p <= 0) throw new Error('Giá bán phải lớn hơn 0đ.');
           db.listings[idx][key] = p;
+          if (body.oldPrice === undefined && db.listings[idx].oldPrice && Number(db.listings[idx].oldPrice) <= p) {
+            db.listings[idx].oldPrice = Math.round(p * 1.25);
+          }
+        } else if (key === 'oldPrice') {
+          if (body[key] === '' || body[key] === null) {
+            db.listings[idx].oldPrice = null;
+          } else {
+            const op = Number(body[key]);
+            db.listings[idx].oldPrice = Number.isFinite(op) && op > Number(db.listings[idx].price || 0) ? op : null;
+          }
         } else if (key === 'type') {
           if (['2hand', 'service', 'diy'].includes(body[key])) db.listings[idx][key] = body[key];
         } else {
@@ -541,8 +551,12 @@ export async function deleteListing(id, actorId = '') {
   }
 }
 
-export async function verifyStudentAccount({ name, role, school, contact, faceMatched, faceSimilarity = null, studentCardFile }) {
+export async function verifyStudentAccount({ existingUserId = '', name, role, school, contact, faceMatched, faceSimilarity = null, studentCardFile }) {
+  const cleanExistingId = String(existingUserId || '').trim();
   const formData = new FormData();
+  if (cleanExistingId && cleanExistingId !== 'guest') {
+    formData.append('userId', cleanExistingId);
+  }
   formData.append('name', name || '');
   formData.append('role', role || 'Học sinh THPT');
   formData.append('school', school || '');
@@ -555,8 +569,10 @@ export async function verifyStudentAccount({ name, role, school, contact, faceMa
     formData.append('studentCardFile', studentCardFile);
   }
   try {
+    const headers = cleanExistingId && cleanExistingId !== 'guest' ? { 'x-user-id': cleanExistingId } : {};
     return await requestJson('/api/auth/verify-student', {
       method: 'POST',
+      headers,
       body: formData
     });
   } catch (err) {
@@ -570,19 +586,24 @@ export async function verifyStudentAccount({ name, role, school, contact, faceMa
     const hasCardAndFace = Boolean(studentCardFile) && Boolean(faceMatched);
     const verified = isEduEmail || hasCardAndFace;
     const db = await readStaticDb();
+    const targetId = cleanExistingId && cleanExistingId !== 'guest' ? cleanExistingId : `u-${Date.now()}`;
+    const existingIdx = db.users.findIndex((u) => u.id === targetId);
+    const prevUser = existingIdx !== -1 ? db.users[existingIdx] : null;
     const user = {
-      id: `u-${Date.now()}`,
+      ...(prevUser || {}),
+      id: prevUser?.id || targetId,
       name: String(name || '').trim() || 'Thành viên HSSV',
       role: String(role || 'Học sinh THPT').trim(),
       school: cleanSchool,
       contact: cleanContact,
       verifiedMethod: isEduEmail ? 'edu_email' : (hasCardAndFace ? 'card_and_face' : 'pending_review'),
       faceSimilarity: faceSimilarity !== null && faceSimilarity !== undefined ? Number(faceSimilarity) : null,
-      cardImageUrl: null,
+      cardImageUrl: prevUser?.cardImageUrl || null,
       verified,
-      createdAt: new Date().toISOString()
+      createdAt: prevUser?.createdAt || new Date().toISOString()
     };
-    db.users.push(user);
+    if (existingIdx !== -1) db.users[existingIdx] = user;
+    else db.users.push(user);
     writeStaticDb(db);
     return {
       user,
@@ -645,6 +666,9 @@ export async function createOrder(orderInput) {
     for (const [itemId, qty] of aggregatedQty.entries()) {
       const found = db.listings.find((l) => l.id === itemId);
       if (!found) throw new Error(`Tin đăng (${itemId}) không còn tồn tại trên hệ thống.`);
+      if (found.sellerId && found.sellerId === effectiveBuyerId) {
+        throw new Error('Bạn không thể tự đặt mua tin đăng của chính mình.');
+      }
       if (found.type === '2hand') {
         const avail = typeof found.stock === 'number' ? found.stock : 1;
         if (avail <= 0) throw new Error(`Món 2hand "${found.title}" đã có người đặt mua.`);
@@ -888,6 +912,8 @@ export async function updateOrderStatus(orderId, status, options = {}) {
           ord.resolutionNote = String(resolutionNote || 'Trọng tài KnosPay chấp thuận khiếu nại và hoàn tiền về cho người mua.').trim();
         }
       }
+    } else if (status === 'paid' && !ord.paidAt) {
+      ord.paidAt = now;
     }
 
     if (status === 'completed' && !ord.soldCounted) {

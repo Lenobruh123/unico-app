@@ -335,7 +335,7 @@ export default function OrdersPage({ onNotify }) {
               Đơn hàng của tôi &amp; Theo dõi KnosPay
             </h1>
             <p className="text-xs text-muted">
-              Tài khoản:{''}
+              Tài khoản:{' '}
               <span className="font-medium text-ink">
                 {user ?`${user.name} (${user.school})`: 'Khách chưa xác thực'}
               </span>
@@ -592,13 +592,13 @@ export default function OrdersPage({ onNotify }) {
                         Thông tin thanh toán ({ord.paymentPayload.provider || ord.paymentMethod})
                       </div>
                       <div className="text-secondary">
-                        Nội dung chuyển khoản:{''}
+                        Nội dung chuyển khoản:{' '}
                         <span className="font-mono font-medium text-ink">
                           {ord.paymentPayload.transferContent}
                         </span>
                       </div>
                       <div className="text-secondary">
-                        Số tiền:{''}
+                        Số tiền:{' '}
                         <span className="font-mono font-medium tabular-nums text-ink">
                           {Number(ord.totalAmount).toLocaleString('vi-VN')}₫
                         </span>

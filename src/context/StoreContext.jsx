@@ -408,7 +408,8 @@ export function StoreProvider({ children }) {
     if (!school || !contact) {
       throw new Error('Vui lòng nhập tên trường và email .edu hoặc SĐT/liên hệ.');
     }
-    const res = await verifyStudentAccount({ ...payload, school, contact });
+    const existingUserId = user?.id && user.id !== 'guest' ? user.id : '';
+    const res = await verifyStudentAccount({ ...payload, existingUserId, school, contact });
     setUser(res.user);
     return res;
   }
@@ -433,6 +434,9 @@ export function StoreProvider({ children }) {
     const orderItems = Array.isArray(items) ? items : [];
     if (orderItems.length === 0) {
       throw new Error('Chưa có sản phẩm nào được chọn để đặt đơn.');
+    }
+    if (orderItems.some((i) => i.sellerId && i.sellerId === user.id)) {
+      throw new Error('Bạn không thể tự đặt mua tin đăng của chính mình.');
     }
     const subtotal = orderItems.reduce((sum, i) => sum + (Number(i.price) || 0) * (Number(i.qty) || 1), 0);
     if (!user?.verified && subtotal > unverifiedOrderLimit) {

@@ -218,7 +218,7 @@ export function FavoritesModal({ open, onClose, onSelectItem, onQuickOrder, onNo
           <div className="flex items-center gap-2">
             <Heart className="h-4 w-4 fill-rose-500 text-rose-500" strokeWidth={1.75} />
             <h2 className="text-base font-medium text-ink">
-              Sản phẩm đã tim{''}
+              Sản phẩm đã tim{' '}
               <span className="font-mono text-xs tabular-nums text-muted ml-1">({favorites.length})</span>
             </h2>
           </div>
@@ -674,7 +674,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
               </span>
             </div>
             <div className="text-secondary">
-              Cơ chế: <span className="font-medium text-ink">{lastOrder.paymentMode ==='knospay_escrow'? 'KnosPay Giữ tiền trung gian' : 'Thanh toán trực tiếp'}</span> · Kênh: <span className="font-medium text-ink">{lastOrder.paymentMethod}</span> · Tổng:{''}
+              Cơ chế: <span className="font-medium text-ink">{lastOrder.paymentMode ==='knospay_escrow'? 'KnosPay Giữ tiền trung gian' : 'Thanh toán trực tiếp'}</span> · Kênh: <span className="font-medium text-ink">{lastOrder.paymentMethod}</span> · Tổng:{' '}
               <span className="font-mono font-medium tabular-nums text-ink">{Number(lastOrder.totalAmount).toLocaleString('vi-VN')}₫</span>
             </div>
             {lastOrder.paymentPayload?.qrUrl && (

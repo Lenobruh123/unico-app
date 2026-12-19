@@ -400,7 +400,7 @@ export default function ProfilePage({ onNotify }) {
           <div className="flex items-center gap-2">
             <Heart className="h-4 w-4 fill-rose-500 text-rose-500" strokeWidth={1.7} />
             <h2 className="text-base font-medium text-ink">
-              Sản phẩm đã tim{''}
+              Sản phẩm đã tim{' '}
               <span className="font-mono text-xs tabular-nums text-muted">({favorites.length})</span>
             </h2>
           </div>

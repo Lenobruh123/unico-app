@@ -366,7 +366,7 @@ export default function SellerProfilePage({ onNotify }) {
         <div className="flex items-center justify-between text-xs font-medium text-ink">
           <span className="inline-flex items-center gap-1.5 text-sm">
             <Star className="h-4 w-4 text-warning" strokeWidth={1.6} />
-            Đánh giá từ người mua{''}
+            Đánh giá từ người mua{' '}
             <span className="font-mono text-xs tabular-nums text-muted">({sellerReviews.length})</span>
           </span>
           {stats.ratingAvg && (

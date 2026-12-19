@@ -207,7 +207,9 @@ export default function SellFormPage({ onNotify }) {
         category: form.category,
         type: form.type,
         price: Number(form.price),
-        ...(Number(form.oldPrice) > Number(form.price) ? { oldPrice: Number(form.oldPrice) } : {}),
+        ...(isEditing
+          ? { oldPrice: Number(form.oldPrice) > Number(form.price) ? Number(form.oldPrice) : '' }
+          : (Number(form.oldPrice) > Number(form.price) ? { oldPrice: Number(form.oldPrice) } : {})),
         ...(form.type ==='2hand'? { stock: parsedStock } : {}),
         school: form.school,
         location: form.location,
@@ -299,7 +301,7 @@ export default function SellFormPage({ onNotify }) {
               {isEditing ? 'Chỉnh sửa tin đăng HSSV' : 'Đăng tin mới trên UniCo'}
             </h1>
             <p className="text-xs text-muted">
-              Người bán:{''}
+              Người bán:{' '}
               <span className="font-medium text-ink">
                 {user.name} · {user.school}
               </span>
@@ -626,7 +628,7 @@ export default function SellFormPage({ onNotify }) {
                 <span>Mẹo giúp tin bán nhanh hơn</span>
               </div>
               <p>
-                Ghi rõ tình trạng thật, điểm hẹn 0đ ship (cổng trường/KTX) và ảnh chụp rõ sáng. Tin có giá trên{''}
+                Ghi rõ tình trạng thật, điểm hẹn 0đ ship (cổng trường/KTX) và ảnh chụp rõ sáng. Tin có giá trên{' '}
                 <span className="font-mono tabular-nums font-medium text-ink">200.000₫</span> sẽ tự động hiển thị huy hiệu bảo vệ KnosPay Escrow.
               </p>
             </div>

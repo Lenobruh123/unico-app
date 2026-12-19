@@ -436,7 +436,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                                 </span>
                               </div>
                               <div className="text-secondary">
-                                Người mua: <span className="font-medium text-ink">{ord.buyerName}</span> ({ord.buyerSchool}) · Tổng:{''}
+                                Người mua: <span className="font-medium text-ink">{ord.buyerName}</span> ({ord.buyerSchool}) · Tổng:{' '}
                                 <span className="font-mono font-medium tabular-nums text-ink">{Number(ord.totalAmount).toLocaleString('vi-VN')}₫</span>
                               </div>
                               {(ord.orderRequirement || ord.desiredDeadline || ord.pickupNote) && (
@@ -450,7 +450,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                                 <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted">
                                   {ord.statusHistory.map((step, idx) => (
                                     <span key={`${step.status}-${idx}`} className="rounded-md bg-surface px-2 py-0.5">
-                                      <span className="font-medium text-ink">{STATUS_LABELS[step.status] || step.status}</span>{''}
+                                      <span className="font-medium text-ink">{STATUS_LABELS[step.status] || step.status}</span>{' '}
                                       <span className="font-mono tabular-nums">· {formatOrderTime(step.at)}</span>
                                     </span>
                                   ))}
@@ -522,7 +522,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                     <div className="flex items-center gap-2">
                       <MessageSquare className="h-4 w-4 text-muted" strokeWidth={1.5} />
                       <h2 className="text-base font-medium text-ink">
-                        Tin nhắn trên tin đăng{''}
+                        Tin nhắn trên tin đăng{' '}
                         <span className="font-mono text-xs tabular-nums text-muted ml-1">
                           {myMessageThreads.reduce((s, t) => s + t.thread.length, 0)}
                         </span>
@@ -582,7 +582,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
           <div className="flex items-center gap-2">
             <Scale className="h-4 w-4 text-warning" strokeWidth={1.5} />
             <h2 className="text-base font-medium text-ink">
-              Trọng tài KnosPay · Đơn đang đóng băng đối chiếu{''}
+              Trọng tài KnosPay · Đơn đang đóng băng đối chiếu{' '}
               <span className="font-mono text-xs tabular-nums text-muted ml-1">{disputedOrders.length}</span>
             </h2>
           </div>
@@ -599,7 +599,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                   <span className="font-medium text-warning">Đang đóng băng tiền</span>
                 </div>
                 <div className="text-secondary">
-                  Người mua: <span className="font-medium text-ink">{ord.buyerName}</span> · Món:{''}
+                  Người mua: <span className="font-medium text-ink">{ord.buyerName}</span> · Món:{' '}
                   <span className="font-medium text-ink">{ord.items?.map((i) => i.title).join(',')}</span>
                 </div>
                 <div className="rounded-md bg-surface p-3 text-ink space-y-1">

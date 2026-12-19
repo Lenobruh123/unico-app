@@ -90,6 +90,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
   const { id } = useParams();
   const navigate = useNavigate();
   const {
+    user,
     isAuthenticated,
     allListings,
     listings,
@@ -374,14 +375,23 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
                 <span>Chat nhanh</span>
               </button>
 
-              <button
-                type="button"
-                disabled={isSoldOut2hand}
-                onClick={() => onQuickOrder && onQuickOrder(item)}
-                className="inline-flex h-10 flex-1 min-w-[140px] items-center justify-center rounded-xl bg-accent px-5 text-xs font-medium text-white shadow-[var(--shadow-accent)] hover:bg-accentHover dark:bg-ink dark:text-canvas dark:hover:bg-ink/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150 ease-unslop"
-              >
-                {isSoldOut2hand ? 'Đã có người đặt' : 'Đặt mua ngay'}
-              </button>
+              {user?.id && item.sellerId === user.id ? (
+                <Link
+                  to={`/sell/edit/${encodeURIComponent(item.id)}`}
+                  className="inline-flex h-10 flex-1 min-w-[140px] items-center justify-center rounded-xl bg-surfaceAlt px-5 text-xs font-medium text-ink hover:bg-surfaceAlt/80 transition-colors duration-150 ease-unslop"
+                >
+                  Tin của bạn · Chỉnh sửa
+                </Link>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isSoldOut2hand}
+                  onClick={() => onQuickOrder && onQuickOrder(item)}
+                  className="inline-flex h-10 flex-1 min-w-[140px] items-center justify-center rounded-xl bg-accent px-5 text-xs font-medium text-white shadow-[var(--shadow-accent)] hover:bg-accentHover dark:bg-ink dark:text-canvas dark:hover:bg-ink/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors duration-150 ease-unslop"
+                >
+                  {isSoldOut2hand ? 'Đã có người đặt' : 'Đặt mua ngay'}
+                </button>
+              )}
             </div>
           ) : (
             <div className="rounded-xl bg-surfaceAlt/80 p-3.5 flex flex-wrap items-center justify-between gap-3">
@@ -403,7 +413,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
         <div className="flex items-center justify-between text-xs font-medium text-ink">
           <span className="inline-flex items-center gap-1.5 text-sm">
             <Star className="h-4 w-4 text-warning" strokeWidth={1.6} />
-            Đánh giá từ cộng đồng HSSV{''}
+            Đánh giá từ cộng đồng HSSV{' '}
             <span className="font-mono text-xs tabular-nums text-muted">({itemReviews.length})</span>
           </span>
           {item.avgRating > 0 && (

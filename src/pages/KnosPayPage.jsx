@@ -107,7 +107,7 @@ export default function KnosPayPage() {
               Giao dịch nội khu HSSV không lo chuyển khoản trước mất tiền
             </h1>
             <p className="text-xs sm:text-sm text-secondary leading-relaxed">
-              KnosPay là cơ chế ký quỹ trung gian (Escrow) tùy chọn của UniCo với mức phí minh bạch{''}
+              KnosPay là cơ chế ký quỹ trung gian (Escrow) tùy chọn của UniCo với mức phí minh bạch{' '}
               <span className="font-mono font-medium text-ink">{feePercent}%</span>. Tiền của người mua được giữ an toàn cho tới khi nhận đúng đồ 2hand, sản phẩm DIY hoặc file dịch vụ như cam kết.
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
@@ -331,7 +331,7 @@ export default function KnosPayPage() {
               <span>Quy trình phân xử tranh chấp minh bạch</span>
             </div>
             <p className="text-secondary leading-relaxed">
-              Nếu sản phẩm không đúng mô tả hoặc dịch vụ trễ hạn cam kết, người mua bấm{''}
+              Nếu sản phẩm không đúng mô tả hoặc dịch vụ trễ hạn cam kết, người mua bấm{' '}
               <span className="font-medium text-ink">Mở khiếu nại KnosPay</span> ngay trong trang chi tiết đơn hàng. Hệ thống lập tức đóng băng dòng tiền để Trọng tài UniCo đối chiếu bằng chứng và quyết định hoàn tiền 100% hoặc giải ngân.
             </p>
             <div className="pt-1">
