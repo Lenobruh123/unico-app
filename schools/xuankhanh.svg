@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <linearGradient id="xk-bg" x1="12" y1="8" x2="108" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1D4ED8"/>
+      <stop offset="100%" stop-color="#1E3A8A"/>
+    </linearGradient>
+    <linearGradient id="xk-gold" x1="24" y1="16" x2="96" y2="104" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+  </defs>
+  <path d="M60 8L104 24V58C104 86.5 85.5 104.5 60 112C34.5 104.5 16 86.5 16 58V24L60 8Z" fill="url(#xk-bg)" stroke="url(#xk-gold)" stroke-width="4"/>
+  <path d="M60 16L96 29.5V57.5C96 81.2 80.5 96.8 60 103.5C39.5 96.8 24 81.2 24 57.5V29.5L60 16Z" stroke="rgba(255,255,255,0.28)" stroke-width="1.5"/>
+  <path d="M36 48C44 45 52 46 60 51C68 46 76 45 84 48V71C76 68 68 69 60 74C52 69 44 68 36 71V48Z" fill="#FFFFFF" fill-opacity="0.95"/>
+  <path d="M60 51V74" stroke="#1E3A8A" stroke-width="2"/>
+  <circle cx="60" cy="33" r="6" fill="url(#xk-gold)"/>
+  <text x="60" y="91" text-anchor="middle" fill="#FEF08A" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="800" letter-spacing="1.2">XK · ST</text>
+</svg>
