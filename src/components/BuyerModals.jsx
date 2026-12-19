@@ -508,7 +508,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                   <span>·</span>
                   <span>{liveItem.school}</span>
                   {maxStock !== null && (
-                    <span className="font-mono text-[11px] tabular-nums text-muted">(Tồn: {maxStock})</span>
+                    <span className="text-[11px] tabular-nums text-muted">(Tồn: <span className="font-mono">{maxStock}</span>)</span>
                   )}
                 </div>
               </div>
@@ -662,7 +662,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
         {lastOrder && (
           <div className="rounded-xl bg-positiveSoft p-4 space-y-3 text-xs">
             <div className="flex items-center justify-between gap-2 font-medium text-ink">
-              <span className="font-mono tabular-nums">Đơn mới tạo: #{lastOrder.orderCode}</span>
+              <span>Đơn mới tạo: <span className="font-mono tabular-nums">#{lastOrder.orderCode}</span></span>
               <span className="inline-flex items-center gap-1.5 text-positive">
                 {(lastOrder.status ==='escrow_holding'|| lastOrder.status ==='paid'|| lastOrder.status ==='completed') && (
                   <SuccessCheck size={14} />
@@ -680,7 +680,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
             {lastOrder.paymentPayload?.qrUrl && (
               <div className="flex flex-col items-center gap-2 rounded-lg bg-white p-3 text-[#14141A]">
                 <img src={lastOrder.paymentPayload.qrUrl} alt={`QR ${lastOrder.orderCode}`} className="h-44 w-44 object-contain"/>
-                <span className="font-mono text-xs font-medium">Nội dung CK: {lastOrder.paymentPayload.transferContent}</span>
+                <span className="text-xs font-medium">Nội dung CK: <span className="font-mono">{lastOrder.paymentPayload.transferContent}</span></span>
               </div>
             )}
             {lastOrder.paymentPayload?.deeplinkHint && (

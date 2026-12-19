@@ -148,7 +148,7 @@ export default function KnosPayPage() {
             </div>
             <div className="rounded-xl bg-surfaceAlt/60 p-4 space-y-1">
               <div className="text-[11px] text-muted">Xử lý sinh trắc eKYC</div>
-              <div className="font-mono text-lg sm:text-xl font-medium text-positive">Tại máy</div>
+              <div className="text-lg sm:text-xl font-medium text-positive">Tại máy</div>
               <div className="text-[11px] text-secondary">Không lưu ảnh webcam lên server</div>
             </div>
           </div>

@@ -413,7 +413,7 @@ export default function AnalyticsBento({
                       <span className="font-mono text-xs sm:text-sm font-semibold tabular-nums text-ink">
                         {b.amount.toLocaleString('vi-VN')}₫
                       </span>
-                      <span className="font-mono text-[11px] tabular-nums text-muted shrink-0">
+                      <span className="text-[11px] tabular-nums text-muted shrink-0">
                         {b.count} đơn
                       </span>
                     </div>
@@ -437,7 +437,7 @@ export default function AnalyticsBento({
               </div>
             </div>
             <div className="text-right shrink-0">
-              <div className="rounded-md bg-positiveSoft px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-positive">
+              <div className="rounded-md bg-positiveSoft px-2 py-0.5 text-[11px] font-medium tabular-nums text-positive">
                 {activePoint ? activePoint.label : `${stats.series.length} mốc`}
               </div>
               {activePoint && (
@@ -534,7 +534,7 @@ export default function AnalyticsBento({
                   })}
                 </svg>
 
-                <div className="mt-1 flex items-center justify-between text-[10px] font-mono tabular-nums text-muted">
+                <div className="mt-1 flex items-center justify-between text-[10px] tabular-nums text-muted">
                   <span>{stats.series[0]?.label}</span>
                   {stats.series.length > 2 && (
                     <span>{stats.series[Math.floor(stats.series.length / 2)]?.label}</span>

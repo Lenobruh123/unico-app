@@ -337,7 +337,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                               <span>·</span>
                               <span>{item.school}</span>
                               <span>·</span>
-                              <span className="font-mono tabular-nums">Đã hoàn tất {item.sold || 0}</span>
+                              <span className="tabular-nums">Đã hoàn tất <span className="font-mono">{item.sold || 0}</span></span>
                             </div>
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
