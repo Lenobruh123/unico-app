@@ -164,7 +164,7 @@ export default function SchoolsPage({ onOpenChat, onNotify }) {
   if (selectedSchool && activeSchoolInfo) {
     const activeTheme = getSchoolTheme(activeSchoolInfo.name, activeSchoolInfo.level);
     return (
-      <div className="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-8 space-y-6">
+      <div className="w-full py-1 sm:py-2 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             to="/schools"
@@ -314,7 +314,7 @@ export default function SchoolsPage({ onOpenChat, onNotify }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-8 space-y-6">
+    <div className="w-full py-1 sm:py-2 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <button
           type="button"

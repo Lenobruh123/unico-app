@@ -113,7 +113,7 @@ export default function ProfilePage({ onOpenChat, onNotify }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-8 space-y-6">
+    <div className="w-full py-1 sm:py-2 space-y-6">
       <section className="rounded-2xl bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3.5 min-w-0">

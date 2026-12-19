@@ -172,14 +172,14 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
     ? mobileGridCols === '2'
       ? 'grid-cols-2 gap-2.5'
       : 'grid-cols-1 gap-3.5'
-    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 3xl:grid-cols-4 gap-4 3xl:gap-5';
+    : 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4';
 
   const skeletonItems = viewport?.isWideDesktop
     ? [1, 2, 3, 4, 5, 6, 7, 8]
     : [1, 2, 3, 4, 5, 6];
 
   return (
-    <div className="mx-auto max-w-6xl 3xl:max-w-[90rem] 4xl:max-w-[96rem] px-3 sm:px-6 3xl:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6">
+    <div className="w-full py-1 sm:py-2 space-y-5 sm:space-y-6">
       <section className="space-y-3 sm:space-y-4">
         <div className="relative z-20 rounded-xl bg-surface/95 backdrop-blur-sm p-2.5 sm:p-3 space-y-2.5 sm:space-y-3 shadow-[var(--shadow-sm)]">
           {isMobile && (

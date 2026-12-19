@@ -151,7 +151,7 @@ export default function SellerProfilePage({ onOpenChat, onNotify }) {
 
   if (loading && !sellerProfile) {
     return (
-      <div className="mx-auto max-w-6xl px-3 sm:px-6 py-6 space-y-5">
+      <div className="w-full py-2 space-y-5">
         <div className="h-40 rounded-2xl bg-surfaceAlt/80"/>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="h-72 rounded-xl bg-surfaceAlt/80"/>
@@ -185,7 +185,7 @@ export default function SellerProfilePage({ onOpenChat, onNotify }) {
   }
 
   return (
-    <div className="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-6 space-y-6">
+    <div className="w-full py-1 sm:py-2 space-y-6">
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"

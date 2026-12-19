@@ -161,7 +161,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
 
   if (loading && !item) {
     return (
-      <div className="mx-auto max-w-6xl px-3 sm:px-6 py-6 space-y-5">
+      <div className="w-full py-2 space-y-5">
         <div className="h-8 w-44 rounded-lg bg-surfaceAlt/80"/>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-6 h-80 sm:h-96 rounded-2xl bg-surfaceAlt/80"/>
@@ -201,7 +201,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
   const sellerProfilePath =`/seller/${sellerProfileId}${sellerQuery}`;
 
   return (
-    <div className="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-6 space-y-6">
+    <div className="w-full py-1 sm:py-2 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <nav aria-label="Đường dẫn trang" className="flex items-center gap-1.5 text-xs text-muted min-w-0">
           <button

@@ -4,6 +4,8 @@ import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import Navbar from './components/Navbar';
+import LeftSidebar from './components/LeftSidebar';
+import RightContextRail from './components/RightContextRail';
 import Footer from './components/Footer';
 import MobileBottomNav from './components/MobileBottomNav';
 import AppPreloader from './components/AppPreloader';
@@ -31,7 +33,7 @@ const AdminModerationPage = lazy(() => import('./pages/AdminModerationPage'));
 
 function RouteFallback() {
   return (
-    <div className="mx-auto max-w-6xl 3xl:max-w-[90rem] 4xl:max-w-[96rem] px-4 sm:px-6 3xl:px-8 py-10">
+    <div className="mx-auto w-full px-1 py-4 py-10">
       <div className="rounded-2xl bg-surface/95 p-6 space-y-3 animate-pulse shadow-[var(--shadow-sm)]">
         <div className="h-5 w-48 rounded-md bg-surfaceAlt" />
         <div className="h-3.5 w-72 rounded-md bg-surfaceAlt" />
@@ -229,7 +231,9 @@ function UniCoShell() {
         />
       )}
 
-      <main className="flex-1">
+      <div className={isStandaloneAuth ? 'flex-1' : 'mx-auto flex w-full max-w-[1560px] flex-1 items-start gap-5 xl:gap-6 px-3 sm:px-5 lg:px-6 pt-3 sm:pt-4'}>
+        {!isStandaloneAuth && <LeftSidebar onOpenSell={openCreateSell} />}
+        <main className="min-w-0 flex-1">
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route
@@ -344,7 +348,9 @@ function UniCoShell() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
-      </main>
+        </main>
+        {!isStandaloneAuth && <RightContextRail />}
+      </div>
 
       {!isStandaloneAuth && <Footer isMobile={isMobile} isAuthenticated={isAuthenticated} />}
 

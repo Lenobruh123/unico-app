@@ -157,7 +157,7 @@ export default function Navbar({ onOpenFavorites }) {
 
   return (
     <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md shadow-[var(--shadow-sm)]">
-      <div className="mx-auto flex max-w-6xl 3xl:max-w-[90rem] 4xl:max-w-[96rem] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 3xl:px-8 py-2.5 sm:py-3">
+      <div className="mx-auto flex max-w-[1560px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6 py-2.5 sm:py-3">
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <button
             type="button"
@@ -208,14 +208,16 @@ export default function Navbar({ onOpenFavorites }) {
 
         <div className="flex items-center gap-1.5 sm:gap-2">
           {!isMobile && (
-            <SqueezePillNav
-              items={desktopNavItems}
-              activeId={activeDesktopNavId}
-              followHover
-              layoutGroupId="desktop-squeeze-nav"
-              size="sm"
-              ariaLabel="Điều hướng chính UniCo"
-            />
+            <div className="hidden md:flex lg:hidden">
+              <SqueezePillNav
+                items={desktopNavItems}
+                activeId={activeDesktopNavId}
+                followHover
+                layoutGroupId="desktop-squeeze-nav"
+                size="sm"
+                ariaLabel="Điều hướng chính UniCo"
+              />
+            </div>
           )}
 
           <button
@@ -231,12 +233,12 @@ export default function Navbar({ onOpenFavorites }) {
             )}
           </button>
 
-          {isMobile && (
+          {(isMobile || !isMobile) && (
             <button
               type="button"
               onClick={() => navigate(accountTarget)}
               aria-label={user ? 'Hồ sơ cá nhân' : 'Đăng nhập hoặc đăng ký tài khoản'}
-              className={`inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium transition-colors duration-150 ease-unslop ${
+              className={`inline-flex md:hidden lg:inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 sm:px-3 text-xs font-medium transition-colors duration-150 ease-unslop ${
                 isVerified
                   ? 'bg-positiveSoft text-positive hover:opacity-90'
                   : isAccountActive

@@ -1,0 +1,241 @@
+import { useMemo } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import {
+  Compass,
+  GraduationCap,
+  Store,
+  MessageSquare,
+  Package,
+  ShieldCheck,
+  HelpCircle,
+  Scale,
+  User,
+  Plus
+} from 'lucide-react';
+import { useStore } from '../context/StoreContext';
+
+export default function LeftSidebar({ onOpenSell }) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const {
+    user,
+    isAuthenticated,
+    orders,
+    messages,
+    allListings,
+    setWorkspaceMode,
+    setFilters
+  } = useStore();
+
+  const activeOrdersCount = useMemo(() => {
+    if (!isAuthenticated || !user?.id) return 0;
+    return orders.filter(
+      (o) =>
+        o.buyerId === user.id &&
+        ['awaiting_payment', 'confirmed_pickup', 'escrow_holding', 'delivered', 'disputed'].includes(o.status)
+    ).length;
+  }, [isAuthenticated, user, orders]);
+
+  const sellerPendingCount = useMemo(() => {
+    if (!isAuthenticated || !user?.id || !user?.verified) return 0;
+    const myListingIds = new Set(allListings.filter((l) => l.sellerId === user.id).map((l) => l.id));
+    return orders.filter((o) => {
+      const isMine = Array.isArray(o.sellerIds) && o.sellerIds.length > 0
+        ? o.sellerIds.includes(user.id)
+        : (o.items || []).some((it) => it.sellerId === user.id || myListingIds.has(it.id));
+      return isMine && ['escrow_holding', 'confirmed_pickup', 'disputed'].includes(o.status);
+    }).length;
+  }, [isAuthenticated, user, orders, allListings]);
+
+  const messageCount = useMemo(() => {
+    if (!isAuthenticated || !user?.id) return 0;
+    return messages.filter((m) => m.senderId !== user.id).length;
+  }, [isAuthenticated, user, messages]);
+
+  const path = location.pathname;
+
+  const navGroups = [
+    {
+      title: 'Khám phá',
+      items: [
+        {
+          id: 'home',
+          label: 'Khám phá chợ',
+          icon: Compass,
+          active: path === '/' || path.startsWith('/listing/'),
+          onClick: () => {
+            setWorkspaceMode('buyer');
+            setFilters((f) => ({ ...f, type: 'all', category: 'all' }));
+            navigate('/');
+          }
+        },
+        {
+          id: 'schools',
+          label: 'Mạng lưới trường',
+          icon: GraduationCap,
+          active: path === '/schools' || path.startsWith('/campus/'),
+          onClick: () => navigate('/schools')
+        },
+        {
+          id: 'knospay',
+          label: 'An toàn KnosPay',
+          icon: ShieldCheck,
+          active: path === '/knospay',
+          onClick: () => navigate('/knospay')
+        }
+      ]
+    },
+    {
+      title: 'Giao dịch',
+      items: [
+        {
+          id: 'orders',
+          label: 'Đơn mua của tôi',
+          icon: Package,
+          badge: activeOrdersCount > 0 ? activeOrdersCount : null,
+          active: path === '/orders' || path.startsWith('/orders/'),
+          onClick: () => navigate('/orders')
+        },
+        {
+          id: 'seller',
+          label: 'Kênh người bán',
+          icon: Store,
+          badge: sellerPendingCount > 0 ? sellerPendingCount : null,
+          active: path === '/seller-center' || path.startsWith('/sell/'),
+          onClick: () => {
+            setWorkspaceMode('seller');
+            navigate('/seller-center');
+          }
+        },
+        {
+          id: 'messages',
+          label: 'Hộp thư tin nhắn',
+          icon: MessageSquare,
+          badge: messageCount > 0 ? (messageCount > 9 ? '9+' : messageCount) : null,
+          active: path === '/messages',
+          onClick: () => navigate('/messages')
+        }
+      ]
+    },
+    {
+      title: 'Tài khoản & Hỗ trợ',
+      items: [
+        {
+          id: 'profile',
+          label: isAuthenticated ? 'Hồ sơ cá nhân' : 'Đăng nhập / Đăng ký',
+          icon: User,
+          active: path === '/profile' || path === '/auth',
+          onClick: () => navigate(isAuthenticated ? '/profile' : '/auth')
+        },
+        ...(isAuthenticated
+          ? [
+              {
+                id: 'admin',
+                label: 'Kiểm duyệt & Trọng tài',
+                icon: Scale,
+                active: path === '/admin',
+                onClick: () => navigate('/admin')
+              }
+            ]
+          : []),
+        {
+          id: 'help',
+          label: 'Quy định & Trợ giúp',
+          icon: HelpCircle,
+          active: path === '/help',
+          onClick: () => navigate('/help')
+        }
+      ]
+    }
+  ];
+
+  return (
+    <aside
+      aria-label="Điều hướng chính"
+      className="hidden lg:flex w-[224px] shrink-0 flex-col"
+    >
+      <div className="sticky top-[72px] flex max-h-[calc(100svh-88px)] flex-col justify-between gap-4 overflow-y-auto no-scrollbar pb-4">
+        <div className="space-y-4">
+          <button
+            type="button"
+            onClick={onOpenSell}
+            className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3.5 text-xs font-medium text-white shadow-[var(--shadow-sm)] hover:bg-accentHover dark:bg-ink dark:text-canvas dark:hover:bg-ink/90 transition-colors duration-150 ease-unslop active:scale-[0.98]"
+          >
+            <Plus className="h-4 w-4" strokeWidth={2} />
+            <span>Đăng tin bán mới</span>
+          </button>
+
+          <nav className="rounded-2xl bg-surface/95 p-2.5 shadow-[var(--shadow-sm)] space-y-4">
+            {navGroups.map((group) => (
+              <div key={group.title} className="space-y-1">
+                <div className="px-2.5 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-muted">
+                  {group.title}
+                </div>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={item.onClick}
+                      aria-current={item.active ? 'page' : undefined}
+                      className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors duration-150 ${item.active
+                        ? 'bg-ink text-canvas shadow-[var(--shadow-sm)]'
+                        : 'text-secondary hover:bg-surfaceAlt/80 hover:text-ink'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2.5 min-w-0">
+                        <Icon className="h-4 w-4 shrink-0" strokeWidth={item.active ? 2 : 1.7} />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.badge !== null && item.badge !== undefined && (
+                        <span
+                          className={`rounded-md px-1.5 py-0.5 font-mono text-[10px] font-semibold tabular-nums ${item.active
+                            ? 'bg-canvas/20 text-canvas'
+                            : 'bg-surfaceAlt text-ink'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+        </div>
+
+        {/* Compact User Card */}
+        <button
+          type="button"
+          onClick={() => navigate(isAuthenticated ? '/profile' : '/auth')}
+          className="w-full rounded-2xl bg-surface/95 p-3 text-left shadow-[var(--shadow-sm)] hover:bg-surfaceAlt/60 transition-colors"
+        >
+          <div className="flex items-center gap-2.5">
+            <div
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-semibold text-xs ${user?.verified
+                ? 'bg-positiveSoft text-positive'
+                : 'bg-surfaceAlt text-secondary'
+              }`}
+            >
+              {user?.name ? user.name.trim().slice(-1).toUpperCase() : 'U'}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="truncate text-xs font-medium text-ink">
+                {isAuthenticated ? user?.name : 'Khách tham quan'}
+              </div>
+              <div className="truncate text-[11px] text-muted">
+                {isAuthenticated
+                  ? user?.verified
+                    ? `Đã xác thực · ${user?.school || 'HSSV'}`
+                    : 'Chưa xác thực HSSV'
+                  : 'Đăng nhập để mua bán'}
+              </div>
+            </div>
+          </div>
+        </button>
+      </div>
+    </aside>
+  );
+}

@@ -81,7 +81,7 @@ export default function Footer({ isMobile = false, isAuthenticated = false }) {
   return (
     <footer className="mt-12 border-t border-borderSubtle bg-surface/95 text-secondary backdrop-blur-sm antialiased">
       {/* Upper 5-column directory */}
-      <div className="mx-auto max-w-6xl 3xl:max-w-[90rem] 4xl:max-w-[96rem] px-4 sm:px-6 3xl:px-8 pt-10 pb-8">
+      <div className="mx-auto max-w-[1560px] px-4 sm:px-6 pt-10 pb-8">
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
           {/* Col 1: Chăm sóc người dùng */}
           <div>
@@ -278,7 +278,7 @@ export default function Footer({ isMobile = false, isAuthenticated = false }) {
       <div
         className={`border-t border-borderSubtle bg-surfaceAlt/70 dark:bg-canvas/55 pt-8 ${isMobile ? 'pb-[calc(5.75rem+env(safe-area-inset-bottom))]' : 'pb-10'}`}
       >
-        <div className="mx-auto max-w-6xl 3xl:max-w-[90rem] 4xl:max-w-[96rem] px-4 sm:px-6 3xl:px-8">
+        <div className="mx-auto max-w-[1560px] px-4 sm:px-6">
           {/* Policy links */}
           <nav
             aria-label="Chính sách UniCo"
