@@ -96,7 +96,7 @@ const SCHOOL_THEMES = {
     accent: '#B91C1C'
   },
   'THPT Tùng Thiện': {
-    logo: './schools/tungthien.png',
+    logo: './schools/tungthien.svg',
     shortCode: 'TT',
     gradient: 'linear-gradient(135deg, #0F766E 0%, #059669 55%, #065F46 100%)',
     accent: '#0F766E'
