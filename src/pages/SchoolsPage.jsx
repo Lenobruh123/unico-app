@@ -21,6 +21,37 @@ function classifySchoolLevel(name) {
   return'uni';
 }
 
+import { getSchoolTheme } from '../data/schoolThemes';
+
+function SchoolLogo({ name, level, theme, size = 'md' }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const frameSize =
+    size === 'lg'
+      ? 'h-16 w-16 sm:h-20 sm:w-20 rounded-2xl p-2 ring-4 ring-surface'
+      : 'h-14 w-14 rounded-2xl p-1.5 ring-2 ring-surface';
+  const iconSize = size === 'lg' ? 'h-7 w-7' : 'h-6 w-6';
+
+  return (
+    <div
+      className={`relative z-10 flex shrink-0 items-center justify-center bg-white shadow-md overflow-hidden ${frameSize}`}
+    >
+      {theme?.logo && !imgFailed ? (
+        <img
+          src={theme.logo}
+          alt={`Logo ${name}`}
+          loading="lazy"
+          onError={() => setImgFailed(true)}
+          className="h-full w-full object-contain"
+        />
+      ) : level === 'thpt' ? (
+        <School className={`${iconSize} text-slate-700`} strokeWidth={1.6} />
+      ) : (
+        <GraduationCap className={`${iconSize} text-slate-700`} strokeWidth={1.6} />
+      )}
+    </div>
+  );
+}
+
 export default function SchoolsPage({ onOpenChat, onNotify }) {
   const { school: encodedSchool } = useParams();
   const navigate = useNavigate();
@@ -131,6 +162,7 @@ export default function SchoolsPage({ onOpenChat, onNotify }) {
   }, [pool, selectedSchool, typeFilter]);
 
   if (selectedSchool && activeSchoolInfo) {
+    const activeTheme = getSchoolTheme(activeSchoolInfo.name, activeSchoolInfo.level);
     return (
       <div className="mx-auto max-w-6xl px-3 sm:px-6 py-4 sm:py-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -155,60 +187,66 @@ export default function SchoolsPage({ onOpenChat, onNotify }) {
           </button>
         </div>
 
-        <section className="rounded-2xl bg-surface p-5 sm:p-6 shadow-[var(--shadow-sm)] space-y-4">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-surfaceAlt text-ink">
-                {activeSchoolInfo.level ==='thpt'? (
-                  <School className="h-5 w-5" strokeWidth={1.6} />
-                ) : (
-                  <GraduationCap className="h-5 w-5" strokeWidth={1.6} />
-                )}
-              </div>
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="text-lg sm:text-2xl font-medium text-ink">
-                    {activeSchoolInfo.name}
-                  </h1>
-                  <span className="rounded-full bg-positiveSoft px-2.5 py-0.5 text-[11px] font-medium text-positive">
-                    Giao nội khu · 0đ ship
-                  </span>
-                </div>
-                <p className="text-xs text-secondary">
-                  {activeSchoolInfo.total} tin đăng đang mở · {activeSchoolInfo.sellerCount} người bán HSSV hoạt động
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap gap-2 text-xs">
-              <span className="rounded-lg bg-surfaceAlt px-3 py-1.5 font-mono">
-                2hand: <strong>{activeSchoolInfo.twoHand}</strong>
-              </span>
-              <span className="rounded-lg bg-surfaceAlt px-3 py-1.5 font-mono">
-                Dịch vụ: <strong>{activeSchoolInfo.service}</strong>
-              </span>
-              <span className="rounded-lg bg-surfaceAlt px-3 py-1.5 font-mono">
-                DIY: <strong>{activeSchoolInfo.diy}</strong>
-              </span>
-            </div>
+        <section className="overflow-hidden rounded-2xl bg-surface shadow-[var(--shadow-sm)]">
+          <div
+            className="relative h-24 sm:h-28 w-full px-5 sm:px-6 pt-4 flex items-start justify-end overflow-hidden"
+            style={{ background: activeTheme.gradient }}
+          >
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.24),transparent_55%)]" />
+            <span className="relative z-10 rounded-full bg-white/90 dark:bg-slate-950/75 backdrop-blur-sm px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 shadow-xs">
+              Giao nội khu · 0đ ship
+            </span>
           </div>
 
-          {activeSchoolInfo.topLocations.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-              <span className="inline-flex items-center gap-1 text-muted">
-                <MapPin className="h-3.5 w-3.5" strokeWidth={1.6} />
-                <span>Điểm hẹn phổ biến:</span>
-              </span>
-              {activeSchoolInfo.topLocations.map((loc) => (
-                <span
-                  key={loc}
-                  className="rounded-full bg-surfaceAlt px-2.5 py-0.5 text-[11px] text-secondary"
-                >
-                  {loc}
+          <div className="px-5 sm:px-6 pb-5 sm:pb-6 space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-4 -mt-9 sm:-mt-10">
+              <div className="flex items-end gap-3.5 sm:gap-4">
+                <SchoolLogo
+                  name={activeSchoolInfo.name}
+                  level={activeSchoolInfo.level}
+                  theme={activeTheme}
+                  size="lg"
+                />
+                <div className="space-y-0.5 pt-10 sm:pt-11">
+                  <h1 className="text-lg sm:text-2xl font-medium text-ink leading-tight">
+                    {activeSchoolInfo.name}
+                  </h1>
+                  <p className="text-xs text-secondary">
+                    {activeSchoolInfo.total} tin đăng đang mở · {activeSchoolInfo.sellerCount} người bán HSSV hoạt động
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap gap-2 text-xs">
+                <span className="rounded-lg bg-surfaceAlt px-3 py-1.5 font-mono">
+                  2hand: <strong>{activeSchoolInfo.twoHand}</strong>
                 </span>
-              ))}
+                <span className="rounded-lg bg-surfaceAlt px-3 py-1.5 font-mono">
+                  Dịch vụ: <strong>{activeSchoolInfo.service}</strong>
+                </span>
+                <span className="rounded-lg bg-surfaceAlt px-3 py-1.5 font-mono">
+                  DIY: <strong>{activeSchoolInfo.diy}</strong>
+                </span>
+              </div>
             </div>
-          )}
+
+            {activeSchoolInfo.topLocations.length > 0 && (
+              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
+                <span className="inline-flex items-center gap-1 text-muted">
+                  <MapPin className="h-3.5 w-3.5" strokeWidth={1.6} />
+                  <span>Điểm hẹn phổ biến:</span>
+                </span>
+                {activeSchoolInfo.topLocations.map((loc) => (
+                  <span
+                    key={loc}
+                    className="rounded-full bg-surfaceAlt px-2.5 py-0.5 text-[11px] text-secondary"
+                  >
+                    {loc}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
         </section>
 
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -361,69 +399,75 @@ export default function SchoolsPage({ onOpenChat, onNotify }) {
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredSchools.map((s) => (
-            <Link
-              key={s.name}
-              to={`/campus/${encodeURIComponent(s.name)}`}
-              className="group rounded-2xl bg-surface p-5 shadow-[var(--shadow-sm)] transition-colors flex flex-col justify-between gap-4"
-            >
-              <div className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surfaceAlt text-ink">
-                    {s.level ==='thpt'? (
-                      <School className="h-4 w-4" strokeWidth={1.6} />
-                    ) : (
-                      <GraduationCap className="h-4 w-4" strokeWidth={1.6} />
+          {filteredSchools.map((s) => {
+            const theme = getSchoolTheme(s.name, s.level);
+            return (
+              <Link
+                key={s.name}
+                to={`/campus/${encodeURIComponent(s.name)}`}
+                className="group overflow-hidden rounded-2xl bg-surface shadow-[var(--shadow-sm)] hover:shadow-[var(--shadow-md)] transition-all flex flex-col justify-between"
+              >
+                <div>
+                  <div
+                    className="relative h-20 w-full px-5 pt-3.5 flex items-start justify-end overflow-hidden"
+                    style={{ background: theme.gradient }}
+                  >
+                    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.24),transparent_55%)]" />
+                    <span className="relative z-10 rounded-full bg-white/90 dark:bg-slate-950/75 backdrop-blur-sm px-2.5 py-0.5 font-mono text-[11px] font-medium text-slate-900 dark:text-white shadow-xs">
+                      {s.total} tin
+                    </span>
+                  </div>
+
+                  <div className="-mt-7 px-5">
+                    <SchoolLogo name={s.name} level={s.level} theme={theme} size="md" />
+                  </div>
+
+                  <div className="px-5 pt-3 space-y-3">
+                    <div className="space-y-1">
+                      <h2 className="text-sm font-medium text-ink group-hover:text-accent transition-colors">
+                        {s.name}
+                      </h2>
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
+                        <span className="inline-flex items-center gap-1">
+                          <Users className="h-3 w-3" strokeWidth={1.6} />
+                          {s.sellerCount} người bán
+                        </span>
+                        {s.minPrice > 0 && (
+                          <span className="font-mono">
+                            Từ {s.minPrice.toLocaleString('vi-VN')}₫
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {s.topLocations.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {s.topLocations.slice(0, 2).map((loc) => (
+                          <span
+                            key={loc}
+                            className="inline-flex items-center gap-1 rounded-md bg-surfaceAlt/60 px-2 py-0.5 text-[10px] text-secondary truncate max-w-full"
+                          >
+                            <MapPin className="h-2.5 w-2.5 shrink-0 text-muted" strokeWidth={1.6} />
+                            <span className="truncate">{loc}</span>
+                          </span>
+                        ))}
+                      </div>
                     )}
                   </div>
-                  <span className="rounded-full bg-surfaceAlt px-2.5 py-0.5 font-mono text-[11px] font-medium text-ink">
-                    {s.total} tin
+                </div>
+
+                <div className="flex items-center justify-between px-5 pt-4 pb-5 text-[11px] text-secondary">
+                  <span>
+                    {s.twoHand} 2hand · {s.service} dịch vụ · {s.diy} DIY
+                  </span>
+                  <span className="inline-flex items-center gap-1 font-medium text-ink group-hover:text-accent">
+                    <span>Xem chợ</span>
+                    <ArrowRight className="h-3 w-3" strokeWidth={1.7} />
                   </span>
                 </div>
-
-                <div className="space-y-1">
-                  <h2 className="text-sm font-medium text-ink group-hover:text-accent transition-colors">
-                    {s.name}
-                  </h2>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-muted">
-                    <span className="inline-flex items-center gap-1">
-                      <Users className="h-3 w-3" strokeWidth={1.6} />
-                      {s.sellerCount} người bán
-                    </span>
-                    {s.minPrice > 0 && (
-                      <span className="font-mono">
-                        Từ {s.minPrice.toLocaleString('vi-VN')}₫
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {s.topLocations.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {s.topLocations.slice(0, 2).map((loc) => (
-                      <span
-                        key={loc}
-                        className="inline-flex items-center gap-1 rounded-md bg-surfaceAlt/60 px-2 py-0.5 text-[10px] text-secondary truncate max-w-full"
-                      >
-                        <MapPin className="h-2.5 w-2.5 shrink-0 text-muted" strokeWidth={1.6} />
-                        <span className="truncate">{loc}</span>
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex items-center justify-between pt-3 text-[11px] text-secondary">
-                <span>
-                  {s.twoHand} 2hand · {s.service} dịch vụ · {s.diy} DIY
-                </span>
-                <span className="inline-flex items-center gap-1 font-medium text-ink group-hover:text-accent">
-                  <span>Xem chợ</span>
-                  <ArrowRight className="h-3 w-3" strokeWidth={1.7} />
-                </span>
-              </div>
-            </Link>
-          ))}
+              </Link>
+            );
+          })}
         </div>
       )}
     </div>
