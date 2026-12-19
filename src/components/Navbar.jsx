@@ -210,7 +210,7 @@ export default function Navbar({ onOpenFavorites }) {
             placeholder="Tìm sách, slide, DIY hoặc trường"
             ariaLabel="Tìm kiếm tin đăng"
             leftIcon={<Search className="h-4 w-4 shrink-0 text-muted" strokeWidth={1.5} />}
-            shellClassName="h-9 flex-1 max-w-[260px] lg:max-w-xs 3xl:max-w-md rounded-full bg-surfaceAlt px-3.5 transition-colors duration-150 ease-unslop focus-within:bg-accentSoft"
+            shellClassName="h-9 flex-1 max-w-md md:max-w-lg lg:max-w-xl xl:max-w-2xl mx-2 lg:mx-4 rounded-full bg-surfaceAlt px-4 transition-colors duration-150 ease-unslop focus-within:bg-accentSoft"
             inputClassName="text-xs text-ink placeholder:text-muted"
           />
         )}
