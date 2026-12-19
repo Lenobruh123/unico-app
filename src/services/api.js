@@ -101,6 +101,45 @@ function writeStaticDb(db) {
   }
 }
 
+
+const API_SNAPSHOT_KEY = 'unico_api_snapshot_v1';
+
+function writeInstantSnapshot(patch) {
+  try {
+    const raw = localStorage.getItem(API_SNAPSHOT_KEY);
+    const cur = raw ? JSON.parse(raw) : {};
+    localStorage.setItem(API_SNAPSHOT_KEY, JSON.stringify({ ...cur, ...patch, savedAt: Date.now() }));
+  } catch {
+    // Bỏ qua nếu bộ nhớ trình duyệt đầy
+  }
+}
+
+export async function readInstantSnapshot() {
+  try {
+    const raw = localStorage.getItem(API_SNAPSHOT_KEY);
+    if (raw) {
+      const snap = JSON.parse(raw);
+      if (Array.isArray(snap.listings) && snap.listings.length > 0) {
+        return {
+          listings: snap.listings.map(normalizeListing),
+          orders: Array.isArray(snap.orders) ? snap.orders.map(normalizeOrder) : [],
+          messages: Array.isArray(snap.messages) ? snap.messages : [],
+          reviews: Array.isArray(snap.reviews) ? snap.reviews : []
+        };
+      }
+    }
+  } catch {
+    // fallback to static seed
+  }
+  const db = await readStaticDb();
+  return {
+    listings: enrichListings([...db.listings], db.reviews),
+    orders: db.orders || [],
+    messages: db.messages || [],
+    reviews: db.reviews || []
+  };
+}
+
 export async function syncStaticUser(userObj) {
   if (!userObj?.id) return;
   const db = await readStaticDb();
@@ -368,6 +407,9 @@ export async function fetchListings({ type = 'all', q = '', category = 'all', so
   try {
     const data = await requestJson(`/api/listings?${params.toString()}`);
     const items = (data.items || []).map(normalizeListing);
+    if ((!type || type === 'all') && (!category || category === 'all') && !q) {
+      writeInstantSnapshot({ listings: items });
+    }
     return { items, online: true };
   } catch {
     const db = await readStaticDb();
@@ -641,7 +683,9 @@ export async function verifyStudentAccount({ existingUserId = '', name, role, sc
 export async function fetchOrders() {
   try {
     const data = await requestJson('/api/orders');
-    return (data.orders || []).map(normalizeOrder);
+    const normOrders = (data.orders || []).map(normalizeOrder);
+    writeInstantSnapshot({ orders: normOrders });
+    return normOrders;
   } catch {
     return (await readStaticDb()).orders;
   }

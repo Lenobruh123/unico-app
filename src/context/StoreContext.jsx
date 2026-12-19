@@ -9,6 +9,7 @@ import {
   createReview,
   deleteListing,
   fetchListings,
+  readInstantSnapshot,
   fetchMessages,
   fetchOrders,
   fetchReviews,
@@ -60,7 +61,6 @@ export function StoreProvider({ children }) {
   const [knosPayFeeRate, setKnosPayFeeRate] = useState(0.05);
   const [demoUsers, setDemoUsers] = useState(DEMO_USERS);
 
-  const [listings, setListings] = useState([]);
   const [allListings, setAllListings] = useState([]);
   const [orders, setOrders] = useState([]);
   const [messages, setMessages] = useState([]);
@@ -154,48 +154,57 @@ export function StoreProvider({ children }) {
     safeStorageSet(READ_THREADS_KEY, JSON.stringify(readThreadsByUser));
   }, [readThreadsByUser]);
 
-  async function refreshListings(nextFilters = filters, { includeAll = true } = {}) {
+  const listings = useMemo(() => {
+    const activeType = filters?.type === 'favorites' ? 'all' : (filters?.type || 'all');
+    const activeCat = filters?.category || 'all';
+    const activeSchool = filters?.school || 'all';
+    const q = String(filters?.q || '').trim().toLowerCase();
+    const sort = filters?.sort || 'newest';
+
+    let items = allListings;
+    if (activeType !== 'all') {
+      items = items.filter((item) => item.type === activeType);
+    }
+    if (activeCat !== 'all') {
+      items = items.filter((item) => item.category === activeCat);
+    }
+    if (activeSchool !== 'all') {
+      items = items.filter((item) => item.school === activeSchool);
+    }
+    if (q) {
+      items = items.filter((item) =>
+        String(item.title || '').toLowerCase().includes(q) ||
+        String(item.category || '').toLowerCase().includes(q) ||
+        String(item.school || '').toLowerCase().includes(q) ||
+        String(item.sellerName || '').toLowerCase().includes(q) ||
+        String(item.description || '').toLowerCase().includes(q)
+      );
+    }
+    const sorted = [...items];
+    if (sort === 'price_asc') sorted.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+    else if (sort === 'price_desc') sorted.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+    else if (sort === 'popular') sorted.sort((a, b) => Number(b.sold || 0) - Number(a.sold || 0));
+    else sorted.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    return sorted;
+  }, [allListings, filters?.type, filters?.category, filters?.school, filters?.q, filters?.sort]);
+
+  async function refreshListings() {
     const reqId = ++listingsReqIdRef.current;
     if (!hasLoadedListingsRef.current) {
       setLoading(true);
     }
-    const apiFilters =
-      nextFilters?.type === 'favorites' ? { ...nextFilters, type: 'all' } : nextFilters;
-    const isDefaultQuery =
-      (!apiFilters?.type || apiFilters.type === 'all') &&
-      (!apiFilters?.category || apiFilters.category === 'all') &&
-      !String(apiFilters?.q || '').trim() &&
-      (!apiFilters?.sort || apiFilters.sort === 'newest');
-
-    let filteredRes;
-    let allRes = null;
-
-    if (isDefaultQuery) {
-      filteredRes = await fetchListings(apiFilters);
-      allRes = filteredRes;
-    } else if (includeAll || !hasLoadedListingsRef.current) {
-      [filteredRes, allRes] = await Promise.all([
-        fetchListings(apiFilters),
-        fetchListings({ type: 'all', category: 'all', q: '', sort: 'newest' })
-      ]);
-    } else {
-      filteredRes = await fetchListings(apiFilters);
-    }
-
+    const allRes = await fetchListings({ type: 'all', category: 'all', q: '', sort: 'newest' });
     if (reqId !== listingsReqIdRef.current) return;
 
-    setListings(filteredRes.items);
-    if (allRes) {
-      setAllListings(allRes.items);
-      if (allRes.items.length > 0) {
-        const validIds = new Set(allRes.items.map((x) => x.id));
-        setFavoriteIds((prev) => {
-          const cleaned = prev.filter((id) => validIds.has(id));
-          return cleaned.length === prev.length ? prev : cleaned;
-        });
-      }
+    setAllListings(allRes.items);
+    if (allRes.items.length > 0) {
+      const validIds = new Set(allRes.items.map((x) => x.id));
+      setFavoriteIds((prev) => {
+        const cleaned = prev.filter((id) => validIds.has(id));
+        return cleaned.length === prev.length ? prev : cleaned;
+      });
     }
-    setBackendStatus(filteredRes.online ? 'online' : 'offline');
+    setBackendStatus(allRes.online ? 'online' : 'offline');
     hasLoadedListingsRef.current = true;
     setLoading(false);
   }
@@ -229,6 +238,20 @@ export function StoreProvider({ children }) {
     let recoveryTimer = null;
 
     async function initBackend() {
+      try {
+        const snap = await readInstantSnapshot();
+        if (!cancelled && snap?.listings?.length) {
+          setAllListings(snap.listings);
+          if (snap.orders?.length) setOrders(snap.orders);
+          if (snap.messages?.length) setMessages(snap.messages);
+          if (snap.reviews?.length) setReviews(snap.reviews);
+          hasLoadedListingsRef.current = true;
+          setLoading(false);
+        }
+      } catch {
+        // ignore
+      }
+
       const info = await checkBackendHealth();
       if (cancelled) return;
       setUnverifiedOrderLimit(info.unverifiedOrderLimit);
@@ -237,7 +260,7 @@ export function StoreProvider({ children }) {
 
       if (info.ok) {
         setBackendStatus('online');
-        await Promise.all([refreshOrders(), refreshMessages(), refreshReviews()]);
+        await Promise.all([refreshListings(), refreshOrders(), refreshMessages(), refreshReviews()]);
         return;
       }
 
@@ -268,18 +291,7 @@ export function StoreProvider({ children }) {
     }
   }, [isAuthenticated, filters.type]);
 
-  useEffect(() => {
-    const isInitial = !hasLoadedListingsRef.current;
-    const delay = isInitial ? 0 : (filters.q ? 220 : 0);
-    if (delay === 0) {
-      refreshListings(filters, { includeAll: isInitial });
-      return;
-    }
-    const timer = setTimeout(() => {
-      refreshListings(filters, { includeAll: false });
-    }, delay);
-    return () => clearTimeout(timer);
-  }, [filters.type, filters.category, filters.q, filters.sort]);
+
 
   function toggleFavorite(item) {
     if (!isAuthenticated) {

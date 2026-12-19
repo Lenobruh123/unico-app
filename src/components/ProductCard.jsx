@@ -59,7 +59,7 @@ function ProductCard({ item, onSelect, onContact, isLiked = false, onToggleFavor
           src={item.image}
           alt={item.title}
           className="h-full w-full object-cover"
-          loading="lazy"
+          loading="lazy" decoding="async"
         />
         {isSoldOut2hand ? (
           <span
