@@ -54,7 +54,7 @@ const SCHOOL_THEMES = {
     accent: '#1E3A8A'
   },
   'THPT Chuyên Hà Nội - Amsterdam': {
-    logo: './schools/ams.svg',
+    logo: './schools/ams.webp',
     shortCode: 'HN-AMS',
     gradient: 'linear-gradient(135deg, #1E3A8A 0%, #2563EB 55%, #0284C7 100%)',
     accent: '#2563EB'
