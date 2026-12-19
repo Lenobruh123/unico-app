@@ -172,7 +172,7 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
     ? mobileGridCols === '2'
       ? 'grid-cols-2 gap-2.5'
       : 'grid-cols-1 gap-3.5'
-    : 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 2xl:grid-cols-4 gap-3.5 sm:gap-4';
+    : 'grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4';
 
   const skeletonItems = viewport?.isWideDesktop
     ? [1, 2, 3, 4, 5, 6, 7, 8]

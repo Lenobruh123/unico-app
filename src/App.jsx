@@ -5,7 +5,6 @@ import { X } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
 import Navbar from './components/Navbar';
 import LeftSidebar from './components/LeftSidebar';
-import RightContextRail from './components/RightContextRail';
 import Footer from './components/Footer';
 import MobileBottomNav from './components/MobileBottomNav';
 import AppPreloader from './components/AppPreloader';
@@ -349,7 +348,6 @@ function UniCoShell() {
           </Routes>
         </Suspense>
         </main>
-        {!isStandaloneAuth && <RightContextRail />}
       </div>
 
       {!isStandaloneAuth && <Footer isMobile={isMobile} isAuthenticated={isAuthenticated} />}

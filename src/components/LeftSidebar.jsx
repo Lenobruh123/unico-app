@@ -75,13 +75,6 @@ export default function LeftSidebar({ onOpenSell }) {
           icon: GraduationCap,
           active: path === '/schools' || path.startsWith('/campus/'),
           onClick: () => navigate('/schools')
-        },
-        {
-          id: 'knospay',
-          label: 'An toàn KnosPay',
-          icon: ShieldCheck,
-          active: path === '/knospay',
-          onClick: () => navigate('/knospay')
         }
       ]
     },
@@ -138,6 +131,13 @@ export default function LeftSidebar({ onOpenSell }) {
               }
             ]
           : []),
+        {
+          id: 'knospay',
+          label: 'An toàn KnosPay',
+          icon: ShieldCheck,
+          active: path === '/knospay',
+          onClick: () => navigate('/knospay')
+        },
         {
           id: 'help',
           label: 'Quy định & Trợ giúp',
