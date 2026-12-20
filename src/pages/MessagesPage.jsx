@@ -379,7 +379,7 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
           </div>
           <h2 className="text-base font-medium text-ink">Chưa có cuộc trò chuyện nào</h2>
           <p className="text-xs sm:text-sm text-secondary max-w-md mx-auto">
-            Bấm &ldquo;Chat nhanh&rdquo; trên bất kỳ trang chi tiết sản phẩm hoặc dịch vụ nào để hỏi về tình trạng đồ, deadline hoặc điểm hẹn nhận tại trường.
+            Bấm &ldquo;Liên hệ&rdquo; trên bất kỳ trang chi tiết sản phẩm hoặc dịch vụ nào để hỏi về tình trạng đồ, deadline hoặc điểm hẹn nhận tại trường.
           </p>
           <div className="pt-2">
             <Link

@@ -217,8 +217,15 @@ function UniCoShell() {
 
   const isStandaloneAuth = location.pathname === '/auth';
   const openQuickChat = useCallback(
-    (item) => requireAuthAction(() => setChatListing(item), 'Vui lòng đăng nhập để nhắn tin với người bán.'),
-    [requireAuthAction]
+    (item) =>
+      requireAuthAction(() => {
+        if (item?.id) {
+          navigate(`/messages?listingId=${encodeURIComponent(item.id)}`);
+        } else {
+          navigate('/messages');
+        }
+      }, 'Vui lòng đăng nhập để nhắn tin với người bán.'),
+    [requireAuthAction, navigate]
   );
 
   return (
@@ -269,9 +276,7 @@ function UniCoShell() {
               path="/listing/:id"
               element={
                 <ListingDetailPage
-                  onOpenChat={(item) =>
-                    requireAuthAction(() => setChatListing(item), 'Vui lòng đăng nhập để nhắn tin với người bán.')
-                  }
+                  onOpenChat={openQuickChat}
                   onQuickOrder={(item) =>
                     requireAuthAction(() => setCheckoutItem(item), 'Vui lòng đăng nhập để đặt mua sản phẩm.')
                   }
