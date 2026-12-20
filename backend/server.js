@@ -591,11 +591,16 @@ app.patch('/api/admin/users/:id/verify', requireAuth, requireAdmin, writeRateLim
     }
     let updated;
     if (isSupabaseEnabled()) {
-      updated = await updateUserVerificationRelational({
-        userId: db.users[idx].id,
+      await updateUserVerificationRelational(db.users[idx].id, {
         verified: nextVerified,
-        verifiedMethod: nextMethod
+        reviewerNote: nextVerified ? `Admin duyệt xác thực HSSV (${nextMethod})` : 'Admin thu hồi xác thực'
       });
+      updated = {
+        ...db.users[idx],
+        verified: nextVerified,
+        verificationStatus: nextVerified ? 'verified' : 'unverified',
+        verifiedMethod: nextMethod
+      };
       invalidateStateCache();
     } else {
       updated = { ...db.users[idx], verified: nextVerified, verifiedMethod: nextMethod };
