@@ -84,6 +84,7 @@ function SemiGauge({ percent }) {
 export default function AnalyticsBento({
   mode = 'seller',
   orders = [],
+  listings = [],
   listingsCount = 0,
   knosPayFeeRate = 0.05,
   platformKnosPayRevenue = 0
@@ -91,9 +92,89 @@ export default function AnalyticsBento({
   const [hoveredSegment, setHoveredSegment] = useState(null);
   const [hoveredPointIdx, setHoveredPointIdx] = useState(null);
 
-  const isSeller = mode === 'seller';
+  const isPlatform = mode === 'platform';
+  const isSeller = mode === 'seller' || isPlatform;
+  const useCatalogStats = isPlatform && orders.length === 0 && listings.length > 0;
 
   const stats = useMemo(() => {
+    if (useCatalogStats) {
+      const catBuckets = {
+        secondhand: { id: '2hand', label: 'Đồ 2hand HSSV', color: COLOR_POSITIVE, count: 0, amount: 0 },
+        service: { id: 'service', label: 'Dịch vụ HSSV', color: COLOR_WARNING, count: 0, amount: 0 },
+        diy: { id: 'diy', label: 'Góc DIY & Thủ công', color: COLOR_DANGER, count: 0, amount: 0 },
+        outOfStock: { id: 'soldout', label: 'Đã bán hết (2hand)', color: COLOR_NEUTRAL, count: 0, amount: 0 }
+      };
+
+      let totalGmv = 0;
+      let totalCatalogValue = 0;
+      let totalSold = 0;
+      let activeListingsCount = 0;
+      const schoolsSet = new Set();
+      const byDayMap = new Map();
+
+      const sortedListings = listings
+        .slice()
+        .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+
+      for (const item of sortedListings) {
+        const price = Math.max(0, Number(item.price || 0));
+        const sold = Math.max(0, Number(item.sold || 0));
+        const is2hand = item.type === '2hand';
+        const stock = is2hand ? (typeof item.stock === 'number' ? Math.max(0, item.stock) : 1) : 1;
+        const isAvailable = !is2hand || stock > 0;
+
+        const itemGmv = price * sold;
+        const itemVal = price * Math.max(1, stock);
+        totalGmv += itemGmv;
+        totalCatalogValue += itemVal;
+        totalSold += sold;
+        if (isAvailable) activeListingsCount += 1;
+        if (item.school) schoolsSet.add(item.school);
+
+        if (is2hand && stock <= 0) {
+          catBuckets.outOfStock.count += 1;
+          catBuckets.outOfStock.amount += itemGmv || price;
+        } else if (item.type === 'service') {
+          catBuckets.service.count += 1;
+          catBuckets.service.amount += itemGmv || price;
+        } else if (item.type === 'diy') {
+          catBuckets.diy.count += 1;
+          catBuckets.diy.amount += itemGmv || price;
+        } else {
+          catBuckets.secondhand.count += 1;
+          catBuckets.secondhand.amount += itemGmv || price;
+        }
+
+        const key = formatDateShort(item.createdAt);
+        const cur = byDayMap.get(key) || { label: key, amount: 0, count: 0 };
+        cur.amount += itemGmv || price;
+        cur.count += 1;
+        byDayMap.set(key, cur);
+      }
+
+      let series = Array.from(byDayMap.values()).slice(-8);
+      if (series.length === 1) {
+        series = [{ label: 'Trước đó', amount: 0, count: 0 }, series[0]];
+      }
+      const totalSeriesMoney = series.reduce((s, p) => s + p.amount, 0);
+      const activeRate = listings.length > 0 ? Math.round((activeListingsCount / listings.length) * 100) : 0;
+      const estimatedKnosPayFee = Math.round(totalGmv * knosPayFeeRate);
+
+      return {
+        buckets: [catBuckets.secondhand, catBuckets.service, catBuckets.diy, catBuckets.outOfStock],
+        totalOrders: listings.length,
+        completedCount: activeListingsCount,
+        completionRate: activeRate,
+        primaryMoney: totalGmv,
+        escrowMoney: totalCatalogValue,
+        escrowCount: schoolsSet.size,
+        totalSold,
+        estimatedKnosPayFee,
+        series,
+        totalSeriesMoney
+      };
+    }
+
     const getOrderValue = (o) =>
       isSeller
         ? Number(o.subtotal || o.totalAmount || 0)
@@ -170,10 +251,12 @@ export default function AnalyticsBento({
       primaryMoney,
       escrowMoney,
       escrowCount,
+      totalSold: totalOrders,
+      estimatedKnosPayFee: platformKnosPayRevenue,
       series,
       totalSeriesMoney
     };
-  }, [orders, isSeller]);
+  }, [orders, listings, isSeller, useCatalogStats, knosPayFeeRate, platformKnosPayRevenue]);
 
   // Donut geometry
   const donutData = useMemo(() => {
@@ -252,7 +335,13 @@ export default function AnalyticsBento({
           />
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] sm:text-xs font-medium text-muted">
-              {isSeller ? 'Doanh thu đã nhận' : 'Tổng chi tiêu'}
+              {useCatalogStats
+                ? 'GMV toàn sàn ước tính'
+                : isPlatform
+                  ? 'Doanh thu toàn sàn'
+                  : isSeller
+                    ? 'Doanh thu đã nhận'
+                    : 'Tổng chi tiêu'}
             </span>
             <Wallet className="h-3.5 w-3.5 shrink-0 text-positive" strokeWidth={1.8} />
           </div>
@@ -261,12 +350,12 @@ export default function AnalyticsBento({
           </div>
           <div className="mt-1 text-[11px] text-positive font-medium truncate">
             {isSeller
-              ? `Phí KnosPay (${Math.round(knosPayFeeRate * 100)}%): ${platformKnosPayRevenue.toLocaleString('vi-VN')}₫`
+              ? `Phí KnosPay (${Math.round(knosPayFeeRate * 100)}%): ${(useCatalogStats ? stats.estimatedKnosPayFee : platformKnosPayRevenue).toLocaleString('vi-VN')}₫`
               : `${stats.completedCount} đơn đã hoàn tất`}
           </div>
         </div>
 
-        {/* KPI 2: KnosPay Escrow */}
+        {/* KPI 2: KnosPay Escrow / Catalog Value */}
         <div className="relative overflow-hidden rounded-xl bg-surface p-3.5 sm:p-4 shadow-[var(--shadow-sm)]">
           <div
             className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-15 blur-xl"
@@ -274,7 +363,7 @@ export default function AnalyticsBento({
           />
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] sm:text-xs font-medium text-muted">
-              {isSeller ? 'KnosPay giữ hộ' : 'KnosPay bảo vệ'}
+              {useCatalogStats ? 'Giá trị hàng niêm yết' : isSeller ? 'KnosPay giữ hộ' : 'KnosPay bảo vệ'}
             </span>
             <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-warning" strokeWidth={1.8} />
           </div>
@@ -282,14 +371,18 @@ export default function AnalyticsBento({
             {stats.escrowMoney.toLocaleString('vi-VN')}₫
           </div>
           <div className="mt-1 text-[11px] text-muted truncate">
-            {stats.escrowCount > 0 ? `${stats.escrowCount} đơn đang giữ tiền` : 'Không có tiền đang giữ'}
+            {useCatalogStats
+              ? `Phủ sóng ${stats.escrowCount} trường THPT & ĐH`
+              : stats.escrowCount > 0
+                ? `${stats.escrowCount} đơn đang giữ tiền`
+                : 'Không có tiền đang giữ'}
           </div>
         </div>
 
         {/* KPI 3: Completion Rate with Semi-Circular Gauge */}
         <div className="rounded-xl bg-surface p-3.5 sm:p-4 shadow-[var(--shadow-sm)] flex flex-col justify-between">
           <div className="text-[11px] sm:text-xs font-medium text-muted">
-            {isSeller ? 'Tỷ lệ hoàn tất bán' : 'Tỷ lệ giao dịch xong'}
+            {useCatalogStats ? 'Tỷ lệ tin còn sẵn' : isPlatform ? 'Tỷ lệ hoàn tất đơn' : isSeller ? 'Tỷ lệ hoàn tất bán' : 'Tỷ lệ giao dịch xong'}
           </div>
           <div className="mt-1.5 flex items-end justify-between gap-2">
             <div className="min-w-0">
@@ -297,23 +390,23 @@ export default function AnalyticsBento({
                 {stats.completionRate}%
               </div>
               <div className="mt-0.5 text-[11px] text-muted truncate">
-                {stats.completedCount}/{stats.totalOrders} đơn
+                {stats.completedCount}/{stats.totalOrders} {useCatalogStats ? 'tin' : 'đơn'}
               </div>
             </div>
             <SemiGauge percent={stats.completionRate} />
           </div>
         </div>
 
-        {/* KPI 4: Total Orders */}
+        {/* KPI 4: Total Orders / Sold Volume */}
         <div className="rounded-xl bg-surface p-3.5 sm:p-4 shadow-[var(--shadow-sm)]">
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] sm:text-xs font-medium text-muted">
-              {isSeller ? 'Đơn bán nhận được' : 'Tổng đơn đã đặt'}
+              {useCatalogStats ? 'Lượt giao dịch toàn sàn' : isPlatform ? 'Tổng đơn toàn sàn' : isSeller ? 'Đơn bán nhận được' : 'Tổng đơn đã đặt'}
             </span>
             <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-secondary" strokeWidth={1.8} />
           </div>
           <div className="mt-1.5 sm:mt-2 font-mono text-xl sm:text-2xl font-semibold tabular-nums text-ink">
-            {stats.totalOrders}
+            {(useCatalogStats ? stats.totalSold : stats.totalOrders).toLocaleString('vi-VN')}
           </div>
           <div className="mt-1 text-[11px] text-muted truncate">
             {isSeller
@@ -330,7 +423,7 @@ export default function AnalyticsBento({
           <div className="flex items-center justify-between gap-2 mb-3">
             <div>
               <h2 className="text-sm font-medium text-ink">
-                {isSeller ? 'Tổng quan đơn bán' : 'Phân bổ đơn mua'}
+                {useCatalogStats ? 'Phân bổ nhóm hàng toàn sàn' : isPlatform ? 'Tổng quan đơn toàn sàn' : isSeller ? 'Tổng quan đơn bán' : 'Phân bổ đơn mua'}
               </h2>
               <p className="text-[11px] text-muted">
                 Di chuột vào từng phần để xem tỷ trọng và giá trị
@@ -338,7 +431,7 @@ export default function AnalyticsBento({
             </div>
             <div className="text-right">
               <div className="text-[11px] text-muted">
-                {isSeller ? 'Tổng giá trị đơn' : 'Tổng giá trị giao dịch'}
+                {useCatalogStats ? 'Tổng giá trị phân bổ' : isSeller ? 'Tổng giá trị đơn' : 'Tổng giá trị giao dịch'}
               </div>
               <div className="font-mono text-sm font-semibold tabular-nums text-ink">
                 {stats.buckets.reduce((s, b) => s + b.amount, 0).toLocaleString('vi-VN')}₫
@@ -386,7 +479,11 @@ export default function AnalyticsBento({
                   {activeDonutSeg ? `${activeDonutSeg.percent}%` : stats.totalOrders}
                 </span>
                 <span className="text-[10px] text-muted leading-tight mt-0.5 line-clamp-1">
-                  {activeDonutSeg ? `${activeDonutSeg.count} đơn` : 'Tổng đơn'}
+                  {activeDonutSeg
+                    ? `${activeDonutSeg.count} ${useCatalogStats ? 'tin' : 'đơn'}`
+                    : useCatalogStats
+                      ? 'Tổng tin'
+                      : 'Tổng đơn'}
                 </span>
               </div>
             </div>
@@ -414,7 +511,7 @@ export default function AnalyticsBento({
                         {b.amount.toLocaleString('vi-VN')}₫
                       </span>
                       <span className="text-[11px] tabular-nums text-muted shrink-0">
-                        {b.count} đơn
+                        {b.count} {useCatalogStats ? 'tin' : 'đơn'}
                       </span>
                     </div>
                   </div>
@@ -430,7 +527,15 @@ export default function AnalyticsBento({
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-xs font-medium text-muted">
                 <TrendingUp className="h-3.5 w-3.5 text-positive" strokeWidth={1.8} />
-                <span>{isSeller ? 'Biểu đồ dòng tiền bán' : 'Biểu đồ chi tiêu theo ngày'}</span>
+                <span>
+                  {useCatalogStats
+                    ? 'Biểu đồ giá trị sàn theo ngày'
+                    : isPlatform
+                      ? 'Biểu đồ dòng tiền toàn sàn'
+                      : isSeller
+                        ? 'Biểu đồ dòng tiền bán'
+                        : 'Biểu đồ chi tiêu theo ngày'}
+                </span>
               </div>
               <div className="mt-1 font-mono text-lg sm:text-xl font-semibold tabular-nums text-ink truncate">
                 {(activePoint ? activePoint.amount : stats.totalSeriesMoney).toLocaleString('vi-VN')}₫
@@ -442,7 +547,7 @@ export default function AnalyticsBento({
               </div>
               {activePoint && (
                 <div className="mt-0.5 text-[10px] text-muted">
-                  {activePoint.count} đơn hàng
+                  {activePoint.count} {useCatalogStats ? 'tin đăng' : 'đơn hàng'}
                 </div>
               )}
             </div>

@@ -320,7 +320,7 @@ export default function AdminModerationPage({ onNotify }) {
         </button>
       </div>
 
-      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+      <div className="flex lg:hidden items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
         {tabs.map((t) => {
           const Icon = t.icon;
           const active = activeTab === t.id;
@@ -349,8 +349,9 @@ export default function AdminModerationPage({ onNotify }) {
       {activeTab === 'overview' && (
         <div className="space-y-4">
           <AnalyticsBento
-            mode="seller"
+            mode="platform"
             orders={orders}
+            listings={allListings}
             listingsCount={allListings.length}
             knosPayFeeRate={knosPayFeeRate}
             platformKnosPayRevenue={platformKnosPayRevenue}
