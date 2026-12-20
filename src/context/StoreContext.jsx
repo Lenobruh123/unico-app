@@ -623,13 +623,28 @@ export function StoreProvider({ children }) {
   }
 
   const unreadByListing = useMemo(() => {
-    if (!isAuthenticated) return {};
+    if (!isAuthenticated || !user) return {};
     const userReadMap = readThreadsByUser[currentUserKey] || {};
     const listingSellerMap = new Map(allListings.map((item) => [item.id, item.sellerId]));
-    const counts = {};
+    const currentUserNameLower = String(user?.name || '').trim().toLowerCase();
 
+    const userThreadIds = new Set();
     for (const msg of messages) {
       const lid = msg.listingId || 'general';
+      if (user?.id && listingSellerMap.get(lid) === user.id) {
+        userThreadIds.add(lid);
+      } else if (
+        currentUserNameLower &&
+        String(msg.senderName || '').trim().toLowerCase().startsWith(currentUserNameLower)
+      ) {
+        userThreadIds.add(lid);
+      }
+    }
+
+    const counts = {};
+    for (const msg of messages) {
+      const lid = msg.listingId || 'general';
+      if (!userThreadIds.has(lid)) continue;
       const msgTime = new Date(msg.createdAt || 0).getTime();
       const lastRead = Number(userReadMap[lid] || 0);
       if (msgTime <= lastRead) continue;
@@ -637,14 +652,14 @@ export function StoreProvider({ children }) {
       const isMyShopListing = Boolean(user?.id && listingSellerMap.get(lid) === user.id);
       const isSelfSent =
         (isMyShopListing && msg.senderRole === 'seller') ||
-        (!isMyShopListing && msg.senderRole === 'buyer' && user?.name && String(msg.senderName || '').startsWith(user.name));
+        (!isMyShopListing && msg.senderRole === 'buyer' && currentUserNameLower && String(msg.senderName || '').trim().toLowerCase().startsWith(currentUserNameLower));
 
       if (!isSelfSent) {
         counts[lid] = (counts[lid] || 0) + 1;
       }
     }
     return counts;
-  }, [messages, readThreadsByUser, currentUserKey, allListings, user]);
+  }, [messages, readThreadsByUser, currentUserKey, allListings, user, isAuthenticated]);
 
   const unreadMessagesCount = useMemo(
     () => Object.values(unreadByListing).reduce((sum, n) => sum + n, 0),

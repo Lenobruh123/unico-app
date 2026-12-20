@@ -150,7 +150,20 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
       });
     }
 
-    const result = Array.from(grouped.values()).map((thread) => {
+    const currentUserNameLower = String(user?.name || '').trim().toLowerCase();
+    const result = Array.from(grouped.values())
+      .filter((thread) => {
+        if (requestedListingId && thread.listingId === requestedListingId) return true;
+        if (!user) return false;
+        if (user.id && thread.listing?.sellerId && thread.listing.sellerId === user.id) return true;
+        if (currentUserNameLower) {
+          return thread.messages.some((m) =>
+            String(m.senderName || '').trim().toLowerCase().startsWith(currentUserNameLower)
+          );
+        }
+        return false;
+      })
+      .map((thread) => {
       const sortedMsgs = [...thread.messages].sort((a, b) => {
         const ta = new Date(a.createdAt || 0).getTime();
         const tb = new Date(b.createdAt || 0).getTime();
@@ -499,7 +512,7 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                                 hasUnread ? 'font-semibold text-ink' : 'font-medium text-ink'
                               }`}
                             >
-                              {thread.listing?.sellerName || lastMsg?.senderName ||'Thành viên UniCo'}
+                              {thread.isMyShopListing ? (thread.messages.find((m) => m.senderRole === 'buyer')?.senderName || lastMsg?.senderName || 'Khách hàng UniCo').replace(/\s*\([^)]*\)$/, '') : thread.listing?.sellerName || lastMsg?.senderName || 'Thành viên UniCo'}
                             </span>
                             <div className="flex items-center gap-1.5 shrink-0">
                               {lastMsg?.createdAt && (
@@ -624,7 +637,7 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                         </div>
                       </div>
 
-                      {activeItem && onQuickOrder && (
+                      {activeItem && onQuickOrder && !activeThread.isMyShopListing && (
                         <button
                           type="button"
                           disabled={isSoldOut2hand}
@@ -650,15 +663,16 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                       </div>
                     ) : (
                       activeThread.messages.map((m) => {
-                        const isSellerMsg = m.senderRole ==='seller';
+                        const isSellerMsg = m.senderRole === 'seller';
+                        const isMyMsg = m.senderRole === senderRole;
                         const parsed = parseStructuredMessage(m.text);
                         return (
                           <div
                             key={m.id}
                             className={`flex flex-col max-w-[88%] sm:max-w-[78%] rounded-2xl px-3.5 py-2.5 text-xs space-y-1.5 ${
-                              isSellerMsg
-                                ? 'mr-auto bg-surface text-ink'
-                                : 'ml-auto bg-accentSoft text-ink'
+                              isMyMsg
+                                ? 'ml-auto bg-accentSoft text-ink'
+                                : 'mr-auto bg-surface text-ink'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-3 text-[11px] text-muted">
@@ -687,19 +701,21 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                                 {parsed.note && (
                                   <p className="text-xs text-secondary leading-relaxed">{parsed.note}</p>
                                 )}
-                                <div className="pt-1">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setText(
-                                        `Mình đồng ý mức giá ${Number(parsed.price || 0).toLocaleString('vi-VN')}₫ nhé!`
-                                      )
-                                    }
-                                    className="inline-flex h-7 items-center rounded-md bg-surfaceAlt px-2.5 text-[11px] font-medium text-ink"
-                                  >
-                                    Phản hồi đồng ý giá này
-                                  </button>
-                                </div>
+                                {!isMyMsg && (
+                                  <div className="pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setText(
+                                          `Mình đồng ý mức giá ${Number(parsed.price || 0).toLocaleString('vi-VN')}₫ nhé!`
+                                        )
+                                      }
+                                      className="inline-flex h-7 items-center rounded-md bg-surfaceAlt px-2.5 text-[11px] font-medium text-ink"
+                                    >
+                                      Phản hồi đồng ý giá này
+                                    </button>
+                                  </div>
+                                )}
                               </div>
                             ) : parsed.kind ==='meetup'? (
                               <div className="rounded-xl bg-surface/95 shadow-[var(--shadow-sm)] p-3 space-y-1.5">
@@ -724,17 +740,19 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                                   )}
                                   {parsed.note && <p className="text-secondary pt-0.5">{parsed.note}</p>}
                                 </div>
-                                <div className="pt-1">
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      setText(`Chốt hẹn tại ${parsed.spot} lúc ${parsed.time} nhé!`)
-                                    }
-                                    className="inline-flex h-7 items-center rounded-md bg-surfaceAlt px-2.5 text-[11px] font-medium text-ink"
-                                  >
-                                    Xác nhận điểm hẹn
-                                  </button>
-                                </div>
+                                {!isMyMsg && (
+                                  <div className="pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        setText(`Chốt hẹn tại ${parsed.spot} lúc ${parsed.time} nhé!`)
+                                      }
+                                      className="inline-flex h-7 items-center rounded-md bg-surfaceAlt px-2.5 text-[11px] font-medium text-ink"
+                                    >
+                                      Xác nhận điểm hẹn
+                                    </button>
+                                  </div>
+                                )}
                               </div>
                             ) : (
                               <p className="leading-relaxed whitespace-pre-wrap">{parsed.text}</p>
@@ -884,20 +902,22 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                     )}
 
                     <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setComposerMode((prev) => (prev ==='offer'? 'none' : 'offer'))
-                        }
-                        className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium transition-colors ${
-                          composerMode ==='offer'
-                            ? 'bg-accentSoft text-accent'
-                            : 'bg-surfaceAlt text-ink'
-                        }`}
-                      >
-                        <Tag className="h-3 w-3" strokeWidth={1.7} />
-                        <span>Đề xuất giá</span>
-                      </button>
+                      {senderRole === 'buyer' && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setComposerMode((prev) => (prev === 'offer' ? 'none' : 'offer'))
+                          }
+                          className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-full px-2.5 text-[11px] font-medium transition-colors ${
+                            composerMode === 'offer'
+                              ? 'bg-accentSoft text-accent'
+                              : 'bg-surfaceAlt text-ink'
+                          }`}
+                        >
+                          <Tag className="h-3 w-3" strokeWidth={1.7} />
+                          <span>Đề xuất giá</span>
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() =>
