@@ -108,7 +108,6 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [mobileShowChat, setMobileShowChat] = useState(false);
   const [text, setText] = useState('');
-  const [senderRole, setSenderRole] = useState('buyer');
   const [sending, setSending] = useState(false);
 
   const [composerMode, setComposerMode] = useState('none'); //'none'|'offer'|'meetup'
@@ -215,11 +214,11 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
     }
   }, [requestedListingId, isMobile]);
 
+  const senderRole =
+    user?.id && activeThread?.listing?.sellerId === user.id ? 'seller' : 'buyer';
+
   useEffect(() => {
     if (!activeThread) return;
-    const defaultRole =
-      user?.id && activeThread.listing?.sellerId === user.id ? 'seller' : 'buyer';
-    setSenderRole(defaultRole);
     setText('');
     setComposerMode('none');
     if (activeThread.listing?.price) {
@@ -927,23 +926,6 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                     </div>
 
                     <form onSubmit={onSubmitMessage} className="space-y-2">
-                      <div className="flex items-center justify-between text-[11px] text-muted">
-                        <span>Tư cách gửi tin</span>
-                        <select
-                          value={senderRole}
-                          onChange={(e) => setSenderRole(e.target.value)}
-                          aria-label="Chọn vai trò gửi tin"
-                          className="h-7 rounded-md bg-surfaceAlt px-2 text-xs text-ink"
-                        >
-                          <option value="buyer">
-                            Người mua ({user?.name ||'Khách quan tâm'})
-                          </option>
-                          <option value="seller">
-                            Người bán ({activeItem?.sellerName || user?.name ||'Shop'})
-                          </option>
-                        </select>
-                      </div>
-
                       <div className="flex items-center gap-2">
                         <input
                           type="text"

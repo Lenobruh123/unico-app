@@ -49,15 +49,14 @@ function formatQuickChatText(text) {
 export function QuickChatModal({ listing, onClose, onNotify }) {
   const { isMobile, messages, handleSendMessage, markThreadAsRead, user } = useStore();
   const [text, setText] = useState('');
-  const [senderRole, setSenderRole] = useState('buyer');
   const [sending, setSending] = useState(false);
+  const senderRole = user?.id && listing?.sellerId === user.id ? 'seller' : 'buyer';
 
   useEffect(() => {
     if (!listing) return;
-    setSenderRole(user?.id && listing.sellerId === user.id ? 'seller' : 'buyer');
     setText('');
     markThreadAsRead(listing.id, Date.now());
-  }, [listing, user, markThreadAsRead]);
+  }, [listing, markThreadAsRead]);
 
   const thread = useMemo(
     () => (listing ? messages.filter((m) => m.listingId === listing.id) : []),
@@ -154,17 +153,6 @@ export function QuickChatModal({ listing, onClose, onNotify }) {
         </div>
 
         <form onSubmit={onSubmit} className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-muted">
-            <span>Gửi với vai trò</span>
-            <select
-              value={senderRole}
-              onChange={(e) => setSenderRole(e.target.value)}
-              className="h-7 rounded-md bg-surfaceAlt px-2 text-xs text-ink"
-            >
-              <option value="buyer">Người mua ({user?.name ||'Khách'})</option>
-              <option value="seller">Người bán ({listing.sellerName})</option>
-            </select>
-          </div>
           <div className="flex gap-2">
             <input
               value={text}
