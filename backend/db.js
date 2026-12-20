@@ -91,12 +91,15 @@ function getByUuid(map, rawId) {
 }
 
 function mapUserFromRow(row, verificationRow = null, signedCardUrl = null) {
-  const roleLabel = row.role === 'admin'
-    ? 'Quản trị viên'
+  const isAdmin = row.role === 'admin';
+  const roleLabel = isAdmin
+    ? 'Quản trị viên UniCo'
     : (row.role === 'buyer' ? 'Người mua' : 'Học sinh / Sinh viên');
   return {
     id: toPublicUserId(row.id),
     _uuid: row.id,
+    _passwordHash: row.password_hash || '',
+    isAdmin,
     name: row.full_name,
     role: roleLabel,
     school: row.school_name || 'Chưa cập nhật trường',
@@ -107,7 +110,7 @@ function mapUserFromRow(row, verificationRow = null, signedCardUrl = null) {
     verificationStatus: row.verification_status,
     verifiedMethod: row.verification_status === 'verified'
       ? (row.edu_email ? 'edu_email' : 'card_and_face')
-      : 'pending_review',
+      : (row.verification_status === 'pending' ? 'pending_review' : 'none'),
     cardImageUrl: signedCardUrl || verificationRow?.card_image_path || null,
     createdAt: row.created_at
   };
@@ -406,11 +409,16 @@ export async function readRelationalDb() {
     const conv = convById.get(m.conversation_id);
     const lst = conv?.listing_id ? listingByUuid.get(conv.listing_id) : null;
     const sender = userByUuid.get(m.sender_id);
+    const buyer = conv?.buyer_id ? userByUuid.get(conv.buyer_id) : null;
+    const seller = conv?.seller_id ? userByUuid.get(conv.seller_id) : null;
     const isSeller = Boolean(conv && conv.seller_id === m.sender_id);
     return {
       id: m.id,
       listingId: lst?.id || conv?.listing_id || 'general',
       listingTitle: lst?.title || 'Tin đăng UniCo',
+      senderId: sender?.id || toPublicUserId(m.sender_id),
+      buyerId: buyer?.id || (conv?.buyer_id ? toPublicUserId(conv.buyer_id) : null),
+      sellerId: seller?.id || (conv?.seller_id ? toPublicUserId(conv.seller_id) : lst?.sellerId || null),
       senderRole: isSeller ? 'seller' : 'buyer',
       senderName: sender?.name || 'Thành viên UniCo',
       text: m.content,
@@ -448,16 +456,25 @@ export async function readRelationalDb() {
 export async function ensureUserInDb(userObj) {
   if (!isSupabaseEnabled() || !supabase) return userObj;
   const userUuid = toUuid('user', userObj.id);
+  const { data: existing } = await supabase
+    .from('users')
+    .select('id, email, password_hash, role, verification_status')
+    .eq('id', userUuid)
+    .maybeSingle();
+  if (existing) {
+    return { ...userObj, id: userUuid };
+  }
   const contact = String(userObj.contact || userObj.email || `${userObj.id}@unico.local`).trim();
   const isEdu = /\.edu(\.[a-z]{2})?$/i.test(contact);
   const email = contact.includes('@') ? contact.toLowerCase() : `${userUuid}@unico.local`;
+  const isAdmin = Boolean(userObj.isAdmin || String(userObj.role || '').toLowerCase().includes('admin') || String(userObj.role || '').toLowerCase().includes('quản trị'));
   const row = {
     id: userUuid,
     email,
-    password_hash: 'managed_by_unico_auth',
+    password_hash: userObj._passwordHash || userObj.passwordHash || 'managed_by_unico_auth',
     full_name: String(userObj.name || 'Thành viên UniCo').trim(),
     school_name: userObj.school || null,
-    role: String(userObj.role || '').toLowerCase().includes('admin') ? 'admin' : 'seller',
+    role: isAdmin ? 'admin' : 'seller',
     avatar_url: userObj.avatarUrl || null,
     verification_status: userObj.verified ? 'verified' : (userObj.verificationStatus || 'unverified'),
     edu_email: isEdu ? contact.toLowerCase() : null,
@@ -477,6 +494,72 @@ export async function ensureUserInDb(userObj) {
   return { ...userObj, id: userUuid };
 }
 
+export async function registerUserRelational({ id, name, role, school, contact, passwordHash, isAdmin = false, verified = false }) {
+  const uUuid = toUuid('user', id || `u-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
+  const cleanContact = String(contact || '').trim();
+  const isEdu = /\.edu(\.[a-z]{2})?$/i.test(cleanContact) || cleanContact.toLowerCase().endsWith('.edu.vn');
+  const email = cleanContact.includes('@') ? cleanContact.toLowerCase() : `${uUuid}@unico.local`;
+  const now = new Date().toISOString();
+  const row = {
+    id: uUuid,
+    email,
+    password_hash: passwordHash,
+    full_name: String(name || 'Thành viên UniCo').trim(),
+    school_name: String(school || '').trim() || null,
+    role: isAdmin ? 'admin' : 'seller',
+    verification_status: verified ? 'verified' : 'unverified',
+    edu_email: isEdu ? cleanContact.toLowerCase() : null,
+    created_at: now,
+    updated_at: now
+  };
+  const { error } = await supabase.from('users').insert(row);
+  if (error) {
+    if (error.code === '23505') {
+      const dupErr = new Error('Email hoặc thông tin liên hệ này đã được đăng ký tài khoản.');
+      dupErr.statusCode = 409;
+      throw dupErr;
+    }
+    throw createSupabaseError('users', error);
+  }
+  return {
+    id: toPublicUserId(uUuid),
+    _uuid: uUuid,
+    _passwordHash: passwordHash,
+    isAdmin: Boolean(isAdmin),
+    name: row.full_name,
+    role: isAdmin ? 'Quản trị viên UniCo' : String(role || 'Học sinh / Sinh viên').trim(),
+    school: row.school_name || 'Chưa cập nhật trường',
+    contact: cleanContact,
+    email,
+    verified: Boolean(verified),
+    verificationStatus: row.verification_status,
+    verifiedMethod: verified ? (isEdu ? 'edu_email' : 'card_and_face') : 'none',
+    createdAt: now
+  };
+}
+
+export async function updateUserVerificationRelational(userId, { verified, reviewerNote = '' }) {
+  const uUuid = toUuid('user', userId);
+  const now = new Date().toISOString();
+  const { error } = await supabase
+    .from('users')
+    .update({
+      verification_status: verified ? 'verified' : 'unverified',
+      updated_at: now
+    })
+    .eq('id', uUuid);
+  if (error) throw createSupabaseError('users', error);
+  await supabase
+    .from('student_verifications')
+    .update({
+      status: verified ? 'approved' : 'rejected',
+      reviewer_note: reviewerNote || (verified ? 'Admin duyệt xác thực HSSV' : 'Admin thu hồi xác thực'),
+      reviewed_at: now
+    })
+    .eq('user_id', uUuid)
+    .eq('status', 'pending');
+}
+
 export async function recordStudentVerification({ userId, name, role, school, contact, cardPath, verified, verifiedMethod, faceSimilarity = null }) {
   const uUuid = toUuid('user', userId);
   const isEdu = /\.edu(\.[a-z]{2})?$/i.test(String(contact || ''));
@@ -484,33 +567,57 @@ export async function recordStudentVerification({ userId, name, role, school, co
     ? String(contact).trim().toLowerCase()
     : `${uUuid}@unico.local`;
 
-  const { error: userErr } = await supabase.from('users').upsert({
-    id: uUuid,
-    email,
-    password_hash: 'managed_by_unico_auth',
-    full_name: String(name || 'Thành viên HSSV').trim(),
-    school_name: String(school || '').trim(),
-    role: 'seller',
-    verification_status: verified ? 'verified' : 'pending',
-    edu_email: isEdu ? String(contact).trim().toLowerCase() : null,
-    updated_at: new Date().toISOString()
-  }, { onConflict: 'id' });
-  if (userErr) {
-    if (userErr.code === '23505') {
-      const { error: retryErr } = await supabase.from('users').upsert({
-        id: uUuid,
-        email: `${uUuid}@unico.local`,
-        password_hash: 'managed_by_unico_auth',
+  const { data: existing } = await supabase
+    .from('users')
+    .select('id, password_hash, role, email, created_at')
+    .eq('id', uUuid)
+    .maybeSingle();
+
+  const preservedRole = existing?.role === 'admin' ? 'admin' : 'seller';
+  const preservedPassword = existing?.password_hash || 'managed_by_unico_auth';
+
+  if (existing) {
+    const { error: updErr } = await supabase
+      .from('users')
+      .update({
         full_name: String(name || 'Thành viên HSSV').trim(),
         school_name: String(school || '').trim(),
-        role: 'seller',
+        role: preservedRole,
         verification_status: verified ? 'verified' : 'pending',
         edu_email: isEdu ? String(contact).trim().toLowerCase() : null,
         updated_at: new Date().toISOString()
-      }, { onConflict: 'id' });
-      if (retryErr) throw createSupabaseError('users', retryErr);
-    } else {
-      throw createSupabaseError('users', userErr);
+      })
+      .eq('id', uUuid);
+    if (updErr) throw createSupabaseError('users', updErr);
+  } else {
+    const { error: userErr } = await supabase.from('users').insert({
+      id: uUuid,
+      email,
+      password_hash: preservedPassword,
+      full_name: String(name || 'Thành viên HSSV').trim(),
+      school_name: String(school || '').trim(),
+      role: preservedRole,
+      verification_status: verified ? 'verified' : 'pending',
+      edu_email: isEdu ? String(contact).trim().toLowerCase() : null,
+      updated_at: new Date().toISOString()
+    });
+    if (userErr) {
+      if (userErr.code === '23505') {
+        const { error: retryErr } = await supabase.from('users').insert({
+          id: uUuid,
+          email: `${uUuid}@unico.local`,
+          password_hash: preservedPassword,
+          full_name: String(name || 'Thành viên HSSV').trim(),
+          school_name: String(school || '').trim(),
+          role: preservedRole,
+          verification_status: verified ? 'verified' : 'pending',
+          edu_email: isEdu ? String(contact).trim().toLowerCase() : null,
+          updated_at: new Date().toISOString()
+        });
+        if (retryErr) throw createSupabaseError('users', retryErr);
+      } else {
+        throw createSupabaseError('users', userErr);
+      }
     }
   }
 
@@ -531,16 +638,17 @@ export async function recordStudentVerification({ userId, name, role, school, co
 
   const signedUrl = cardPath ? await getSignedStudentCardUrl(cardPath, 300) : null;
   return {
-    id: uUuid,
+    id: toPublicUserId(uUuid),
+    isAdmin: preservedRole === 'admin',
     name: String(name || 'Thành viên HSSV').trim(),
-    role: String(role || 'Học sinh THPT').trim(),
+    role: preservedRole === 'admin' ? 'Quản trị viên UniCo' : String(role || 'Học sinh THPT').trim(),
     school: String(school || '').trim(),
     contact: String(contact || '').trim(),
     verifiedMethod,
     faceSimilarity,
     cardImageUrl: signedUrl || cardPath || null,
     verified: Boolean(verified),
-    createdAt: new Date().toISOString()
+    createdAt: existing?.created_at || new Date().toISOString()
   };
 }
 
@@ -735,25 +843,25 @@ export async function updateOrderRelational(order) {
   }
 }
 
-export async function insertMessageRelational({ listingId, listingUuid, senderRole, senderName, text }) {
-  const senderUuid = toUuid('user', senderRole === 'seller' ? 'u-demo-uni' : 'u-demo-thpt');
-  await ensureUserInDb({
-    id: senderUuid,
-    name: senderName || 'Thành viên UniCo',
-    school: 'UniCo Campus',
-    verified: true
-  });
-
+export async function insertMessageRelational({ listingId, listingUuid, senderId, buyerId, sellerId, senderRole, senderName, text }) {
   const safeListingUuid = listingUuid || (listingId && listingId !== 'general' ? toUuid('listing', listingId) : null);
-  const sellerUuid = toUuid('user', 'u-demo-uni');
-  const buyerUuid = toUuid('user', 'u-demo-thpt');
-  const convUuid = toUuid('conversation', `${safeListingUuid || 'general'}:${buyerUuid}:${sellerUuid}`);
+  const resolvedSellerUuid = toUuid('user', sellerId || (senderRole === 'seller' ? senderId : 'unico-system-seller'));
+  const resolvedBuyerUuid = toUuid('user', buyerId || (senderRole === 'buyer' ? senderId : 'unico-system-buyer'));
+  const senderUuid = toUuid('user', senderId || (senderRole === 'seller' ? resolvedSellerUuid : resolvedBuyerUuid));
+
+  await Promise.all([
+    ensureUserInDb({ id: senderUuid, name: senderName || 'Thành viên UniCo', school: 'UniCo Campus', verified: false }),
+    ensureUserInDb({ id: resolvedSellerUuid, name: 'Người bán UniCo', school: 'UniCo Campus', verified: true }),
+    ensureUserInDb({ id: resolvedBuyerUuid, name: 'Người mua UniCo', school: 'UniCo Campus', verified: false })
+  ]);
+
+  const convUuid = toUuid('conversation', `${safeListingUuid || 'general'}:${resolvedBuyerUuid}:${resolvedSellerUuid}`);
 
   await supabase.from('conversations').upsert({
     id: convUuid,
     listing_id: safeListingUuid,
-    buyer_id: buyerUuid,
-    seller_id: sellerUuid,
+    buyer_id: resolvedBuyerUuid,
+    seller_id: resolvedSellerUuid,
     last_message_at: new Date().toISOString()
   }, { onConflict: 'id' });
 
@@ -774,19 +882,25 @@ export async function insertMessageRelational({ listingId, listingUuid, senderRo
   return { id: msgUuid, createdAt: now };
 }
 
-export async function insertReviewRelational({ listingUuid, orderUuid, reviewerName, reviewerSchool, rating, comment }) {
-  const reviewerKey = `reviewer:${reviewerName}:${Date.now()}`;
-  const reviewerUuid = toUuid('user', reviewerKey);
-  await ensureUserInDb({
-    id: reviewerUuid,
-    name: reviewerName || 'Học sinh / Sinh viên',
-    school: reviewerSchool || 'Hà Nội',
-    verified: true
-  });
+export async function insertReviewRelational({ listingUuid, orderUuid, reviewerId, sellerId, reviewerName, reviewerSchool, rating, comment }) {
+  const reviewerUuid = toUuid('user', reviewerId || `reviewer:${reviewerName}:${Date.now()}`);
+  const sellerUuid = toUuid('user', sellerId || 'unico-system-seller');
+  await Promise.all([
+    ensureUserInDb({
+      id: reviewerUuid,
+      name: reviewerName || 'Học sinh / Sinh viên',
+      school: reviewerSchool || 'Hà Nội',
+      verified: false
+    }),
+    ensureUserInDb({
+      id: sellerUuid,
+      name: 'Người bán UniCo',
+      school: 'Hà Nội',
+      verified: true
+    })
+  ]);
 
-  const sellerUuid = toUuid('user', 'u-demo-uni');
   let targetOrderUuid = orderUuid;
-
   if (!targetOrderUuid) {
     targetOrderUuid = toUuid('order', `direct-review-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
     await supabase.from('orders').insert({

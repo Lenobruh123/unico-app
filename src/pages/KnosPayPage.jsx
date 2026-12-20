@@ -62,7 +62,7 @@ export default function KnosPayPage() {
 
   const calc = useMemo(() => {
     const subtotal = Math.max(0, Math.round(Number(samplePrice) || 0));
-    const fee = Math.round(subtotal * feeRate);
+    const fee = subtotal > 0 ? Math.max(2000, Math.round((subtotal * feeRate) / 1000) * 1000) : 0;
     const totalBuyerPays = subtotal + fee;
     const requiresVerify = subtotal > unverifiedOrderLimit;
     return { subtotal, fee, totalBuyerPays, requiresVerify };

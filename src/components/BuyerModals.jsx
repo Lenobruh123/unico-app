@@ -7,7 +7,6 @@ import {
   AlertTriangle,
   X
 } from'lucide-react';
-import { Link } from'react-router-dom';
 import { useStore } from'../context/StoreContext';
 import { BlurTextSwap, SuccessCheck, triggerConfettiBurst } from'./MotionPrimitives';
 
@@ -21,158 +20,6 @@ const STATUS_LABELS = {
   disputed: 'Đang khiếu nại · đóng băng',
   cancelled: 'Đã hủy · hoàn tiền'
 };
-
-const OFFER_PREFIX ='__UNICO_OFFER__|';
-const MEETUP_PREFIX ='__UNICO_MEETUP__|';
-
-function formatQuickChatText(text) {
-  if (typeof text !=='string') return'';
-  if (text.startsWith(OFFER_PREFIX)) {
-    try {
-      const data = JSON.parse(text.slice(OFFER_PREFIX.length));
-      return`Đề xuất giá ${Number(data.price || 0).toLocaleString('vi-VN')}₫${data.note ?`— ${data.note}`: ''}`;
-    } catch {
-      return text;
-    }
-  }
-  if (text.startsWith(MEETUP_PREFIX)) {
-    try {
-      const data = JSON.parse(text.slice(MEETUP_PREFIX.length));
-      return`Hẹn giao dịch tại ${data.spot ||'trường'} (${data.time ||'thỏa thuận'})${data.note ?`— ${data.note}`: ''}`;
-    } catch {
-      return text;
-    }
-  }
-  return text;
-}
-
-export function QuickChatModal({ listing, onClose, onNotify }) {
-  const { isMobile, messages, handleSendMessage, markThreadAsRead, user } = useStore();
-  const [text, setText] = useState('');
-  const [sending, setSending] = useState(false);
-  const senderRole = user?.id && listing?.sellerId === user.id ? 'seller' : 'buyer';
-
-  useEffect(() => {
-    if (!listing) return;
-    setText('');
-    markThreadAsRead(listing.id, Date.now());
-  }, [listing, markThreadAsRead]);
-
-  const thread = useMemo(
-    () => (listing ? messages.filter((m) => m.listingId === listing.id) : []),
-    [messages, listing]
-  );
-
-  if (!listing) return null;
-
-  async function onSubmit(e) {
-    e.preventDefault();
-    if (!text.trim()) return;
-    setSending(true);
-    try {
-      await handleSendMessage({
-        listingId: listing.id,
-        listingTitle: listing.title,
-        senderRole,
-        text: text.trim()
-      });
-      setText('');
-      onNotify('Đã gửi tin nhắn');
-    } catch (err) {
-      onNotify(err.message ||'Lỗi gửi tin nhắn');
-    } finally {
-      setSending(false);
-    }
-  }
-
-  return (
-    <div
-      className={`fixed inset-0 z-50 flex justify-center bg-black/55 ${
-        isMobile ? 'items-end p-0' : 'items-center p-4'
-      }`}
-      onClick={onClose}
-    >
-      <div
-        className={`group-fade w-full overflow-y-auto bg-surface shadow-[var(--shadow-float)] space-y-4 ${
-          isMobile
-            ? 'animate-sheet-up max-h-[90svh] rounded-t-2xl -0 px-4 pt-2 pb-safe'
-            : 'max-h-[90svh] max-w-md rounded-2xl p-6'
-        }`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {isMobile && (
-          <div className="mx-auto h-1 w-10 rounded-full bg-muted/35" aria-hidden="true"/>
-        )}
-        <div className="flex items-center justify-between gap-2 pb-3">
-          <div className="min-w-0 pr-2">
-            <h2 className="text-sm font-medium text-ink truncate">Chat trao đổi · {listing.sellerName}</h2>
-            <p className="text-xs text-muted truncate">{listing.title}</p>
-          </div>
-          <div className="flex items-center gap-1.5 shrink-0">
-            <Link
-              to={`/messages?listingId=${encodeURIComponent(listing.id)}`}
-              onClick={onClose}
-              className="inline-flex h-7 items-center rounded-md bg-surfaceAlt px-2 text-[11px] font-medium text-ink transition-colors"
-            >
-              Hộp thư đầy đủ
-            </Link>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Đóng"
-              className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted hover:bg-surfaceAlt hover:text-ink transition-colors duration-150 ease-unslop"
-            >
-              <X className="h-4 w-4" strokeWidth={1.5} />
-            </button>
-          </div>
-        </div>
-
-        <div className="max-h-60 overflow-y-auto space-y-2 rounded-xl bg-surfaceAlt/60 p-3">
-          {thread.length === 0 ? (
-            <p className="text-xs text-muted text-center py-6">
-              Chưa có tin nhắn. Hỏi về deadline, mẫu DIY hoặc điểm hẹn tại trường
-            </p>
-          ) : (
-            thread.map((m) => (
-              <div
-                key={m.id}
-                className={`rounded-lg p-3 text-xs space-y-1 ${
-                  m.senderRole ==='seller'
-                    ? 'bg-surface text-ink'
-                    : 'bg-accentSoft text-ink ml-4'
-                }`}
-              >
-                <div className="flex items-center justify-between text-[11px] font-medium text-muted">
-                  <span>{m.senderName}</span>
-                  <span>{m.senderRole ==='seller'? 'Người bán' : 'Người mua'}</span>
-                </div>
-                <p className="leading-relaxed">{formatQuickChatText(m.text)}</p>
-              </div>
-            ))
-          )}
-        </div>
-
-        <form onSubmit={onSubmit} className="space-y-2">
-          <div className="flex gap-2">
-            <input
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              placeholder="Nhập tin nhắn (VD: Hẹn giao cổng trường 17h)"
-              className="h-9 flex-1 rounded-lg bg-surfaceAlt px-3 text-xs text-ink placeholder:text-muted"
-            />
-            <button
-              type="submit"
-              disabled={sending}
-              className="h-9 rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas disabled:opacity-60"
-            >
-              Gửi
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  );
-}
 
 export function FavoritesModal({ open, onClose, onSelectItem, onQuickOrder, onNotify }) {
   const {
@@ -195,7 +42,7 @@ export function FavoritesModal({ open, onClose, onSelectItem, onQuickOrder, onNo
       <div
         className={`group-fade w-full overflow-y-auto bg-surface shadow-[var(--shadow-float)] space-y-4 ${
           isMobile
-            ? 'animate-sheet-up max-h-[92svh] rounded-t-2xl -0 px-4 pt-2 pb-safe'
+            ? 'animate-sheet-up max-h-[92svh] rounded-t-2xl px-4 pt-2 pb-safe'
             : 'max-h-[90svh] max-w-lg rounded-2xl p-6'
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -445,7 +292,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
       <div
         className={`group-fade w-full overflow-y-auto bg-surface shadow-[var(--shadow-float)] space-y-4 ${
           isMobile
-            ? 'animate-sheet-up max-h-[92svh] rounded-t-2xl -0 px-4 pt-2 pb-safe'
+            ? 'animate-sheet-up max-h-[92svh] rounded-t-2xl px-4 pt-2 pb-safe'
             : 'max-h-[90svh] max-w-lg rounded-2xl p-6'
         }`}
         onClick={(e) => e.stopPropagation()}
@@ -689,12 +536,20 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
               Cơ chế: <span className="font-medium text-ink">{lastOrder.paymentMode ==='knospay_escrow'? 'KnosPay Giữ tiền trung gian' : 'Thanh toán trực tiếp'}</span> · Kênh: <span className="font-medium text-ink">{lastOrder.paymentMethod}</span> · Tổng:{' '}
               <span className="font-mono font-medium tabular-nums text-ink">{Number(lastOrder.totalAmount).toLocaleString('vi-VN')}₫</span>
             </div>
-            {lastOrder.paymentPayload?.qrUrl && (
+            {lastOrder.paymentPayload?.qrUrl ? (
               <div className="flex flex-col items-center gap-2 rounded-lg bg-white p-3 text-[#14141A]">
                 <img src={lastOrder.paymentPayload.qrUrl} alt={`QR ${lastOrder.orderCode}`} className="h-44 w-44 object-contain"/>
                 <span className="text-xs font-medium">Nội dung CK: <span className="font-mono">{lastOrder.paymentPayload.transferContent}</span></span>
               </div>
-            )}
+            ) : lastOrder.paymentPayload?.unconfigured ? (
+              <div className="rounded-lg bg-warningSoft p-3 text-xs text-warning space-y-1">
+                <div className="font-medium">Cổng VietQR chưa cấu hình tài khoản nhận tự động</div>
+                <p className="text-secondary leading-relaxed">
+                  {lastOrder.paymentPayload.notice || 'Hãy trao đổi trực tiếp qua Hộp thư hoặc chọn Campus COD khi gặp tại trường.'}
+                </p>
+                <div className="text-ink">Mã đối chiếu đơn: <span className="font-mono font-medium">{lastOrder.paymentPayload.transferContent}</span></div>
+              </div>
+            ) : null}
             {lastOrder.paymentPayload?.deeplinkHint && (
               <div className="rounded-lg bg-surface p-2.5 text-xs text-secondary">
                 Cổng {lastOrder.paymentPayload.provider} · Nội dung CK: <span className="font-mono font-medium text-ink">{lastOrder.paymentPayload.transferContent}</span>

@@ -165,7 +165,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
         }
       });
     } catch {
-      setFaceFeedback('Không truy cập được webcam. Bạn có thể dùng nút"Tải ảnh chân dung"bên dưới để đối chiếu.');
+      setFaceFeedback('Không truy cập được webcam. Bạn có thể dùng nút "Tải ảnh chân dung" bên dưới để đối chiếu.');
     }
   }
 

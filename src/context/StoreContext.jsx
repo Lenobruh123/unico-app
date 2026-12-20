@@ -1,22 +1,24 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import useViewport from '../hooks/useViewport';
-import { ADMIN_DEMO_USER, DEFAULT_FAVORITE_IDS_BY_USER, DEMO_USERS } from '../data/constants';
 import {
   checkBackendHealth,
+  clearAuthToken,
   confirmOrderPayment,
   createListing,
   createOrder,
   createReview,
   deleteListing,
   fetchBootstrap,
+  fetchCurrentUser,
   fetchListings,
-  readInstantSnapshot,
   fetchMessages,
   fetchOrders,
   fetchReviews,
-  resetDemoData,
+  getAuthToken,
+  loginAccount,
+  readInstantSnapshot,
+  registerAccount,
   sendMessage,
-  syncStaticUser,
   updateListing,
   updateOrderStatus,
   verifyStudentAccount
@@ -60,7 +62,6 @@ export function StoreProvider({ children }) {
   const backendOnline = backendStatus === 'online';
   const [unverifiedOrderLimit, setUnverifiedOrderLimit] = useState(200000);
   const [knosPayFeeRate, setKnosPayFeeRate] = useState(0.05);
-  const [demoUsers, setDemoUsers] = useState(DEMO_USERS);
 
   const [allListings, setAllListings] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -71,11 +72,16 @@ export function StoreProvider({ children }) {
   const [filters, setFilters] = useState({
     type: 'all',
     category: 'all',
+    school: 'all',
     q: '',
     sort: 'newest'
   });
 
   const [user, setUser] = useState(() => {
+    if (!getAuthToken()) {
+      safeStorageRemove('unico_user');
+      return null;
+    }
     try {
       return JSON.parse(safeStorageGet('unico_user', 'null') || 'null');
     } catch {
@@ -84,23 +90,18 @@ export function StoreProvider({ children }) {
   });
 
   const [favoriteIdsByUser, setFavoriteIdsByUser] = useState(() => {
-    const defaults = DEFAULT_FAVORITE_IDS_BY_USER;
     try {
       const savedMap = JSON.parse(safeStorageGet('unico_favorites_by_user_v1', 'null') || 'null');
       if (savedMap && typeof savedMap === 'object') {
-        return { ...defaults, ...savedMap };
+        return savedMap;
       }
-      const legacy = JSON.parse(safeStorageGet('unico_favorites', 'null') || 'null');
-      if (Array.isArray(legacy) && legacy.length > 0) {
-        return { ...defaults, guest: legacy };
-      }
-      return { ...defaults };
+      return {};
     } catch {
-      return { ...defaults };
+      return {};
     }
   });
 
-  const isAuthenticated = Boolean(user && user.id && user.id !== 'guest');
+  const isAuthenticated = Boolean(user && user.id && user.id !== 'guest' && getAuthToken());
   const activeFavKey = isAuthenticated ? user.id : null;
   const favoriteIds = useMemo(
     () => (activeFavKey && Array.isArray(favoriteIdsByUser[activeFavKey]) ? favoriteIdsByUser[activeFavKey] : []),
@@ -147,7 +148,7 @@ export function StoreProvider({ children }) {
   }, [favoriteIds, favoriteIdsByUser]);
 
   useEffect(() => {
-    if (user) safeStorageSet('unico_user', JSON.stringify(user));
+    if (user && getAuthToken()) safeStorageSet('unico_user', JSON.stringify(user));
     else safeStorageRemove('unico_user');
   }, [user]);
 
@@ -156,7 +157,7 @@ export function StoreProvider({ children }) {
   }, [readThreadsByUser]);
 
   const listings = useMemo(() => {
-    const activeType = filters?.type === 'favorites' ? 'all' : (filters?.type || 'all');
+    const activeType = filters?.type === 'favorites' ? 'all' : filters?.type || 'all';
     const activeCat = filters?.category || 'all';
     const activeSchool = filters?.school || 'all';
     const q = String(filters?.q || '').trim().toLowerCase();
@@ -173,19 +174,25 @@ export function StoreProvider({ children }) {
       items = items.filter((item) => item.school === activeSchool);
     }
     if (q) {
-      items = items.filter((item) =>
-        String(item.title || '').toLowerCase().includes(q) ||
-        String(item.category || '').toLowerCase().includes(q) ||
-        String(item.school || '').toLowerCase().includes(q) ||
-        String(item.sellerName || '').toLowerCase().includes(q) ||
-        String(item.description || '').toLowerCase().includes(q)
+      items = items.filter(
+        (item) =>
+          String(item.title || '').toLowerCase().includes(q) ||
+          String(item.category || '').toLowerCase().includes(q) ||
+          String(item.school || '').toLowerCase().includes(q) ||
+          String(item.sellerName || '').toLowerCase().includes(q) ||
+          String(item.description || '').toLowerCase().includes(q)
       );
     }
     const sorted = [...items];
-    if (sort === 'price_asc') sorted.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
-    else if (sort === 'price_desc') sorted.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
-    else if (sort === 'popular') sorted.sort((a, b) => Number(b.sold || 0) - Number(a.sold || 0));
-    else sorted.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    if (sort === 'price-asc' || sort === 'price_asc') {
+      sorted.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+    } else if (sort === 'price-desc' || sort === 'price_desc') {
+      sorted.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+    } else if (sort === 'popular') {
+      sorted.sort((a, b) => Number(b.sold || 0) - Number(a.sold || 0));
+    } else {
+      sorted.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+    }
     return sorted;
   }, [allListings, filters?.type, filters?.category, filters?.school, filters?.q, filters?.sort]);
 
@@ -194,7 +201,7 @@ export function StoreProvider({ children }) {
     if (!hasLoadedListingsRef.current) {
       setLoading(true);
     }
-    const allRes = await fetchListings({ type: 'all', category: 'all', q: '', sort: 'newest' });
+    const allRes = await fetchListings({ type: 'all', category: 'all', school: 'all', q: '', sort: 'newest' });
     if (reqId !== listingsReqIdRef.current) return;
 
     setAllListings(allRes.items);
@@ -243,31 +250,41 @@ export function StoreProvider({ children }) {
     setLoading(false);
   }
 
-  async function refreshAll(nextFilters = filters) {
+  async function refreshAll() {
     const boot = await fetchBootstrap();
     if (boot?.online) {
       applyBootstrapPayload(boot);
       return;
     }
-    await Promise.all([
-      refreshListings(nextFilters),
-      refreshOrders(),
-      refreshMessages(),
-      refreshReviews()
-    ]);
+    await Promise.all([refreshListings(), refreshOrders(), refreshMessages(), refreshReviews()]);
   }
 
   useEffect(() => {
     let cancelled = false;
     let recoveryTimer = null;
 
+    async function verifySession() {
+      if (!getAuthToken()) return;
+      try {
+        const freshUser = await fetchCurrentUser();
+        if (!cancelled && freshUser) {
+          setUser(freshUser);
+        }
+      } catch (err) {
+        if (!cancelled && err?.status === 401) {
+          clearAuthToken();
+          setUser(null);
+          setOrders([]);
+          setMessages([]);
+        }
+      }
+    }
+
     async function initBackend() {
       try {
         const snap = await readInstantSnapshot();
         if (!cancelled && snap?.listings?.length) {
           setAllListings(snap.listings);
-          if (snap.orders?.length) setOrders(snap.orders);
-          if (snap.messages?.length) setMessages(snap.messages);
           if (snap.reviews?.length) setReviews(snap.reviews);
           hasLoadedListingsRef.current = true;
           setLoading(false);
@@ -280,10 +297,11 @@ export function StoreProvider({ children }) {
       if (cancelled) return;
       setUnverifiedOrderLimit(info.unverifiedOrderLimit);
       setKnosPayFeeRate(info.knosPayFeeRate);
-      if (info.demoUsers?.length) { const hasAdmin = info.demoUsers.some((u) => u.id === ADMIN_DEMO_USER.id || u.isAdmin); setDemoUsers(hasAdmin ? info.demoUsers : [...info.demoUsers, ADMIN_DEMO_USER]); }
 
       if (info.ok) {
         setBackendStatus('online');
+        await verifySession();
+        if (cancelled) return;
         const boot = await fetchBootstrap();
         if (cancelled) return;
         if (boot?.online) {
@@ -295,14 +313,15 @@ export function StoreProvider({ children }) {
       }
 
       setBackendStatus((prev) => (prev === 'online' ? 'online' : 'offline'));
-      await Promise.all([refreshOrders(), refreshMessages(), refreshReviews()]);
+      await refreshReviews();
 
-      // Nếu Render vẫn đang đánh thức (cold-start) thì tự ping ngầm lại sau 15s để chuyển mượt sang API
       if (info.isWakeup && !info.permissionDenied) {
         recoveryTimer = setTimeout(async () => {
           const retryInfo = await checkBackendHealth({ quick: true });
           if (cancelled || !retryInfo.ok) return;
           setBackendStatus('online');
+          await verifySession();
+          if (cancelled) return;
           await refreshAll();
         }, 15000);
       }
@@ -320,8 +339,6 @@ export function StoreProvider({ children }) {
       setFilters((prev) => ({ ...prev, type: 'all' }));
     }
   }, [isAuthenticated, filters.type]);
-
-
 
   function toggleFavorite(item) {
     if (!isAuthenticated) {
@@ -358,7 +375,7 @@ export function StoreProvider({ children }) {
     setFavoriteIds([]);
   }
 
-  const isAdminAccount = Boolean(user?.isAdmin || user?.id === ADMIN_DEMO_USER.id);
+  const isAdminAccount = Boolean(user?.isAdmin);
   const isAdminModeActive = isAdminAccount && adminMode === 'admin';
 
   const setAdminMode = useCallback((nextMode) => {
@@ -373,51 +390,54 @@ export function StoreProvider({ children }) {
     }
   }, [isAdminAccount, adminMode, setAdminMode]);
 
-  function switchDemoUser(presetUser) {
-    setUser(presetUser || null);
-    if (!presetUser || !(presetUser.isAdmin || presetUser.id === ADMIN_DEMO_USER.id)) {
-      setAdminMode('user');
-    }
-  }
-
-  function handleRegisterBasicAccount({ name, role, school, contact }) {
+  async function handleRegisterAccount({ name, role, school, contact, password }) {
     const cleanName = String(name || '').trim();
     const cleanSchool = String(school || '').trim();
     const cleanContact = String(contact || '').trim();
+    const rawPassword = String(password || '');
     if (!cleanName || !cleanSchool || !cleanContact) {
       throw new Error('Vui lòng nhập đầy đủ Họ tên, Trường/Cơ sở và Email hoặc SĐT.');
     }
-    const basicUser = {
-      id: `u-basic-${Date.now()}`,
+    if (rawPassword.length < 6) {
+      throw new Error('Mật khẩu phải có ít nhất 6 ký tự.');
+    }
+    const res = await registerAccount({
       name: cleanName,
       role: String(role || 'Học sinh THPT').trim(),
       school: cleanSchool,
       contact: cleanContact,
-      verifiedMethod: 'none',
-      verified: false,
-      createdAt: new Date().toISOString()
-    };
-    setUser(basicUser);
-    syncStaticUser(basicUser);
-    return {
-      user: basicUser,
-      message: `Đã tạo tài khoản cơ bản cho ${cleanName}. Bạn có thể xem và mua đơn <= ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫, hoặc xác thực HSSV để mở khóa đăng bán.`
-    };
-  }
-
-  async function handleResetDemo() {
-    const res = await resetDemoData();
-    setFavoriteIdsByUser({ ...DEFAULT_FAVORITE_IDS_BY_USER });
-    setReadThreadsByUser({});
-    setUser((prev) => {
-      if (!prev) return null;
-      return demoUsers.find((u) => u.id === prev.id) || null;
+      password: rawPassword
     });
-    const resetFilters = { type: 'all', category: 'all', q: '', sort: 'newest' };
-    setFilters(resetFilters);
-    await refreshAll(resetFilters);
+    setUser(res.user);
+    setAdminMode('user');
+    setBackendStatus('online');
+    await Promise.all([refreshOrders(), refreshMessages()]);
     return res;
   }
+
+  async function handleLoginAccount({ contact, password }) {
+    const cleanContact = String(contact || '').trim();
+    const rawPassword = String(password || '');
+    if (!cleanContact || !rawPassword) {
+      throw new Error('Vui lòng nhập Email / SĐT và mật khẩu.');
+    }
+    const res = await loginAccount({ contact: cleanContact, password: rawPassword });
+    setUser(res.user);
+    if (!res.user?.isAdmin) {
+      setAdminMode('user');
+    }
+    setBackendStatus('online');
+    await Promise.all([refreshOrders(), refreshMessages()]);
+    return res;
+  }
+
+  const logoutUser = useCallback(() => {
+    clearAuthToken();
+    setUser(null);
+    setOrders([]);
+    setMessages([]);
+    setAdminMode('user');
+  }, [setAdminMode]);
 
   async function handleCreateListing(payload) {
     if (!user?.verified) {
@@ -430,62 +450,46 @@ export function StoreProvider({ children }) {
     if (!Number.isFinite(price) || price <= 0) throw new Error('Giá bán phải lớn hơn 0đ.');
     if (!school) throw new Error('Vui lòng nhập tên trường HSSV.');
 
-    const created = await createListing(
-      {
-        ...payload,
-        title,
-        price,
-        school,
-        sellerName: payload.sellerName || user?.name || user?.school || 'Thành viên UniCo',
-        sellerId: user?.id || 'u-local',
-        verifiedSeller: true
-      },
-      user?.id || ''
-    );
-    await refreshListings(filters);
+    const created = await createListing({
+      ...payload,
+      title,
+      price,
+      school,
+      sellerName: payload.sellerName || user?.name || user?.school || 'Thành viên UniCo'
+    });
+    await refreshListings();
     return created;
   }
 
   async function handleUpdateListing(id, payload) {
-    if (!user?.verified) {
+    if (!user?.verified && !user?.isAdmin) {
       throw new Error('Bạn cần xác thực HSSV để chỉnh sửa tin đăng.');
     }
-    const updated = await updateListing(id, payload, user.id);
-    await refreshListings(filters);
+    const updated = await updateListing(id, payload);
+    await refreshListings();
     return updated;
   }
 
   async function handleDeleteListing(id) {
-    if (!user?.verified) {
+    if (!user?.verified && !user?.isAdmin) {
       throw new Error('Bạn cần xác thực HSSV để xóa tin đăng.');
     }
-    await deleteListing(id, user.id);
-    await refreshListings(filters);
+    await deleteListing(id);
+    await refreshListings();
   }
 
   async function handleVerifyStudent(payload) {
+    if (!isAuthenticated) {
+      throw new Error('Vui lòng đăng nhập tài khoản trước khi xác thực HSSV.');
+    }
     const school = String(payload.school || '').trim();
     const contact = String(payload.contact || '').trim();
     if (!school || !contact) {
       throw new Error('Vui lòng nhập tên trường và email .edu hoặc SĐT/liên hệ.');
     }
-    const existingUserId = user?.id && user.id !== 'guest' ? user.id : '';
-    const res = await verifyStudentAccount({ ...payload, existingUserId, school, contact });
-    setUser(res.user);
+    const res = await verifyStudentAccount({ ...payload, school, contact });
+    if (res?.user) setUser(res.user);
     return res;
-  }
-
-  function handleApproveCurrentUserVerification() {
-    setUser((prev) => {
-      if (!prev) return prev;
-      const next = {
-        ...prev,
-        verified: true,
-        verifiedMethod: prev.verifiedMethod === 'edu_email' ? 'edu_email' : 'student_card'
-      };
-      syncStaticUser(next);
-      return next;
-    });
   }
 
   async function handleCheckoutOrder({ items = [], paymentMode, paymentMethod, pickupNote, orderRequirement, desiredDeadline }) {
@@ -511,14 +515,9 @@ export function StoreProvider({ children }) {
       paymentMethod,
       pickupNote,
       orderRequirement,
-      desiredDeadline,
-      buyerId: user.id,
-      buyerName: user.name,
-      buyerSchool: user.school || 'Chưa xác thực trường',
-      buyerVerified: Boolean(user.verified)
+      desiredDeadline
     });
-    await refreshOrders();
-    await refreshListings(filters);
+    await Promise.all([refreshOrders(), refreshListings()]);
     return createdOrder;
   }
 
@@ -526,7 +525,7 @@ export function StoreProvider({ children }) {
     if (!isAuthenticated) {
       throw new Error('Vui lòng đăng nhập để xác nhận thanh toán.');
     }
-    const updated = await confirmOrderPayment(orderId, user.id);
+    const updated = await confirmOrderPayment(orderId);
     await refreshOrders();
     return updated;
   }
@@ -535,15 +534,9 @@ export function StoreProvider({ children }) {
     if (!isAuthenticated) {
       throw new Error('Vui lòng đăng nhập để thao tác trên đơn hàng.');
     }
-    const opts =
-      typeof options === 'string'
-        ? { disputeReason: options }
-        : (options || {});
-    const updated = await updateOrderStatus(orderId, status, {
-      ...opts,
-      actorId: opts.actorId || user.id
-    });
-    await Promise.all([refreshOrders(), refreshListings(filters)]);
+    const opts = typeof options === 'string' ? { disputeReason: options } : options || {};
+    const updated = await updateOrderStatus(orderId, status, opts);
+    await Promise.all([refreshOrders(), refreshListings()]);
     return updated;
   }
 
@@ -583,20 +576,15 @@ export function StoreProvider({ children }) {
     });
   }, [currentUserKey, messages]);
 
-  async function handleSendMessage({ listingId, listingTitle, senderRole, text }) {
+  async function handleSendMessage({ listingId, listingTitle, text }) {
     if (!isAuthenticated) {
       throw new Error('Vui lòng đăng nhập để nhắn tin với người bán.');
     }
-    const msg = await sendMessage(
-      {
-        listingId,
-        listingTitle,
-        senderRole,
-        senderName: `${user.name} (${user.school})`,
-        text
-      },
-      user.id
-    );
+    const msg = await sendMessage({
+      listingId,
+      listingTitle,
+      text
+    });
     await refreshMessages();
     const msgTime = msg?.createdAt ? new Date(msg.createdAt).getTime() : Date.now();
     markThreadAsRead(listingId, Math.max(Date.now(), Number.isFinite(msgTime) ? msgTime : Date.now()));
@@ -607,18 +595,13 @@ export function StoreProvider({ children }) {
     if (!isAuthenticated) {
       throw new Error('Vui lòng đăng nhập để gửi đánh giá.');
     }
-    const rev = await createReview(
-      {
-        listingId,
-        orderId,
-        reviewerName: user.name,
-        reviewerSchool: user.school || 'Thành viên UniCo',
-        rating,
-        comment
-      },
-      user.id
-    );
-    await Promise.all([refreshReviews(), refreshOrders(), refreshListings(filters)]);
+    const rev = await createReview({
+      listingId,
+      orderId,
+      rating,
+      comment
+    });
+    await Promise.all([refreshReviews(), refreshOrders(), refreshListings()]);
     return rev;
   }
 
@@ -628,31 +611,21 @@ export function StoreProvider({ children }) {
     const listingSellerMap = new Map(allListings.map((item) => [item.id, item.sellerId]));
     const currentUserNameLower = String(user?.name || '').trim().toLowerCase();
 
-    const userThreadIds = new Set();
-    for (const msg of messages) {
-      const lid = msg.listingId || 'general';
-      if (user?.id && listingSellerMap.get(lid) === user.id) {
-        userThreadIds.add(lid);
-      } else if (
-        currentUserNameLower &&
-        String(msg.senderName || '').trim().toLowerCase().startsWith(currentUserNameLower)
-      ) {
-        userThreadIds.add(lid);
-      }
-    }
-
     const counts = {};
     for (const msg of messages) {
       const lid = msg.listingId || 'general';
-      if (!userThreadIds.has(lid)) continue;
       const msgTime = new Date(msg.createdAt || 0).getTime();
       const lastRead = Number(userReadMap[lid] || 0);
       if (msgTime <= lastRead) continue;
 
       const isMyShopListing = Boolean(user?.id && listingSellerMap.get(lid) === user.id);
-      const isSelfSent =
-        (isMyShopListing && msg.senderRole === 'seller') ||
-        (!isMyShopListing && msg.senderRole === 'buyer' && currentUserNameLower && String(msg.senderName || '').trim().toLowerCase().startsWith(currentUserNameLower));
+      const isSelfSent = msg.senderId
+        ? msg.senderId === user.id
+        : (isMyShopListing && msg.senderRole === 'seller') ||
+          (!isMyShopListing &&
+            msg.senderRole === 'buyer' &&
+            currentUserNameLower &&
+            String(msg.senderName || '').trim().toLowerCase().startsWith(currentUserNameLower));
 
       if (!isSelfSent) {
         counts[lid] = (counts[lid] || 0) + 1;
@@ -688,7 +661,6 @@ export function StoreProvider({ children }) {
     backendOnline,
     unverifiedOrderLimit,
     knosPayFeeRate,
-    demoUsers,
     listings,
     allListings,
     orders: isAuthenticated ? orders : [],
@@ -715,15 +687,13 @@ export function StoreProvider({ children }) {
     adminMode,
     isAdminModeActive,
     setAdminMode,
-    switchDemoUser,
-    handleRegisterBasicAccount,
-    logoutUser: () => setUser(null),
-    handleResetDemo,
+    handleRegisterAccount,
+    handleLoginAccount,
+    logoutUser,
     handleCreateListing,
     handleUpdateListing,
     handleDeleteListing,
     handleVerifyStudent,
-    handleApproveCurrentUserVerification,
     handleCheckoutOrder,
     handleConfirmPayment,
     handleUpdateOrderStatus,

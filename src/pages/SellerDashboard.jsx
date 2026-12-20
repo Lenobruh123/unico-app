@@ -9,8 +9,7 @@ import {
   ShieldCheck,
   Send,
   Lock,
-  Scale,
-  RotateCcw
+  Scale
 } from'lucide-react';
 import { useStore } from'../context/StoreContext';
 import AnalyticsBento from '../components/AnalyticsBento';
@@ -58,7 +57,6 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
 
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [replyTextByListing, setReplyTextByListing] = useState({});
-  const [resolutionNotes, setResolutionNotes] = useState({});
   const [busyKey, setBusyKey] = useState('');
   const [mobileSection, setMobileSection] = useState('orders');
 
@@ -132,33 +130,6 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
       onNotify(label);
     } catch (err) {
       onNotify(err.message ||'Lỗi cập nhật trạng thái đơn');
-    } finally {
-      setBusyKey('');
-    }
-  }
-
-  async function resolveDispute(orderId, decision) {
-    const key =`dispute-${orderId}`;
-    if (busyKey) return;
-    setBusyKey(key);
-    const note = (resolutionNotes[orderId] ||'').trim();
-    try {
-      if (decision ==='refund') {
-        await handleUpdateOrderStatus(orderId,'cancelled', {
-          actorRole: 'arbiter',
-          resolutionNote: note ||'Trọng tài KnosPay chấp thuận khiếu nại và hoàn tiền 100% về người mua.'
-        });
-        onNotify('Trọng tài KnosPay đã hoàn tiền cho người mua và khôi phục tồn kho');
-      } else {
-        await handleUpdateOrderStatus(orderId,'completed', {
-          actorRole: 'arbiter',
-          resolutionNote: note ||'Trọng tài KnosPay đối chiếu đạt chuẩn và giải ngân cho người bán.'
-        });
-        onNotify('Trọng tài KnosPay đã giải ngân đơn tranh chấp cho người bán');
-      }
-      setResolutionNotes((prev) => ({ ...prev, [orderId]: ''}));
-    } catch (err) {
-      onNotify(err.message ||'Không thể xử lý tranh chấp');
     } finally {
       setBusyKey('');
     }

@@ -37,7 +37,6 @@ export default function SellerProfilePage({ onOpenChat, onNotify }) {
     listings,
     loading,
     reviews,
-    demoUsers,
     user,
     isFavorite,
     toggleFavorite
@@ -59,9 +58,8 @@ export default function SellerProfilePage({ onOpenChat, onNotify }) {
   }, [accountListings, sellerNameParam]);
 
   const matchedUser = useMemo(() => {
-    const candidates = [...(user ? [user] : []), ...demoUsers];
-    return candidates.find((u) => u.id === sellerId) || null;
-  }, [user, demoUsers, sellerId]);
+    return user && user.id === sellerId ? user : null;
+  }, [user, sellerId]);
 
   const sellerProfile = useMemo(() => {
     const sample = sellerListings[0] || accountListings[0] || null;

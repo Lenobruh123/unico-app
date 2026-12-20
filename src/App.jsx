@@ -31,7 +31,7 @@ import {
 
 function RouteFallback() {
   return (
-    <div className="mx-auto w-full px-1 py-4 py-10">
+    <div className="mx-auto w-full px-1 py-10">
       <div className="rounded-2xl bg-surface/95 p-6 space-y-3 animate-pulse shadow-[var(--shadow-sm)]">
         <div className="h-5 w-48 rounded-md bg-surfaceAlt" />
         <div className="h-3.5 w-72 rounded-md bg-surfaceAlt" />
@@ -85,7 +85,6 @@ function UniCoShell() {
 
   useEffect(() => {
     if (!isAuthenticated) {
-      setChatListing(null);
       setFavoritesOpen(false);
       setCheckoutItem(null);
     }

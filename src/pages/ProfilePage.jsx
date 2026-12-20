@@ -36,7 +36,6 @@ export default function ProfilePage({ onOpenChat, onNotify }) {
   const {
     isMobile,
     user,
-    demoUsers,
     unverifiedOrderLimit,
     workspaceMode,
     setWorkspaceMode,
@@ -47,7 +46,6 @@ export default function ProfilePage({ onOpenChat, onNotify }) {
     isFavorite,
     toggleFavorite,
     clearFavorites,
-    switchDemoUser,
     logoutUser,
     isAdminAccount,
     isAdminModeActive,

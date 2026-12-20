@@ -785,7 +785,7 @@ export default function OrderDetailPage({ onNotify }) {
                   Mã QR thanh toán ({ord.paymentPayload.provider || ord.paymentMethod})
                 </h2>
               </div>
-              {ord.paymentPayload.qrUrl && (
+              {ord.paymentPayload.qrUrl ? (
                 <div className="mx-auto w-fit rounded-xl bg-white p-3">
                   <img
                     src={ord.paymentPayload.qrUrl}
@@ -793,7 +793,14 @@ export default function OrderDetailPage({ onNotify }) {
                     className="h-44 w-44 object-contain"
                   />
                 </div>
-              )}
+              ) : ord.paymentPayload.unconfigured ? (
+                <div className="rounded-xl bg-warningSoft p-3.5 text-xs text-warning space-y-1">
+                  <div className="font-medium">Cổng VietQR chưa cấu hình tài khoản nhận tự động</div>
+                  <p className="text-secondary leading-relaxed">
+                    {ord.paymentPayload.notice || 'Hãy trao đổi trực tiếp qua Hộp thư hoặc chọn Campus COD khi gặp tại trường.'}
+                  </p>
+                </div>
+              ) : null}
               <div className="space-y-1.5 rounded-xl bg-surfaceAlt/60 p-3">
                 <div className="flex justify-between gap-2">
                   <span className="text-muted">Nội dung CK:</span>

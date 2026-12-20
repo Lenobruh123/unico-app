@@ -3,7 +3,6 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeftRight,
   BadgeCheck,
-  Ban,
   CheckCircle2,
   ClipboardList,
   ExternalLink,
@@ -15,46 +14,13 @@ import {
   Scale,
   Search,
   ShieldAlert,
-  ShieldCheck,
-  Unlock,
   UserCheck,
   Users,
   XCircle
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { normalizeAssetUrl } from '../services/api';
-import { ADMIN_DEMO_USER } from '../data/constants';
+import { adminSetUserVerification, fetchAdminUsers, normalizeAssetUrl } from '../services/api';
 import AnalyticsBento from '../components/AnalyticsBento';
-
-const QUEUE_STORAGE_KEY = 'unico_admin_ekyc_queue_v1';
-const USER_OVERRIDES_KEY = 'unico_admin_user_overrides_v1';
-
-const DEFAULT_EKYC_QUEUE = [
-  {
-    id: 'ekyc-01',
-    name: 'Phạm Gia Bảo',
-    role: 'Học sinh THPT',
-    school: 'THPT Tùng Thiện',
-    contact: 'giabao.12a3@gmail.com',
-    method: 'student_card',
-    submittedAt: '2026-12-14T08:15:00.000Z',
-    note: 'Đã tải ảnh thẻ học sinh lớp 12A3 rõ họ tên & dấu trường (chưa bật webcam).',
-    status: 'pending',
-    reviewNote: ''
-  },
-  {
-    id: 'ekyc-02',
-    name: 'Đỗ Ngọc Ánh',
-    role: 'Sinh viên ĐH-CĐ',
-    school: 'ĐH Kinh tế Quốc dân',
-    contact: 'anhdn.k65@gmail.com',
-    method: 'student_card',
-    submittedAt: '2026-12-14T10:40:00.000Z',
-    note: 'Tải ảnh thẻ sinh viên khóa 65, mã SV rõ nét, đề nghị duyệt thủ công.',
-    status: 'pending',
-    reviewNote: ''
-  }
-];
 
 const ORDER_STATUS_LABELS = {
   awaiting_payment: 'Chờ thanh toán',
@@ -66,17 +32,6 @@ const ORDER_STATUS_LABELS = {
   disputed: 'Khiếu nại',
   cancelled: 'Đã hủy'
 };
-
-function loadJson(key, fallback) {
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return fallback;
-    const parsed = JSON.parse(raw);
-    return parsed ?? fallback;
-  } catch {
-    return fallback;
-  }
-}
 
 function formatTime(iso) {
   if (!iso) return '';
@@ -92,13 +47,11 @@ export default function AdminModerationPage({ onNotify }) {
     user,
     isAdminAccount,
     setAdminMode,
-    switchDemoUser,
     orders,
     allListings,
     knosPayFeeRate,
     handleUpdateOrderStatus,
-    handleDeleteListing,
-    handleApproveCurrentUserVerification
+    handleDeleteListing
   } = useStore();
 
   const validTabs = ['overview', 'users', 'orders', 'disputes', 'ekyc', 'listings'];
@@ -109,9 +62,8 @@ export default function AdminModerationPage({ onNotify }) {
     setSearchParams({ tab: nextTab }, { replace: true });
   };
 
-  const [ekycQueue, setEkycQueue] = useState(() => loadJson(QUEUE_STORAGE_KEY, DEFAULT_EKYC_QUEUE));
-  const [userOverrides, setUserOverrides] = useState(() => loadJson(USER_OVERRIDES_KEY, {}));
-  const [seedUsers, setSeedUsers] = useState([]);
+  const [dbUsers, setDbUsers] = useState([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
   const [resolutionNotes, setResolutionNotes] = useState({});
   const [busyKey, setBusyKey] = useState('');
 
@@ -129,38 +81,32 @@ export default function AdminModerationPage({ onNotify }) {
     }
   }, [isAdminAccount, setAdminMode]);
 
-  // Lazily load full user roster from seedData
+  // Load real user roster from backend API
   useEffect(() => {
+    if (!isAdminAccount) return;
     let active = true;
-    import('../data/seedData').then((mod) => {
-      if (active && Array.isArray(mod?.SEED_DATA?.users)) {
-        setSeedUsers(mod.SEED_DATA.users);
-      }
-    }).catch(() => {});
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(QUEUE_STORAGE_KEY, JSON.stringify(ekycQueue));
-    } catch {
-      // ignore
-    }
-  }, [ekycQueue]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(USER_OVERRIDES_KEY, JSON.stringify(userOverrides));
-    } catch {
-      // ignore
-    }
-  }, [userOverrides]);
+    setLoadingUsers(true);
+    fetchAdminUsers()
+      .then((list) => {
+        if (active) setDbUsers(list);
+      })
+      .catch((err) => {
+        if (active) onNotify?.(err.message || 'Không thể tải danh sách người dùng');
+      })
+      .finally(() => {
+        if (active) setLoadingUsers(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [isAdminAccount, onNotify]);
 
   // Managed users list with live listing/order stats
   const managedUsers = useMemo(() => {
     const map = new Map();
-    for (const u of seedUsers) { if (u?.id) map.set(u.id, u); }
-    map.set(ADMIN_DEMO_USER.id, ADMIN_DEMO_USER);
+    for (const u of dbUsers) {
+      if (u?.id) map.set(u.id, u);
+    }
     if (user?.id) map.set(user.id, { ...map.get(user.id), ...user });
 
     const listingCountBySeller = new Map();
@@ -172,24 +118,27 @@ export default function AdminModerationPage({ onNotify }) {
       if (o.buyerId) orderCountByUser.set(o.buyerId, (orderCountByUser.get(o.buyerId) || 0) + 1);
     }
 
-    return Array.from(map.values()).map((u) => {
-      const ov = userOverrides[u.id] || {};
-      return {
-        ...u,
-        verified: typeof ov.verified === 'boolean' ? ov.verified : Boolean(u.verified),
-        locked: Boolean(ov.locked),
-        listingCount: listingCountBySeller.get(u.id) || 0,
-        orderCount: orderCountByUser.get(u.id) || 0
-      };
-    });
-  }, [seedUsers, user, userOverrides, allListings, orders]);
+    return Array.from(map.values()).map((u) => ({
+      ...u,
+      verified: Boolean(u.verified),
+      listingCount: listingCountBySeller.get(u.id) || 0,
+      orderCount: orderCountByUser.get(u.id) || 0
+    }));
+  }, [dbUsers, user, allListings, orders]);
+
+  const pendingEkycUsers = useMemo(
+    () =>
+      managedUsers.filter(
+        (u) => !u.verified && (u.verifiedMethod === 'pending_review' || Boolean(u.cardImageUrl))
+      ),
+    [managedUsers]
+  );
 
   const filteredUsers = useMemo(() => {
     const q = userQuery.trim().toLowerCase();
     return managedUsers.filter((u) => {
       if (userFilter === 'verified' && !u.verified) return false;
       if (userFilter === 'unverified' && u.verified) return false;
-      if (userFilter === 'locked' && !u.locked) return false;
       if (!q) return true;
       return (
         String(u.name || '').toLowerCase().includes(q) ||
@@ -237,7 +186,7 @@ export default function AdminModerationPage({ onNotify }) {
       .slice(0, 30);
   }, [allListings, listingQuery]);
 
-  const pendingEkycCount = ekycQueue.filter((e) => e.status === 'pending').length;
+  const pendingEkycCount = pendingEkycUsers.length;
   const verifiedUsersCount = managedUsers.filter((u) => u.verified).length;
 
   // Strict Guard for non-admin accounts
@@ -268,20 +217,21 @@ export default function AdminModerationPage({ onNotify }) {
     );
   }
 
-  function toggleUserField(u, field) {
-    if (u.isAdmin && field === 'locked') {
-      onNotify?.('Không thể khóa tài khoản Quản trị viên đang hoạt động.');
-      return;
-    }
-    const nextVal = !u[field];
-    setUserOverrides((prev) => ({
-      ...prev,
-      [u.id]: { ...(prev[u.id] || {}), [field]: nextVal }
-    }));
-    if (field === 'verified') {
-      onNotify?.(nextVal ? `Đã cấp tích xanh HSSV cho ${u.name}` : `Đã thu hồi xác thực của ${u.name}`);
-    } else {
-      onNotify?.(nextVal ? `Đã tạm khóa tài khoản ${u.name}` : `Đã mở khóa tài khoản ${u.name}`);
+  async function handleToggleVerified(u, nextVerified) {
+    const key = `ver-${u.id}`;
+    if (busyKey) return;
+    setBusyKey(key);
+    try {
+      const updated = await adminSetUserVerification(u.id, {
+        verified: nextVerified,
+        verifiedMethod: nextVerified ? 'student_card' : 'none'
+      });
+      setDbUsers((prev) => prev.map((item) => (item.id === u.id ? { ...item, ...updated } : item)));
+      onNotify?.(nextVerified ? `Đã cấp tích xanh HSSV cho ${u.name}` : `Đã thu hồi xác thực của ${u.name}`);
+    } catch (err) {
+      onNotify?.(err.message || 'Không thể cập nhật trạng thái xác thực');
+    } finally {
+      setBusyKey('');
     }
   }
 
@@ -312,19 +262,8 @@ export default function AdminModerationPage({ onNotify }) {
     }
   }
 
-  function handleEkycDecision(entryId, decision) {
-    setEkycQueue((prev) =>
-      prev.map((item) =>
-        item.id === entryId
-          ? {
-              ...item,
-              status: decision,
-              reviewNote: decision === 'approved' ? 'Admin đã đối chiếu hợp lệ và cấp tích xanh.' : 'Ảnh thẻ mờ, yêu cầu gửi lại.'
-            }
-          : item
-      )
-    );
-    onNotify?.(decision === 'approved' ? 'Đã duyệt hồ sơ eKYC' : 'Đã từ chối hồ sơ eKYC');
+  async function handleEkycDecision(targetUser, decision) {
+    await handleToggleVerified(targetUser, decision === 'approved');
   }
 
   async function handleRemoveListing(item) {
@@ -475,8 +414,7 @@ export default function AdminModerationPage({ onNotify }) {
               {[
                 { id: 'all', label: 'Tất cả' },
                 { id: 'verified', label: 'Đã xác thực' },
-                { id: 'unverified', label: 'Chưa xác thực' },
-                { id: 'locked', label: 'Đang khóa' }
+                { id: 'unverified', label: 'Chưa xác thực' }
               ].map((f) => (
                 <button
                   key={f.id}
@@ -490,66 +428,61 @@ export default function AdminModerationPage({ onNotify }) {
             </div>
           </div>
 
-          <div className="space-y-2">
-            {filteredUsers.map((u) => (
-              <div
-                key={u.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surfaceAlt/50 p-3"
-              >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-semibold ${u.locked ? 'bg-dangerSoft text-danger' : u.verified ? 'bg-positiveSoft text-positive' : 'bg-surface text-secondary'}`}>
-                    {(u.name || 'U').trim().slice(-1).toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-semibold text-ink truncate">{u.name}</span>
-                      {u.isAdmin && (
-                        <span className="rounded-md bg-dangerSoft px-1.5 py-0.5 text-[10px] font-semibold text-danger">Admin</span>
-                      )}
-                      {u.verified && (
-                        <span className="inline-flex items-center gap-0.5 rounded-md bg-positiveSoft px-1.5 py-0.5 text-[10px] font-medium text-positive">
-                          <BadgeCheck className="h-3 w-3" /> HSSV
-                        </span>
-                      )}
-                      {u.locked && (
-                        <span className="rounded-md bg-dangerSoft px-1.5 py-0.5 text-[10px] font-medium text-danger">Đã khóa</span>
-                      )}
+          {loadingUsers ? (
+            <div className="rounded-xl bg-surfaceAlt/50 p-6 text-center text-xs text-muted">
+              Đang tải danh sách tài khoản từ hệ thống...
+            </div>
+          ) : filteredUsers.length === 0 ? (
+            <div className="rounded-xl bg-surfaceAlt/50 p-6 text-center text-xs text-muted">
+              Không có tài khoản nào khớp bộ lọc.
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {filteredUsers.map((u) => (
+                <div
+                  key={u.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surfaceAlt/50 p-3"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xs font-semibold ${u.verified ? 'bg-positiveSoft text-positive' : 'bg-surface text-secondary'}`}>
+                      {(u.name || 'U').trim().slice(-1).toUpperCase()}
                     </div>
-                    <div className="text-[11px] text-muted truncate">
-                      {u.school} · {u.contact} · {u.listingCount} tin · {u.orderCount} đơn mua
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-xs font-semibold text-ink truncate">{u.name}</span>
+                        {u.isAdmin && (
+                          <span className="rounded-md bg-dangerSoft px-1.5 py-0.5 text-[10px] font-semibold text-danger">Admin</span>
+                        )}
+                        {u.verified && (
+                          <span className="inline-flex items-center gap-0.5 rounded-md bg-positiveSoft px-1.5 py-0.5 text-[10px] font-medium text-positive">
+                            <BadgeCheck className="h-3 w-3" /> HSSV
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-muted truncate">
+                        {u.school} · {u.contact} · {u.listingCount} tin · {u.orderCount} đơn mua
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => toggleUserField(u, 'verified')}
-                    className={`inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[11px] font-medium transition-colors ${u.verified
-                      ? 'bg-surface text-secondary hover:text-ink'
-                      : 'bg-positiveSoft text-positive hover:opacity-90'
-                    }`}
-                  >
-                    <BadgeCheck className="h-3.5 w-3.5" />
-                    <span>{u.verified ? 'Thu hồi xanh' : 'Cấp tích xanh'}</span>
-                  </button>
-                  {!u.isAdmin && (
+                  <div className="flex items-center gap-1.5 shrink-0">
                     <button
                       type="button"
-                      onClick={() => toggleUserField(u, 'locked')}
-                      className={`inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[11px] font-medium transition-colors ${u.locked
-                        ? 'bg-positiveSoft text-positive'
-                        : 'bg-dangerSoft text-danger'
+                      disabled={busyKey === `ver-${u.id}`}
+                      onClick={() => handleToggleVerified(u, !u.verified)}
+                      className={`inline-flex h-8 items-center gap-1 rounded-lg px-2.5 text-[11px] font-medium transition-colors disabled:opacity-50 ${u.verified
+                        ? 'bg-surface text-secondary hover:text-ink'
+                        : 'bg-positiveSoft text-positive hover:opacity-90'
                       }`}
                     >
-                      {u.locked ? <Unlock className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
-                      <span>{u.locked ? 'Mở khóa' : 'Khóa'}</span>
+                      <BadgeCheck className="h-3.5 w-3.5" />
+                      <span>{u.verified ? 'Thu hồi xanh' : 'Cấp tích xanh'}</span>
                     </button>
-                  )}
+                  </div>
                 </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
@@ -715,40 +648,59 @@ export default function AdminModerationPage({ onNotify }) {
       {activeTab === 'ekyc' && (
         <section className="rounded-2xl bg-surface p-4 sm:p-5 shadow-[var(--shadow-sm)] space-y-3">
           <h2 className="text-sm font-semibold text-ink">Duyệt hồ sơ thẻ HSSV ({pendingEkycCount} chờ duyệt)</h2>
-          {ekycQueue.map((entry) => (
-            <div key={entry.id} className="rounded-xl bg-surfaceAlt/50 p-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div className="space-y-1 min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-ink">{entry.name}</span>
-                  <span className="text-[11px] text-muted">{entry.school}</span>
-                  <span className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium ${entry.status === 'approved' ? 'bg-positiveSoft text-positive' : entry.status === 'rejected' ? 'bg-dangerSoft text-danger' : 'bg-warningSoft text-warning'}`}>
-                    {entry.status === 'approved' ? 'Đã duyệt' : entry.status === 'rejected' ? 'Từ chối' : 'Chờ duyệt'}
-                  </span>
+          {pendingEkycUsers.length === 0 ? (
+            <div className="rounded-xl bg-surfaceAlt/50 p-6 text-center text-xs text-muted">
+              Hiện không có hồ sơ thẻ HSSV nào đang chờ duyệt thủ công.
+            </div>
+          ) : (
+            pendingEkycUsers.map((entry) => (
+              <div key={entry.id} className="rounded-xl bg-surfaceAlt/50 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {entry.cardImageUrl && (
+                    <a href={normalizeAssetUrl(entry.cardImageUrl)} target="_blank" rel="noreferrer" className="shrink-0">
+                      <img
+                        src={normalizeAssetUrl(entry.cardImageUrl)}
+                        alt={`Thẻ HSSV ${entry.name}`}
+                        className="h-12 w-16 rounded-lg object-cover bg-surface"
+                      />
+                    </a>
+                  )}
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-xs font-semibold text-ink">{entry.name}</span>
+                      <span className="text-[11px] text-muted">{entry.school}</span>
+                      <span className="rounded-md bg-warningSoft px-1.5 py-0.5 text-[10px] font-medium text-warning">
+                        Chờ duyệt
+                      </span>
+                    </div>
+                    <p className="text-xs text-secondary truncate">
+                      {entry.contact} · {entry.role}
+                    </p>
+                  </div>
                 </div>
-                <p className="text-xs text-secondary">{entry.note}</p>
-              </div>
-              {entry.status === 'pending' && (
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => handleEkycDecision(entry.id, 'approved')}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-positiveSoft px-3 text-xs font-medium text-positive"
+                    disabled={busyKey === `ver-${entry.id}`}
+                    onClick={() => handleEkycDecision(entry, 'approved')}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-positiveSoft px-3 text-xs font-medium text-positive disabled:opacity-50"
                   >
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     <span>Duyệt</span>
                   </button>
                   <button
                     type="button"
-                    onClick={() => handleEkycDecision(entry.id, 'rejected')}
-                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-dangerSoft px-3 text-xs font-medium text-danger"
+                    disabled={busyKey === `ver-${entry.id}`}
+                    onClick={() => handleEkycDecision(entry, 'rejected')}
+                    className="inline-flex h-8 items-center gap-1 rounded-lg bg-dangerSoft px-3 text-xs font-medium text-danger disabled:opacity-50"
                   >
                     <XCircle className="h-3.5 w-3.5" />
                     <span>Từ chối</span>
                   </button>
                 </div>
-              )}
-            </div>
-          ))}
+              </div>
+            ))
+          )}
         </section>
       )}
 

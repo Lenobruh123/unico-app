@@ -13,8 +13,7 @@ import {
   Moon,
   School,
   Sun,
-  User,
-  UserX
+  User
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import UnicoLogo from '../components/UnicoLogo';
@@ -26,9 +25,8 @@ export default function AuthPage({ onNotify }) {
     user,
     theme,
     toggleTheme,
-    demoUsers,
-    switchDemoUser,
-    handleRegisterBasicAccount,
+    handleLoginAccount,
+    handleRegisterAccount,
     logoutUser
   } = useStore();
 
@@ -37,6 +35,8 @@ export default function AuthPage({ onNotify }) {
 
   const [mode, setMode] = useState(() => (requestedTab === 'register' ? 'register' : 'login'));
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
   const [loginForm, setLoginForm] = useState({
     contact: '',
     password: ''
@@ -58,127 +58,79 @@ export default function AuthPage({ onNotify }) {
     }
     if (requestedTab === 'login' || requestedTab === 'register') {
       setMode(requestedTab);
+      setErrorMsg('');
     }
   }, [requestedTab, redirectPath, navigate]);
 
   function switchMode(nextMode) {
     setMode(nextMode);
+    setErrorMsg('');
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set('tab', nextMode);
     setSearchParams(nextParams, { replace: true });
   }
 
-  function handleLoginSubmit(e) {
+  async function handleLoginSubmit(e) {
     e.preventDefault();
+    if (submitting) return;
     const cleanContact = loginForm.contact.trim();
-    if (!cleanContact) {
-      onNotify?.('Vui lòng nhập email hoặc số điện thoại.');
+    if (!cleanContact || !loginForm.password) {
+      const msg = 'Vui lòng nhập đầy đủ Email / SĐT và mật khẩu.';
+      setErrorMsg(msg);
+      onNotify?.(msg);
       return;
     }
-    const matchedDemo = (demoUsers || []).find(
-      (u) =>
-        String(u.contact || '').toLowerCase() === cleanContact.toLowerCase() ||
-        String(u.name || '').toLowerCase() === cleanContact.toLowerCase()
-    );
-    if (matchedDemo) {
-      switchDemoUser(matchedDemo);
-      onNotify?.(`Chào mừng trở lại, ${matchedDemo.name}`);
-      navigate(redirectPath || '/');
-      return;
-    }
+    setSubmitting(true);
+    setErrorMsg('');
     try {
-      const guessedName = cleanContact.includes('@')
-        ? cleanContact.split('@')[0]
-        : `Thành viên ${cleanContact.slice(-4)}`;
-      const res = handleRegisterBasicAccount({
-        name: guessedName,
-        role: 'Học sinh THPT',
-        school: 'Chưa cập nhật trường',
-        contact: cleanContact
+      const res = await handleLoginAccount({
+        contact: cleanContact,
+        password: loginForm.password
       });
-      onNotify?.(res.message);
+      onNotify?.(res.message || `Chào mừng trở lại, ${res.user?.name || 'thành viên UniCo'}`);
       navigate(redirectPath || '/');
     } catch (err) {
-      onNotify?.(err.message || 'Không thể đăng nhập.');
+      const msg = err.message || 'Email / SĐT hoặc mật khẩu không đúng.';
+      setErrorMsg(msg);
+      onNotify?.(msg);
+    } finally {
+      setSubmitting(false);
     }
   }
 
-  function handleRegisterSubmit(e) {
+  async function handleRegisterSubmit(e) {
     e.preventDefault();
+    if (submitting) return;
+    if (registerForm.password.length < 6) {
+      const msg = 'Mật khẩu phải có ít nhất 6 ký tự.';
+      setErrorMsg(msg);
+      onNotify?.(msg);
+      return;
+    }
+    setSubmitting(true);
+    setErrorMsg('');
     try {
-      const res = handleRegisterBasicAccount({
+      const res = await handleRegisterAccount({
         name: registerForm.name,
         role: registerForm.role,
         school: registerForm.school,
-        contact: registerForm.contact
+        contact: registerForm.contact,
+        password: registerForm.password
       });
-      onNotify?.(res.message);
+      onNotify?.(res.message || 'Đã tạo tài khoản thành công.');
       navigate(redirectPath || '/profile');
     } catch (err) {
-      onNotify?.(err.message || 'Không thể tạo tài khoản.');
-    }
-  }
-
-  function handleSelectDemo(demoUser) {
-    switchDemoUser(demoUser);
-    if (demoUser) {
-      onNotify?.(demoUser.isAdmin ? `Đã đăng nhập Admin ${demoUser.name} — bạn có thể chuyển sang chế độ Quản trị trong Hồ sơ hoặc menu tài khoản.` : `Đã đăng nhập ${demoUser.name} (${demoUser.school})`);
-      navigate(redirectPath || '/');
-    } else {
-      onNotify?.('Đang xem với tư cách Khách');
-      navigate('/');
+      const msg = err.message || 'Không thể tạo tài khoản.';
+      setErrorMsg(msg);
+      onNotify?.(msg);
+    } finally {
+      setSubmitting(false);
     }
   }
 
   if (requestedTab === 'verify') return null;
 
   const isRegister = mode === 'register';
-  const demoThpt = demoUsers?.[0] || null;
-  const demoUni = demoUsers?.[1] || null;
-  const demoAdmin = (demoUsers || []).find((u) => u.isAdmin || u.id === 'u-demo-admin') || null;
-
-  const quickAuthButtons = (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-      {demoThpt && (
-        <button
-          type="button"
-          onClick={() => handleSelectDemo(demoThpt)}
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-black/[0.045] dark:bg-white/[0.07] px-2.5 text-xs font-medium text-[#14141A] dark:text-[#F8F8FC] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] transition-colors"
-        >
-          <span className="h-2 w-2 rounded-full bg-[#FBB040] shrink-0" />
-          <span>Demo THPT</span>
-        </button>
-      )}
-      {demoUni && (
-        <button
-          type="button"
-          onClick={() => handleSelectDemo(demoUni)}
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-black/[0.045] dark:bg-white/[0.07] px-2.5 text-xs font-medium text-[#14141A] dark:text-[#F8F8FC] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] transition-colors"
-        >
-          <span className="h-2 w-2 rounded-full bg-[#8CD64F] shrink-0" />
-          <span>Demo ĐH</span>
-        </button>
-      )}
-      {demoAdmin && (
-        <button
-          type="button"
-          onClick={() => handleSelectDemo(demoAdmin)}
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-black/[0.045] dark:bg-white/[0.07] px-2.5 text-xs font-medium text-[#14141A] dark:text-[#F8F8FC] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] transition-colors"
-        >
-          <span className="h-2 w-2 rounded-full bg-[#F57B7B] shrink-0" />
-          <span>Demo Admin</span>
-        </button>
-      )}
-      <button
-        type="button"
-        onClick={() => handleSelectDemo(null)}
-        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-black/[0.045] dark:bg-white/[0.07] px-2.5 text-xs font-medium text-[#4A4A5A] dark:text-[#A6A6B8] hover:bg-black/[0.08] dark:hover:bg-white/[0.12] transition-colors"
-      >
-        <UserX className="h-3.5 w-3.5 shrink-0" strokeWidth={1.7} />
-        <span>Khách</span>
-      </button>
-    </div>
-  );
 
   return (
     <div className="min-h-[100svh] w-full bg-white dark:bg-[#101016] text-[#14141A] dark:text-[#F8F8FC] transition-colors">
@@ -263,6 +215,12 @@ export default function AuthPage({ onNotify }) {
               </div>
             )}
 
+            {errorMsg && (
+              <div className="rounded-xl bg-[#E05252]/10 border border-[#E05252]/25 px-3.5 py-2.5 text-xs text-[#C63838] dark:text-[#FF9A9A]">
+                {errorMsg}
+              </div>
+            )}
+
             {!isRegister ? (
               <form onSubmit={handleLoginSubmit} className="space-y-4">
                 <div className="space-y-1.5">
@@ -272,6 +230,7 @@ export default function AuthPage({ onNotify }) {
                   <input
                     required
                     type="text"
+                    autoComplete="username"
                     value={loginForm.contact}
                     onChange={(e) => setLoginForm({ ...loginForm, contact: e.target.value })}
                     placeholder="tenban@school.edu.vn hoặc 09xx..."
@@ -285,7 +244,9 @@ export default function AuthPage({ onNotify }) {
                   </label>
                   <div className="relative">
                     <input
+                      required
                       type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
                       value={loginForm.password}
                       onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
                       placeholder="••••••••"
@@ -304,9 +265,10 @@ export default function AuthPage({ onNotify }) {
 
                 <button
                   type="submit"
-                  className="h-11 w-full rounded-xl bg-[#E05252] dark:bg-[#F57B7B] text-sm font-medium text-white dark:text-[#14141A] shadow-[0_10px_24px_-6px_rgba(224,82,82,0.52)] hover:opacity-95 active:scale-[0.99] transition-all"
+                  disabled={submitting}
+                  className="h-11 w-full rounded-xl bg-[#E05252] dark:bg-[#F57B7B] text-sm font-medium text-white dark:text-[#14141A] shadow-[0_10px_24px_-6px_rgba(224,82,82,0.52)] hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-60"
                 >
-                  Đăng nhập
+                  {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
                 </button>
               </form>
             ) : (
@@ -353,6 +315,7 @@ export default function AuthPage({ onNotify }) {
                   <input
                     required
                     type="text"
+                    autoComplete="username"
                     value={registerForm.contact}
                     onChange={(e) => setRegisterForm({ ...registerForm, contact: e.target.value })}
                     placeholder="tenban@school.edu.vn hoặc 09xx..."
@@ -364,7 +327,10 @@ export default function AuthPage({ onNotify }) {
                   <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">Mật khẩu</label>
                   <div className="relative">
                     <input
+                      required
+                      minLength={6}
                       type={showPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
                       value={registerForm.password}
                       onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
                       placeholder="Tối thiểu 6 ký tự"
@@ -383,21 +349,13 @@ export default function AuthPage({ onNotify }) {
 
                 <button
                   type="submit"
-                  className="h-11 w-full rounded-xl bg-[#E05252] dark:bg-[#F57B7B] text-sm font-medium text-white dark:text-[#14141A] shadow-[0_10px_24px_-6px_rgba(224,82,82,0.52)] hover:opacity-95 active:scale-[0.99] transition-all"
+                  disabled={submitting}
+                  className="h-11 w-full rounded-xl bg-[#E05252] dark:bg-[#F57B7B] text-sm font-medium text-white dark:text-[#14141A] shadow-[0_10px_24px_-6px_rgba(224,82,82,0.52)] hover:opacity-95 active:scale-[0.99] transition-all disabled:opacity-60"
                 >
-                  Tạo tài khoản
+                  {submitting ? 'Đang tạo tài khoản...' : 'Tạo tài khoản'}
                 </button>
               </form>
             )}
-
-            <div className="relative flex items-center justify-center">
-              <div className="h-px w-full bg-black/10 dark:bg-white/10" />
-              <span className="absolute bg-white dark:bg-[#101016] px-3 text-[11px] text-[#8A8AA0]">
-                hoặc đăng nhập nhanh
-              </span>
-            </div>
-
-            {quickAuthButtons}
 
             <p className="text-center text-xs text-[#6A6A7D] dark:text-[#9A9AB0]">
               {isRegister ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? '}
@@ -461,6 +419,12 @@ export default function AuthPage({ onNotify }) {
             </p>
           </div>
 
+          {errorMsg && (
+            <div className="rounded-2xl bg-[#E05252]/10 border border-[#E05252]/25 px-4 py-2.5 text-xs text-[#C63838] dark:text-[#FF9A9A]">
+              {errorMsg}
+            </div>
+          )}
+
           {!isRegister ? (
             <form onSubmit={handleLoginSubmit} className="space-y-3.5">
               <div className="relative">
@@ -468,6 +432,7 @@ export default function AuthPage({ onNotify }) {
                 <input
                   required
                   type="text"
+                  autoComplete="username"
                   value={loginForm.contact}
                   onChange={(e) => setLoginForm({ ...loginForm, contact: e.target.value })}
                   placeholder="Email hoặc SĐT"
@@ -478,7 +443,9 @@ export default function AuthPage({ onNotify }) {
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
                 <input
+                  required
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="current-password"
                   value={loginForm.password}
                   onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
                   placeholder="Mật khẩu"
@@ -497,9 +464,10 @@ export default function AuthPage({ onNotify }) {
               <div className="flex justify-end pt-2">
                 <button
                   type="submit"
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[#E05252] dark:bg-[#F57B7B] px-6 text-sm font-medium text-white dark:text-[#14141A] shadow-[0_10px_22px_-6px_rgba(224,82,82,0.55)] active:scale-[0.98] transition-all"
+                  disabled={submitting}
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[#E05252] dark:bg-[#F57B7B] px-6 text-sm font-medium text-white dark:text-[#14141A] shadow-[0_10px_22px_-6px_rgba(224,82,82,0.55)] active:scale-[0.98] transition-all disabled:opacity-60"
                 >
-                  <span>Đăng nhập</span>
+                  <span>{submitting ? 'Đang xử lý...' : 'Đăng nhập'}</span>
                   <ArrowRight className="h-4 w-4" strokeWidth={2} />
                 </button>
               </div>
@@ -553,6 +521,7 @@ export default function AuthPage({ onNotify }) {
                 <input
                   required
                   type="text"
+                  autoComplete="username"
                   value={registerForm.contact}
                   onChange={(e) => setRegisterForm({ ...registerForm, contact: e.target.value })}
                   placeholder="Email hoặc SĐT"
@@ -563,10 +532,13 @@ export default function AuthPage({ onNotify }) {
               <div className="relative">
                 <Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
                 <input
+                  required
+                  minLength={6}
                   type={showPassword ? 'text' : 'password'}
+                  autoComplete="new-password"
                   value={registerForm.password}
                   onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
-                  placeholder="Mật khẩu"
+                  placeholder="Mật khẩu (tối thiểu 6 ký tự)"
                   className="h-11 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-11 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
                 />
                 <button
@@ -582,9 +554,10 @@ export default function AuthPage({ onNotify }) {
               <div className="flex justify-end pt-2">
                 <button
                   type="submit"
-                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[#E05252] dark:bg-[#F57B7B] px-6 text-sm font-medium text-white dark:text-[#14141A] shadow-[0_10px_22px_-6px_rgba(224,82,82,0.55)] active:scale-[0.98] transition-all"
+                  disabled={submitting}
+                  className="inline-flex h-11 items-center gap-2 rounded-full bg-[#E05252] dark:bg-[#F57B7B] px-6 text-sm font-medium text-white dark:text-[#14141A] shadow-[0_10px_22px_-6px_rgba(224,82,82,0.55)] active:scale-[0.98] transition-all disabled:opacity-60"
                 >
-                  <span>Đăng ký</span>
+                  <span>{submitting ? 'Đang xử lý...' : 'Đăng ký'}</span>
                   <ArrowRight className="h-4 w-4" strokeWidth={2} />
                 </button>
               </div>
@@ -592,9 +565,8 @@ export default function AuthPage({ onNotify }) {
           )}
         </div>
 
-        <div className="relative z-10 space-y-2.5">
-          <div className="text-center text-[11px] text-[#8A8AA0]">Đăng nhập nhanh</div>
-          {quickAuthButtons}
+        <div className="relative z-10 text-center text-[11px] text-[#9A9AB0]">
+          UniCo · Chợ nội khu HSSV &amp; KnosPay Escrow
         </div>
       </div>
     </div>

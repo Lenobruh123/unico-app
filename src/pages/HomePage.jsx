@@ -84,7 +84,8 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
     () => (isAuthenticated ? TABS : TABS.filter((t) => t.id !== 'favorites')),
     [isAuthenticated]
   );
-  const [selectedSchool, setSelectedSchool] = useState('all');
+  const selectedSchool = filters.school || 'all';
+  const setSelectedSchool = (val) => setFilters((f) => ({ ...f, school: val || 'all' }));
   const [maxPrice, setMaxPrice] = useState('');
   const [onlyInStock, setOnlyInStock] = useState(false);
   const [onlyKnosPay, setOnlyKnosPay] = useState(false);
@@ -161,8 +162,7 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
 
   function handleResetFilters() {
     setHasExplicitSort(false);
-    setFilters({ type: 'all', category: 'all', q: '', sort: 'newest' });
-    setSelectedSchool('all');
+    setFilters({ type: 'all', category: 'all', school: 'all', q: '', sort: 'newest' });
     setMaxPrice('');
     setOnlyInStock(false);
     setOnlyKnosPay(false);

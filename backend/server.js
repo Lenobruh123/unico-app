@@ -19,11 +19,21 @@ import {
   isSupabaseEnabled,
   readRelationalDb,
   recordStudentVerification,
+  registerUserRelational,
   resetRelationalDb,
   toUuid,
   updateListingRelational,
-  updateOrderRelational
+  updateOrderRelational,
+  updateUserVerificationRelational
 } from './db.js';
+import {
+  extractBearerToken,
+  hashPassword,
+  sanitizeUser,
+  signSessionToken,
+  verifyPassword,
+  verifySessionToken
+} from './auth.js';
 import {
   UPLOAD_DIR,
   clearAllUploadedFiles,
@@ -37,6 +47,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const LOCAL_DB_FILE = path.join(__dirname, 'unico-data.json');
 
 const app = express();
+app.set('trust proxy', 1);
 const PORT = process.env.PORT || 4000;
 
 const STATE_CACHE_TTL_MS = 20000;
@@ -49,8 +60,82 @@ function invalidateStateCache() {
   cachedStateAt = 0;
 }
 
-app.use(cors());
-app.use(express.json());
+const DEFAULT_ALLOWED_ORIGINS = [
+  'https://lenobruh123.github.io',
+  'http://localhost:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:5173',
+  'http://127.0.0.1:4173'
+];
+const ALLOWED_ORIGINS = new Set(
+  [
+    ...DEFAULT_ALLOWED_ORIGINS,
+    ...String(process.env.ALLOWED_ORIGINS || '')
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+  ].map((o) => o.replace(/\/+$/, ''))
+);
+
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin) return callback(null, true);
+      const clean = origin.replace(/\/+$/, '');
+      if (ALLOWED_ORIGINS.has(clean)) return callback(null, true);
+      const err = new Error('Origin không được phép truy cập API này.');
+      err.statusCode = 403;
+      return callback(err);
+    },
+    methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization']
+  })
+);
+app.use(express.json({ limit: '1mb' }));
+
+function createRateLimiter({ windowMs = 15 * 60 * 1000, max = 60, message = 'Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút.' }) {
+  const buckets = new Map();
+  const cleanup = setInterval(() => {
+    const now = Date.now();
+    for (const [k, v] of buckets.entries()) {
+      if (v.resetAt <= now) buckets.delete(k);
+    }
+  }, Math.min(windowMs, 5 * 60 * 1000));
+  cleanup.unref?.();
+  return (req, res, next) => {
+    const ip = String(req.ip || req.socket?.remoteAddress || 'unknown');
+    const now = Date.now();
+    const entry = buckets.get(ip);
+    if (!entry || entry.resetAt <= now) {
+      buckets.set(ip, { count: 1, resetAt: now + windowMs });
+      return next();
+    }
+    entry.count += 1;
+    if (entry.count > max) {
+      return res.status(429).json({ error: message });
+    }
+    return next();
+  };
+}
+
+const authRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 25,
+  message: 'Quá nhiều yêu cầu đăng nhập/đăng ký. Vui lòng thử lại sau 15 phút.'
+});
+const writeRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 80,
+  message: 'Bạn gửi yêu cầu quá nhanh. Vui lòng chờ một lát rồi thử lại.'
+});
+
 app.use((req, res, next) => {
   if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) {
     res.on('finish', () => {
@@ -119,18 +204,121 @@ function isSameUserId(a, b) {
   return toUuid('user', sa) === toUuid('user', sb);
 }
 
-function getActorFromReq(req, db) {
-  const rawActorId = String(req.headers['x-user-id'] || req.body?.actorId || req.body?.sellerId || '').trim();
-  const user = resolveUserById(db.users, rawActorId);
-  const actorId = user?.id || (rawActorId ? toUuid('user', rawActorId) : '');
-  return { actorId, rawActorId, user };
+function isAdminUser(user) {
+  return Boolean(user && (user.isAdmin || user.role === 'admin' || String(user.role || '').toLowerCase().includes('quản trị')));
 }
 
-function buildVietQrUrl({ amount, orderCode, bankId = 'MB', accountNo = '0987654321', accountName = 'UNICO MARKETPLACE' }) {
-  const info = encodeURIComponent(`UNICO ${orderCode}`);
+function filterOrdersForUser(orders, authUser) {
+  if (!authUser) return [];
+  if (isAdminUser(authUser)) return orders;
+  return orders.filter((ord) => {
+    const isBuyer = ord.buyerId && isSameUserId(ord.buyerId, authUser.id);
+    const isSeller = Array.isArray(ord.sellerIds) && ord.sellerIds.some((sid) => isSameUserId(sid, authUser.id));
+    return isBuyer || isSeller;
+  });
+}
+
+function filterMessagesForUser(messages, listings, authUser) {
+  if (!authUser) return [];
+  if (isAdminUser(authUser)) return messages;
+  const listingSellerMap = new Map(listings.map((l) => [l.id, l.sellerId]));
+  const nameLower = String(authUser.name || '').trim().toLowerCase();
+  return messages.filter((m) => {
+    if (m.senderId && isSameUserId(m.senderId, authUser.id)) return true;
+    if (m.buyerId && isSameUserId(m.buyerId, authUser.id)) return true;
+    if (m.sellerId && isSameUserId(m.sellerId, authUser.id)) return true;
+    const listingSeller = listingSellerMap.get(m.listingId);
+    if (listingSeller && isSameUserId(listingSeller, authUser.id)) return true;
+    if (!m.senderId && !m.buyerId && nameLower && String(m.senderName || '').trim().toLowerCase().startsWith(nameLower)) {
+      return true;
+    }
+    return false;
+  });
+}
+
+async function resolveAuthenticatedUser(req, db) {
+  const token = extractBearerToken(req);
+  if (!token) return null;
+  const decoded = verifySessionToken(token);
+  if (!decoded?.sub) return null;
+  return resolveUserById(db.users, decoded.sub);
+}
+
+async function optionalAuth(req, _res, next) {
+  try {
+    const token = extractBearerToken(req);
+    if (!token) {
+      req.authUser = null;
+      return next();
+    }
+    const decoded = verifySessionToken(token);
+    if (!decoded?.sub) {
+      req.authUser = null;
+      return next();
+    }
+    const db = await loadState();
+    req.authUser = resolveUserById(db.users, decoded.sub);
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function requireAuth(req, res, next) {
+  try {
+    const token = extractBearerToken(req);
+    if (!token) {
+      return res.status(401).json({ error: 'Vui lòng đăng nhập tài khoản để thực hiện thao tác này.' });
+    }
+    const decoded = verifySessionToken(token);
+    if (!decoded?.sub) {
+      return res.status(401).json({ error: 'Phiên đăng nhập đã hết hạn hoặc không hợp lệ. Vui lòng đăng nhập lại.' });
+    }
+    const db = await loadState();
+    const user = resolveUserById(db.users, decoded.sub);
+    if (!user) {
+      return res.status(401).json({ error: 'Tài khoản không còn tồn tại. Vui lòng đăng nhập lại.' });
+    }
+    req.authUser = user;
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+}
+
+function requireAdmin(req, res, next) {
+  if (!req.authUser || !isAdminUser(req.authUser)) {
+    return res.status(403).json({ error: 'Chức năng này chỉ dành cho Quản trị viên UniCo.' });
+  }
+  return next();
+}
+
+function buildVietQrPayload({ amount, orderCode, safePaymentMode }) {
+  const bankId = String(process.env.VIETQR_BANK_ID || 'MB').trim();
+  const accountNo = String(process.env.VIETQR_ACCOUNT_NO || '').trim();
+  const accountName = String(
+    process.env.VIETQR_ACCOUNT_NAME ||
+      (safePaymentMode === 'knospay_escrow' ? 'KNOSPAY ESCROW UNICO' : 'UNICO MARKETPLACE')
+  ).trim();
+  const transferContent = `${safePaymentMode === 'knospay_escrow' ? 'KNOSPAY' : 'UNICO'} ${orderCode}`;
+  if (!accountNo) {
+    return {
+      provider: 'VietQR',
+      qrUrl: null,
+      unconfigured: true,
+      transferContent,
+      note: 'Chưa cấu hình STK nhận VietQR tự động. Vui lòng trao đổi STK trong khung chat với người bán hoặc chọn giao dịch trực tiếp tại cổng trường (Campus COD).'
+    };
+  }
+  const info = encodeURIComponent(transferContent);
   const accName = encodeURIComponent(accountName);
   const amt = Math.max(1000, Math.round(Number(amount) || 0));
-  return `https://img.vietqr.io/image/${bankId}-${accountNo}-compact2.png?amount=${amt}&addInfo=${info}&accountName=${accName}`;
+  return {
+    provider: 'VietQR',
+    qrUrl: `https://img.vietqr.io/image/${bankId}-${accountNo}-compact2.png?amount=${amt}&addInfo=${info}&accountName=${accName}`,
+    unconfigured: false,
+    transferContent
+  };
 }
 
 function parseDetailsField(body, type) {
@@ -213,12 +401,206 @@ app.get('/api/health', async (_req, res) => {
     },
     unverifiedOrderLimit: UNVERIFIED_ORDER_LIMIT,
     knosPayFeeRate: KNOSPAY_FEE_RATE,
-    demoUsers: DEMO_USERS,
     timestamp: new Date().toISOString()
   });
 });
 
-app.post('/api/demo/reset', async (_req, res, next) => {
+app.post('/api/auth/register', authRateLimiter, async (req, res, next) => {
+  try {
+    const { name, role = 'Học sinh THPT', school, contact, password } = req.body || {};
+    const cleanName = String(name || '').trim();
+    const cleanSchool = String(school || '').trim();
+    const cleanContact = String(contact || '').trim();
+    const rawPassword = String(password || '');
+
+    if (!cleanName || !cleanSchool || !cleanContact) {
+      return res.status(400).json({ error: 'Vui lòng nhập đầy đủ Họ tên, Trường học và Email hoặc SĐT.' });
+    }
+    if (rawPassword.length < 6) {
+      return res.status(400).json({ error: 'Mật khẩu phải có ít nhất 6 ký tự.' });
+    }
+
+    const db = await loadState();
+    const needle = cleanContact.toLowerCase();
+    const existing = (db.users || []).find(
+      (u) => String(u.contact || '').trim().toLowerCase() === needle
+    );
+    if (existing) {
+      return res.status(409).json({ error: 'Email hoặc SĐT này đã được đăng ký. Vui lòng đăng nhập.' });
+    }
+
+    const passwordHash = hashPassword(rawPassword);
+    const isEduEmail = /\.edu(\.[a-z]{2})?$/i.test(cleanContact) || needle.endsWith('.edu.vn');
+    let createdUser;
+
+    if (isSupabaseEnabled()) {
+      createdUser = await registerUserRelational({
+        name: cleanName,
+        role: String(role || 'Học sinh THPT').trim(),
+        school: cleanSchool,
+        contact: cleanContact,
+        passwordHash,
+        verified: isEduEmail,
+        verifiedMethod: isEduEmail ? 'edu_email' : 'none'
+      });
+      invalidateStateCache();
+    } else {
+      createdUser = {
+        id: `u-${Date.now()}`,
+        name: cleanName,
+        role: String(role || 'Học sinh THPT').trim(),
+        school: cleanSchool,
+        contact: cleanContact,
+        isAdmin: false,
+        verified: isEduEmail,
+        verifiedMethod: isEduEmail ? 'edu_email' : 'none',
+        _passwordHash: passwordHash,
+        createdAt: new Date().toISOString()
+      };
+      db.users.push(createdUser);
+      writeLocalFallbackDb(db);
+    }
+
+    const publicUser = sanitizeUser(createdUser);
+    const token = signSessionToken(publicUser);
+    return res.status(201).json({
+      token,
+      user: publicUser,
+      message: isEduEmail
+        ? `Chào mừng ${cleanName}! Email .edu đã được xác thực HSSV tự động.`
+        : `Đã tạo tài khoản cho ${cleanName}. Bạn có thể xác thực HSSV trong Hồ sơ để mở khóa đăng bán.`
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post('/api/auth/login', authRateLimiter, async (req, res, next) => {
+  try {
+    const { contact, password } = req.body || {};
+    const cleanContact = String(contact || '').trim();
+    const rawPassword = String(password || '');
+    if (!cleanContact || !rawPassword) {
+      return res.status(400).json({ error: 'Vui lòng nhập đầy đủ Email / SĐT và mật khẩu.' });
+    }
+
+    const needle = cleanContact.toLowerCase();
+    const adminEmail = String(process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+    const adminPassword = String(process.env.ADMIN_PASSWORD || '');
+    const db = await loadState();
+
+    if (adminEmail && adminPassword && needle === adminEmail && rawPassword === adminPassword) {
+      let adminUser = (db.users || []).find(
+        (u) => String(u.contact || '').trim().toLowerCase() === adminEmail
+      );
+      if (!adminUser) {
+        const adminName = String(process.env.ADMIN_NAME || 'Quản trị viên UniCo').trim();
+        const passwordHash = hashPassword(adminPassword);
+        if (isSupabaseEnabled()) {
+          adminUser = await registerUserRelational({
+            name: adminName,
+            role: 'admin',
+            school: 'Hệ thống UniCo',
+            contact: adminEmail,
+            passwordHash,
+            isAdmin: true,
+            verified: true,
+            verifiedMethod: 'edu_email'
+          });
+          invalidateStateCache();
+        } else {
+          adminUser = {
+            id: 'u-admin-system',
+            name: adminName,
+            role: 'Quản trị viên UniCo',
+            school: 'Hệ thống UniCo',
+            contact: adminEmail,
+            isAdmin: true,
+            verified: true,
+            verifiedMethod: 'edu_email',
+            _passwordHash: passwordHash,
+            createdAt: new Date().toISOString()
+          };
+          db.users.push(adminUser);
+          writeLocalFallbackDb(db);
+        }
+      }
+      const publicAdmin = sanitizeUser({ ...adminUser, isAdmin: true });
+      const token = signSessionToken(publicAdmin);
+      return res.json({ token, user: publicAdmin, message: `Chào mừng Quản trị viên ${publicAdmin.name}` });
+    }
+
+    const found = (db.users || []).find(
+      (u) => String(u.contact || '').trim().toLowerCase() === needle
+    );
+    if (!found || !found._passwordHash || !verifyPassword(rawPassword, found._passwordHash)) {
+      return res.status(401).json({ error: 'Email / SĐT hoặc mật khẩu không đúng.' });
+    }
+
+    const publicUser = sanitizeUser(found);
+    const token = signSessionToken(publicUser);
+    return res.json({
+      token,
+      user: publicUser,
+      message: `Chào mừng trở lại, ${publicUser.name}`
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.get('/api/auth/me', requireAuth, (req, res) => {
+  res.setHeader('Cache-Control', 'no-store');
+  return res.json({ user: sanitizeUser(req.authUser) });
+});
+
+app.get('/api/admin/users', requireAuth, requireAdmin, async (_req, res, next) => {
+  try {
+    const db = await loadState();
+    const users = (db.users || []).map((u) => sanitizeUser(u));
+    res.setHeader('Cache-Control', 'no-store');
+    return res.json({ users, total: users.length });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.patch('/api/admin/users/:id/verify', requireAuth, requireAdmin, writeRateLimiter, async (req, res, next) => {
+  try {
+    const targetId = req.params.id;
+    const { verified = true, verifiedMethod = 'student_card' } = req.body || {};
+    const nextVerified = Boolean(verified);
+    const nextMethod = nextVerified ? String(verifiedMethod || 'student_card') : 'none';
+    const db = await loadState();
+    const idx = (db.users || []).findIndex((u) => isSameUserId(u.id, targetId));
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Không tìm thấy tài khoản người dùng.' });
+    }
+    let updated;
+    if (isSupabaseEnabled()) {
+      updated = await updateUserVerificationRelational({
+        userId: db.users[idx].id,
+        verified: nextVerified,
+        verifiedMethod: nextMethod
+      });
+      invalidateStateCache();
+    } else {
+      updated = { ...db.users[idx], verified: nextVerified, verifiedMethod: nextMethod };
+      db.users[idx] = updated;
+      writeLocalFallbackDb(db);
+    }
+    return res.json({ user: sanitizeUser(updated) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post('/api/demo/reset', (req, res, next) => {
+  if (process.env.ALLOW_DEMO_RESET !== 'true') {
+    return res.status(403).json({ error: 'Chức năng reset dữ liệu mẫu đã bị tắt trong môi trường vận hành.' });
+  }
+  return next();
+}, requireAuth, requireAdmin, async (_req, res, next) => {
   try {
     invalidateStateCache();
     await clearAllUploadedFiles();
@@ -232,7 +614,7 @@ app.post('/api/demo/reset', async (_req, res, next) => {
     invalidateStateCache();
     res.json({
       ok: true,
-      message: 'Đã khôi phục toàn bộ dữ liệu mẫu UniCo sạch sẽ cho buổi demo.',
+      message: 'Đã khôi phục toàn bộ dữ liệu mẫu UniCo.',
       counts: {
         listings: fresh.listings.length,
         orders: fresh.orders.length,
@@ -245,16 +627,21 @@ app.post('/api/demo/reset', async (_req, res, next) => {
   }
 });
 
-app.get('/api/bootstrap', async (_req, res, next) => {
+app.get('/api/bootstrap', optionalAuth, async (req, res, next) => {
   try {
     const db = await loadState();
     const listings = enrichListings([...db.listings], db.reviews).sort(
       (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
     );
-    const orders = (db.orders || []).map(({ _uuid: _hidden, ...pub }) => pub);
-    const messages = db.messages || [];
+    const authUser = req.authUser;
+    const orders = authUser
+      ? filterOrdersForUser(db.orders || [], authUser).map(({ _uuid: _hidden, ...pub }) => pub)
+      : [];
+    const messages = authUser
+      ? filterMessagesForUser(db.messages || [], db.listings || [], authUser)
+      : [];
     const reviews = db.reviews || [];
-    res.setHeader('Cache-Control', 'private, max-age=10');
+    res.setHeader('Cache-Control', 'no-store');
     res.json({
       ok: true,
       listings,
@@ -313,16 +700,13 @@ app.get('/api/listings', async (req, res, next) => {
   }
 });
 
-app.post('/api/listings', upload.single('imageFile'), async (req, res, next) => {
+app.post('/api/listings', requireAuth, writeRateLimiter, upload.single('imageFile'), async (req, res, next) => {
   try {
     const body = req.body || {};
     const db = await loadState();
-    const { actorId, rawActorId, user: actorUser } = getActorFromReq(req, db);
-    if (!rawActorId || rawActorId === 'guest') {
-      return res.status(401).json({ error: 'Vui lòng đăng nhập tài khoản HSSV đã xác thực để đăng bán.' });
-    }
-    const isVerified = actorUser ? Boolean(actorUser.verified) : (body.verifiedSeller === 'true' || body.verifiedSeller === true);
-    if (!isVerified) {
+    const actorUser = req.authUser;
+    const actorId = actorUser.id;
+    if (!actorUser.verified) {
       return res.status(403).json({
         error: 'Tài khoản chưa xác thực HSSV chỉ được xem và mua đơn giá trị thấp. Vui lòng xác thực HSSV để đăng bán.'
       });
@@ -379,7 +763,7 @@ app.post('/api/listings', upload.single('imageFile'), async (req, res, next) => 
   }
 });
 
-app.patch('/api/listings/:id', upload.single('imageFile'), async (req, res, next) => {
+app.patch('/api/listings/:id', requireAuth, writeRateLimiter, upload.single('imageFile'), async (req, res, next) => {
   try {
     const { id } = req.params;
     const db = await loadState();
@@ -389,11 +773,12 @@ app.patch('/api/listings/:id', upload.single('imageFile'), async (req, res, next
     }
 
     const current = { ...db.listings[idx] };
-    const { actorId, user: actorUser } = getActorFromReq(req, db);
-    if (!actorId || !actorUser?.verified) {
+    const actorUser = req.authUser;
+    const isAdmin = isAdminUser(actorUser);
+    if (!isAdmin && !actorUser.verified) {
       return res.status(403).json({ error: 'Bạn cần đăng nhập tài khoản HSSV đã xác thực để chỉnh sửa tin đăng.' });
     }
-    if (!isSameUserId(current.sellerId, actorUser.id)) {
+    if (!isAdmin && !isSameUserId(current.sellerId, actorUser.id)) {
       return res.status(403).json({ error: 'Bạn chỉ được phép chỉnh sửa tin đăng do chính tài khoản mình tạo.' });
     }
 
@@ -483,7 +868,7 @@ app.patch('/api/listings/:id', upload.single('imageFile'), async (req, res, next
   }
 });
 
-app.delete('/api/listings/:id', async (req, res, next) => {
+app.delete('/api/listings/:id', requireAuth, writeRateLimiter, async (req, res, next) => {
   try {
     const { id } = req.params;
     const db = await loadState();
@@ -491,11 +876,12 @@ app.delete('/api/listings/:id', async (req, res, next) => {
     if (!target) {
       return res.status(404).json({ error: 'Không tìm thấy tin đăng để xóa.' });
     }
-    const { actorId, user: actorUser } = getActorFromReq(req, db);
-    if (!actorId || !actorUser?.verified) {
+    const actorUser = req.authUser;
+    const isAdmin = isAdminUser(actorUser);
+    if (!isAdmin && !actorUser.verified) {
       return res.status(403).json({ error: 'Bạn cần tài khoản HSSV đã xác thực để xóa tin đăng.' });
     }
-    if (!isSameUserId(target.sellerId, actorUser.id)) {
+    if (!isAdmin && !isSameUserId(target.sellerId, actorUser.id)) {
       return res.status(403).json({ error: 'Bạn chỉ được phép xóa tin đăng của chính mình.' });
     }
 
@@ -513,11 +899,12 @@ app.delete('/api/listings/:id', async (req, res, next) => {
   }
 });
 
-app.post('/api/auth/verify-student', upload.single('studentCardFile'), async (req, res, next) => {
+app.post('/api/auth/verify-student', requireAuth, authRateLimiter, upload.single('studentCardFile'), async (req, res, next) => {
   try {
     const body = req.body || {};
-    const name = String(body.name || '').trim() || 'Thành viên HSSV';
-    const role = String(body.role || 'Học sinh THPT').trim();
+    const authUser = req.authUser;
+    const name = String(body.name || authUser.name || '').trim() || 'Thành viên HSSV';
+    const role = String(body.role || authUser.role || 'Học sinh THPT').trim();
     const school = String(body.school || '').trim();
     const contact = String(body.contact || '').trim();
     const faceMatched = body.faceMatched === 'true' || body.faceMatched === true;
@@ -535,8 +922,7 @@ app.post('/api/auth/verify-student', upload.single('studentCardFile'), async (re
     const verified = isEduEmail || hasCardAndFace;
     const verifiedMethod = isEduEmail ? 'edu_email' : (hasCardAndFace ? 'card_and_face' : 'pending_review');
 
-    const existingUserId = String(req.headers['x-user-id'] || body.userId || '').trim();
-    const rawUserId = existingUserId && existingUserId !== 'guest' ? existingUserId : `u-${Date.now()}`;
+    const rawUserId = authUser._uuid || authUser.id;
     const ownerUuid = toUuid('user', rawUserId);
     const cardUpload = req.file ? await persistStudentCardImage(req.file, ownerUuid) : { path: null, localUrl: null };
 
@@ -576,27 +962,28 @@ app.post('/api/auth/verify-student', upload.single('studentCardFile'), async (re
     }
 
     return res.json({
-      user,
+      user: sanitizeUser(user),
       message: verified
         ? 'Đã xác thực tài khoản HSSV thành công! Bạn đã mở khóa đăng bán & mua đơn không giới hạn.'
-        : 'Tài khoản chưa đủ điều kiện xác thực ngay (chỉ mua được đơn <= 200.000đ). Hãy dùng email .edu/.edu.vn hoặc tải ảnh thẻ HSSV.'
+        : 'Hồ sơ thẻ HSSV đã được ghi nhận ở trạng thái chờ duyệt (tạm thời chỉ mua được đơn <= 200.000đ). Bạn có thể dùng email .edu/.edu.vn hoặc đối chiếu khuôn mặt để duyệt ngay.'
     });
   } catch (err) {
     next(err);
   }
 });
 
-app.get('/api/orders', async (_req, res, next) => {
+app.get('/api/orders', requireAuth, async (req, res, next) => {
   try {
     const db = await loadState();
-    const orders = db.orders.map(({ _uuid: _hidden, ...o }) => o);
-    res.json({ orders });
+    const scoped = filterOrdersForUser(db.orders || [], req.authUser).map(({ _uuid: _hidden, ...o }) => o);
+    res.setHeader('Cache-Control', 'no-store');
+    res.json({ orders: scoped });
   } catch (err) {
     next(err);
   }
 });
 
-app.post('/api/orders', async (req, res, next) => {
+app.post('/api/orders', requireAuth, writeRateLimiter, async (req, res, next) => {
   try {
     const {
       items = [],
@@ -604,25 +991,19 @@ app.post('/api/orders', async (req, res, next) => {
       paymentMethod = 'VietQR',
       pickupNote = '',
       orderRequirement = '',
-      desiredDeadline = '',
-      buyerId = 'guest',
-      buyerName = 'Khách vãng lai',
-      buyerSchool = 'Chưa xác thực trường',
-      buyerVerified = false
+      desiredDeadline = ''
     } = req.body || {};
-
-    if (!buyerId || buyerId === 'guest') {
-      return res.status(401).json({ error: 'Vui lòng đăng nhập tài khoản để đặt mua sản phẩm.' });
-    }
 
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: 'Giỏ hàng đang trống.' });
     }
 
     const db = await loadState();
-    const actorUser = resolveUserById(db.users, buyerId);
-    const effectiveBuyerVerified = actorUser ? Boolean(actorUser.verified) : Boolean(buyerVerified);
-    const effectiveBuyerId = actorUser?.id || (buyerId && buyerId !== 'guest' ? toUuid('user', buyerId) : 'guest');
+    const actorUser = req.authUser;
+    const effectiveBuyerVerified = Boolean(actorUser.verified);
+    const effectiveBuyerId = actorUser.id;
+    const buyerName = actorUser.name || 'Thành viên UniCo';
+    const buyerSchool = actorUser.school || 'Chưa cập nhật trường';
 
     const aggregatedQty = new Map();
     for (const cartItem of items) {
@@ -685,14 +1066,9 @@ app.post('/api/orders', async (req, res, next) => {
     const orderCode = `UC${Math.floor(100000 + Math.random() * 900000)}`;
 
     const sellerIds = Array.from(new Set(verifiedItems.map((i) => i.sellerId).filter(Boolean)));
-    const qrAccountName = safePaymentMode === 'knospay_escrow' ? 'KNOSPAY ESCROW UNICO' : 'NGUOI BAN UNICO';
     const paymentPayload =
       effectiveMethod === 'VietQR'
-        ? {
-            provider: 'VietQR',
-            qrUrl: buildVietQrUrl({ amount: totalAmount, orderCode, accountName: qrAccountName }),
-            transferContent: `${safePaymentMode === 'knospay_escrow' ? 'KNOSPAY' : 'UNICO'} ${orderCode}`
-          }
+        ? buildVietQrPayload({ amount: totalAmount, orderCode, safePaymentMode })
         : effectiveMethod === 'MoMo'
           ? {
               provider: 'MoMo',
@@ -770,18 +1146,15 @@ app.post('/api/orders', async (req, res, next) => {
   }
 });
 
-app.post('/api/orders/:id/confirm-payment', async (req, res, next) => {
+app.post('/api/orders/:id/confirm-payment', requireAuth, writeRateLimiter, async (req, res, next) => {
   try {
     const db = await loadState();
     const idx = db.orders.findIndex((o) => o.id === req.params.id || o._uuid === req.params.id);
     if (idx === -1) return res.status(404).json({ error: 'Không tìm thấy đơn hàng.' });
 
     const ord = { ...db.orders[idx] };
-    const { actorId } = getActorFromReq(req, db);
-    if (!actorId || actorId === 'guest') {
-      return res.status(401).json({ error: 'Vui lòng đăng nhập để xác nhận thanh toán.' });
-    }
-    if (ord.buyerId && ord.buyerId !== 'guest' && !isSameUserId(actorId, ord.buyerId)) {
+    const actorId = req.authUser.id;
+    if (!ord.buyerId || !isSameUserId(actorId, ord.buyerId)) {
       return res.status(403).json({ error: 'Chỉ người mua của đơn hàng này mới có quyền xác nhận thanh toán.' });
     }
     if (ord.status !== 'awaiting_payment' && !(ord.paymentMode === 'direct' && ord.status === 'confirmed_pickup')) {
@@ -819,7 +1192,7 @@ app.post('/api/orders/:id/confirm-payment', async (req, res, next) => {
   }
 });
 
-app.patch('/api/orders/:id/status', async (req, res, next) => {
+app.patch('/api/orders/:id/status', requireAuth, writeRateLimiter, async (req, res, next) => {
   try {
     const { status, disputeReason = '', actorRole = 'buyer', resolutionNote = '' } = req.body || {};
     const allowed = ['awaiting_payment', 'confirmed_pickup', 'escrow_holding', 'paid', 'delivered', 'completed', 'disputed', 'cancelled'];
@@ -827,17 +1200,18 @@ app.patch('/api/orders/:id/status', async (req, res, next) => {
       return res.status(400).json({ error: 'Trạng thái đơn hàng không hợp lệ.' });
     }
 
+    if (actorRole === 'arbiter' && !isAdminUser(req.authUser)) {
+      return res.status(403).json({ error: 'Chỉ Quản trị viên / Trọng tài KnosPay mới có quyền phân xử tranh chấp.' });
+    }
+
     const db = await loadState();
     const idx = db.orders.findIndex((o) => o.id === req.params.id || o._uuid === req.params.id);
     if (idx === -1) return res.status(404).json({ error: 'Không tìm thấy đơn hàng.' });
 
     const ord = { ...db.orders[idx] };
-    const { actorId } = getActorFromReq(req, db);
-    if (!actorId || actorId === 'guest') {
-      return res.status(401).json({ error: 'Vui lòng đăng nhập để thao tác trên đơn hàng.' });
-    }
+    const actorId = req.authUser.id;
     const isOrderSeller = Boolean(actorId && Array.isArray(ord.sellerIds) && ord.sellerIds.some((sid) => isSameUserId(sid, actorId)));
-    const isOrderBuyer = !ord.buyerId || ord.buyerId === 'guest' ? true : isSameUserId(actorId, ord.buyerId);
+    const isOrderBuyer = Boolean(ord.buyerId && isSameUserId(actorId, ord.buyerId));
 
     if (ord.status === 'completed' || ord.status === 'cancelled') {
       return res.status(400).json({ error: 'Đơn hàng đã ở trạng thái kết thúc, không thể thay đổi thêm.' });
@@ -1017,40 +1391,50 @@ app.patch('/api/orders/:id/status', async (req, res, next) => {
   }
 });
 
-app.get('/api/messages', async (req, res, next) => {
+app.get('/api/messages', requireAuth, async (req, res, next) => {
   try {
     const { listingId = '' } = req.query;
     const db = await loadState();
+    const scoped = filterMessagesForUser(db.messages || [], db.listings || [], req.authUser);
     const list = listingId
-      ? db.messages.filter((m) => m.listingId === listingId)
-      : db.messages;
+      ? scoped.filter((m) => m.listingId === listingId)
+      : scoped;
+    res.setHeader('Cache-Control', 'no-store');
     res.json({ messages: list });
   } catch (err) {
     next(err);
   }
 });
 
-app.post('/api/messages', async (req, res, next) => {
+app.post('/api/messages', requireAuth, writeRateLimiter, async (req, res, next) => {
   try {
-    const rawActorId = String(req.headers['x-user-id'] || req.body?.actorId || '').trim();
-    if (!rawActorId || rawActorId === 'guest') {
-      return res.status(401).json({ error: 'Vui lòng đăng nhập để nhắn tin.' });
-    }
-    const { listingId, listingTitle = '', senderRole = 'buyer', senderName = 'Thành viên UniCo', text = '' } = req.body || {};
+    const authUser = req.authUser;
+    const { listingId, listingTitle = '', text = '' } = req.body || {};
     if (!listingId || !String(text).trim()) {
       return res.status(400).json({ error: 'Vui lòng nhập nội dung tin nhắn.' });
     }
     const db = await loadState();
     const listing = db.listings.find((l) => l.id === listingId || l._uuid === listingId);
-    const cleanRole = senderRole === 'seller' ? 'seller' : 'buyer';
-    const cleanSender = String(senderName || 'Thành viên UniCo').trim();
+    const isListingSeller = Boolean(listing?.sellerId && isSameUserId(listing.sellerId, authUser.id));
+    const cleanRole = isListingSeller ? 'seller' : 'buyer';
+    const cleanSender = authUser.school
+      ? `${authUser.name} (${authUser.school})`
+      : (authUser.name || 'Thành viên UniCo');
     const cleanText = String(text).trim();
+    const sellerId = listing?.sellerId || (isListingSeller ? authUser.id : 'unico-system-seller');
+    const existingBuyerMsg = db.messages.find(
+      (m) => m.listingId === (listing?.id || listingId) && m.buyerId && !isSameUserId(m.buyerId, sellerId)
+    );
+    const buyerId = isListingSeller ? (existingBuyerMsg?.buyerId || authUser.id) : authUser.id;
 
     let msg;
     if (isSupabaseEnabled()) {
       const saved = await insertMessageRelational({
         listingId: listing?.id || listingId,
         listingUuid: listing?._uuid || null,
+        senderId: authUser.id,
+        buyerId,
+        sellerId,
         senderRole: cleanRole,
         senderName: cleanSender,
         text: cleanText
@@ -1059,6 +1443,9 @@ app.post('/api/messages', async (req, res, next) => {
         id: saved.id,
         listingId: listing?.id || listingId,
         listingTitle: listingTitle || listing?.title || 'Tin đăng UniCo',
+        senderId: authUser.id,
+        buyerId,
+        sellerId,
         senderRole: cleanRole,
         senderName: cleanSender,
         text: cleanText,
@@ -1067,8 +1454,11 @@ app.post('/api/messages', async (req, res, next) => {
     } else {
       msg = {
         id: `msg-${Date.now()}`,
-        listingId,
+        listingId: listing?.id || listingId,
         listingTitle: listingTitle || listing?.title || 'Tin đăng UniCo',
+        senderId: authUser.id,
+        buyerId,
+        sellerId,
         senderRole: cleanRole,
         senderName: cleanSender,
         text: cleanText,
@@ -1097,13 +1487,10 @@ app.get('/api/reviews', async (req, res, next) => {
   }
 });
 
-app.post('/api/reviews', async (req, res, next) => {
+app.post('/api/reviews', requireAuth, writeRateLimiter, async (req, res, next) => {
   try {
-    const rawActorId = String(req.headers['x-user-id'] || req.body?.actorId || '').trim();
-    if (!rawActorId || rawActorId === 'guest') {
-      return res.status(401).json({ error: 'Vui lòng đăng nhập để gửi đánh giá.' });
-    }
-    const { listingId, orderId = '', reviewerName = 'Học sinh / Sinh viên', reviewerSchool = '', rating = 5, comment = '' } = req.body || {};
+    const authUser = req.authUser;
+    const { listingId, orderId = '', rating = 5, comment = '' } = req.body || {};
     if (!listingId || !String(comment).trim()) {
       return res.status(400).json({ error: 'Vui lòng chọn số sao và nhập nhận xét.' });
     }
@@ -1117,8 +1504,7 @@ app.post('/api/reviews', async (req, res, next) => {
       return res.status(404).json({ error: 'Không tìm thấy đơn hàng để đánh giá.' });
     }
     if (order) {
-      const { actorId } = getActorFromReq(req, db);
-      if (order.buyerId && order.buyerId !== 'guest' && actorId && !isSameUserId(actorId, order.buyerId)) {
+      if (!order.buyerId || !isSameUserId(authUser.id, order.buyerId)) {
         return res.status(403).json({ error: 'Chỉ người mua của đơn hàng này mới có thể đánh giá.' });
       }
       if (order.status !== 'completed') {
@@ -1138,8 +1524,8 @@ app.post('/api/reviews', async (req, res, next) => {
       return res.status(404).json({ error: 'Không tìm thấy tin đăng để đánh giá.' });
     }
 
-    const cleanName = String(reviewerName).trim();
-    const cleanSchool = String(reviewerSchool || 'Thành viên UniCo').trim();
+    const cleanName = String(authUser.name || 'Thành viên UniCo').trim();
+    const cleanSchool = String(authUser.school || 'Thành viên UniCo').trim();
     const cleanComment = String(comment).trim();
 
     let review;
@@ -1148,6 +1534,8 @@ app.post('/api/reviews', async (req, res, next) => {
       const saved = await insertReviewRelational({
         listingUuid: targetListingUuid,
         orderUuid: order?._uuid || null,
+        reviewerId: authUser.id,
+        sellerId: listing?.sellerId || order?.sellerIds?.[0] || 'unico-system-seller',
         reviewerName: cleanName,
         reviewerSchool: cleanSchool,
         rating: safeRating,
