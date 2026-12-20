@@ -571,21 +571,44 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
 
             <div className="space-y-2">
               <div className="text-xs font-medium text-ink">2. Kênh thanh toán</div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                {['VietQR','MoMo','ZaloPay', ...(paymentMode ==='direct'? ['Campus COD'] : [])].map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    onClick={() => setPaymentMethod(m)}
-                    className={`h-9 rounded-lg px-2 font-medium transition-colors duration-150 ease-unslop ${
-                      paymentMethod === m
-                        ? 'bg-ink text-canvas'
-                        : 'bg-surfaceAlt/60 text-ink'
-                    }`}
-                  >
-                    {m}
-                  </button>
-                ))}
+              <div className={`grid gap-2 text-xs ${paymentMode === 'direct' ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
+                {['VietQR', 'MoMo', 'ZaloPay', ...(paymentMode === 'direct' ? ['Campus COD'] : [])].map((m) => {
+                  const logoMap = {
+                    VietQR: { src: './partners/vietqr.svg', imgClass: 'h-[20px] max-w-[82px]' },
+                    MoMo: { src: './partners/momo.svg', imgClass: 'h-[24px] w-[24px] rounded-[5px]' },
+                    ZaloPay: { src: './partners/zalopay.svg', imgClass: 'h-[18px] max-w-[82px]' }
+                  };
+                  const logo = logoMap[m];
+                  const isSelected = paymentMethod === m;
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      title={m}
+                      aria-label={m}
+                      onClick={() => setPaymentMethod(m)}
+                      className={`flex h-11 items-center justify-center rounded-lg px-2.5 font-medium transition-all duration-150 ease-unslop ${
+                        logo
+                          ? isSelected
+                            ? 'bg-white ring-2 ring-positive shadow-[var(--shadow-sm)] opacity-100'
+                            : 'bg-white/85 dark:bg-white/90 opacity-60 hover:opacity-100'
+                          : isSelected
+                            ? 'bg-ink text-canvas ring-2 ring-positive'
+                            : 'bg-surfaceAlt/60 text-ink hover:bg-surfaceAlt'
+                      }`}
+                    >
+                      {logo ? (
+                        <img
+                          src={logo.src}
+                          alt={m}
+                          className={`w-auto object-contain ${logo.imgClass}`}
+                        />
+                      ) : (
+                        <span>{m}</span>
+                      )}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
