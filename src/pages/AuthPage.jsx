@@ -72,27 +72,49 @@ export default function AuthPage({ onNotify }) {
     contact: '',
     password: ''
   });
-  const [showAllSchools, setShowAllSchools] = useState(false);
+  const [schoolDropdownOpen, setSchoolDropdownOpen] = useState(false);
+  const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(-1);
 
   const schoolSuggestions = useMemo(() => {
     const isThptRole = registerForm.role === 'Học sinh THPT';
-    const roleList = isThptRole ? THPT_SCHOOLS : UNI_SCHOOLS;
+    const ordered = isThptRole
+      ? [...THPT_SCHOOLS, ...UNI_SCHOOLS]
+      : [...UNI_SCHOOLS, ...THPT_SCHOOLS];
     const query = normalizeSearchText(registerForm.school);
-    if (!query) return roleList;
-    const exactMatch = ALL_SCHOOL_OPTIONS.some((s) => normalizeSearchText(s.name) === query);
-    if (exactMatch) return roleList;
-    const matched = ALL_SCHOOL_OPTIONS.filter(
+    if (!query) return isThptRole ? THPT_SCHOOLS : UNI_SCHOOLS;
+    return ordered.filter(
       (s) =>
         normalizeSearchText(s.name).includes(query) ||
         normalizeSearchText(s.shortCode).includes(query)
     );
-    return matched.length > 0 ? matched : roleList;
   }, [registerForm.role, registerForm.school]);
 
-  const visibleSchoolSuggestions = showAllSchools
-    ? schoolSuggestions
-    : schoolSuggestions.slice(0, 5);
-  const hiddenSchoolsCount = Math.max(0, schoolSuggestions.length - visibleSchoolSuggestions.length);
+  function selectSchoolOption(item) {
+    setRegisterForm((prev) => ({
+      ...prev,
+      school: item.name,
+      role: item.isThpt ? 'Học sinh THPT' : 'Sinh viên ĐH-CĐ'
+    }));
+    setSchoolDropdownOpen(false);
+    setActiveSuggestionIdx(-1);
+  }
+
+  function handleSchoolKeyDown(e) {
+    if (!schoolDropdownOpen || schoolSuggestions.length === 0) return;
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      setActiveSuggestionIdx((i) => (i + 1) % schoolSuggestions.length);
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setActiveSuggestionIdx((i) => (i <= 0 ? schoolSuggestions.length - 1 : i - 1));
+    } else if (e.key === 'Enter' && activeSuggestionIdx >= 0) {
+      e.preventDefault();
+      selectSchoolOption(schoolSuggestions[activeSuggestionIdx]);
+    } else if (e.key === 'Escape') {
+      setSchoolDropdownOpen(false);
+      setActiveSuggestionIdx(-1);
+    }
+  }
 
   useEffect(() => {
     if (requestedTab === 'verify') {
@@ -343,59 +365,62 @@ export default function AuthPage({ onNotify }) {
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
+                <div className="relative space-y-1">
                   <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">Trường đang học</label>
                   <input
                     required
                     type="text"
+                    autoComplete="off"
                     value={registerForm.school}
-                    onChange={(e) => setRegisterForm({ ...registerForm, school: e.target.value })}
+                    onFocus={() => setSchoolDropdownOpen(true)}
+                    onBlur={() => setTimeout(() => setSchoolDropdownOpen(false), 120)}
+                    onKeyDown={handleSchoolKeyDown}
+                    onChange={(e) => {
+                      setRegisterForm({ ...registerForm, school: e.target.value });
+                      setSchoolDropdownOpen(true);
+                      setActiveSuggestionIdx(-1);
+                    }}
                     placeholder="VD: THPT Tùng Thiện / ĐH Bách Khoa Hà Nội"
                     className="h-10 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] px-3 text-xs placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
                   />
-                  <div className="flex flex-wrap gap-1.5 pt-0.5">
-                    {visibleSchoolSuggestions.map((item) => {
-                      const active = registerForm.school.trim() === item.name;
-                      return (
-                        <button
-                          key={item.name}
-                          type="button"
-                          onClick={() =>
-                            setRegisterForm((prev) => ({
-                              ...prev,
-                              school: item.name,
-                              role: item.isThpt ? 'Học sinh THPT' : 'Sinh viên ĐH-CĐ'
-                            }))
-                          }
-                          className={`rounded-lg px-2 py-1 text-[11px] font-medium transition-colors border ${
-                            active
-                              ? 'border-[#E05252] bg-[#E05252]/12 text-[#D94848] dark:border-[#F57B7B] dark:bg-[#F57B7B]/15 dark:text-[#FF8A8A]'
-                              : 'border-black/8 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] text-[#4A4A5A] dark:text-[#B8B8CC] hover:border-[#E05252]/40 dark:hover:border-[#F57B7B]/40 hover:text-[#14141A] dark:hover:text-white'
-                          }`}
-                        >
-                          {item.name}
-                        </button>
-                      );
-                    })}
-                    {hiddenSchoolsCount > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllSchools(true)}
-                        className="rounded-lg px-2 py-1 text-[11px] font-medium text-[#D94848] dark:text-[#FF8A8A] hover:bg-[#E05252]/10 transition-colors"
-                      >
-                        +{hiddenSchoolsCount} trường
-                      </button>
-                    )}
-                    {showAllSchools && schoolSuggestions.length > 5 && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllSchools(false)}
-                        className="rounded-lg px-2 py-1 text-[11px] font-medium text-[#6A6A7D] dark:text-[#9A9AB0] hover:text-[#14141A] dark:hover:text-white transition-colors"
-                      >
-                        Thu gọn
-                      </button>
-                    )}
-                  </div>
+                  {schoolDropdownOpen && schoolSuggestions.length > 0 && (
+                    <ul
+                      role="listbox"
+                      className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-52 overflow-y-auto rounded-xl border border-black/10 dark:border-white/12 bg-white dark:bg-[#1A1A26] py-1 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.35)]"
+                    >
+                      {schoolSuggestions.map((item, idx) => {
+                        const isSelected = registerForm.school.trim() === item.name;
+                        const isHighlighted = idx === activeSuggestionIdx;
+                        return (
+                          <li key={item.name} role="option" aria-selected={isSelected}>
+                            <button
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                selectSchoolOption(item);
+                              }}
+                              onMouseEnter={() => setActiveSuggestionIdx(idx)}
+                              className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs transition-colors ${
+                                isHighlighted || isSelected
+                                  ? 'bg-[#E05252]/10 text-[#D94848] dark:bg-[#F57B7B]/15 dark:text-[#FF8A8A]'
+                                  : 'text-[#14141A] dark:text-[#E8E8F2] hover:bg-black/[0.04] dark:hover:bg-white/[0.06]'
+                              }`}
+                            >
+                              <span className="flex items-center gap-2 truncate">
+                                <School className="h-3.5 w-3.5 shrink-0 opacity-65" strokeWidth={1.7} />
+                                <span className="truncate">{item.name}</span>
+                              </span>
+                              {item.shortCode && (
+                                <span className="shrink-0 rounded-md bg-black/[0.05] dark:bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-medium text-[#6A6A7D] dark:text-[#9A9AB0]">
+                                  {item.shortCode}
+                                </span>
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
                 </div>
 
                 <div className="space-y-1">
@@ -592,61 +617,61 @@ export default function AuthPage({ onNotify }) {
                 ))}
               </div>
 
-              <div className="space-y-2">
-                <div className="relative">
-                  <School className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
-                  <input
-                    required
-                    type="text"
-                    value={registerForm.school}
-                    onChange={(e) => setRegisterForm({ ...registerForm, school: e.target.value })}
-                    placeholder="Trường đang học"
-                    className="h-11 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
-                  />
-                </div>
-                <div className="flex flex-wrap gap-1.5 px-1">
-                  {visibleSchoolSuggestions.map((item) => {
-                    const active = registerForm.school.trim() === item.name;
-                    return (
-                      <button
-                        key={item.name}
-                        type="button"
-                        onClick={() =>
-                          setRegisterForm((prev) => ({
-                            ...prev,
-                            school: item.name,
-                            role: item.isThpt ? 'Học sinh THPT' : 'Sinh viên ĐH-CĐ'
-                          }))
-                        }
-                        className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors border ${
-                          active
-                            ? 'border-[#E05252] bg-[#E05252]/12 text-[#D94848] dark:border-[#F57B7B] dark:bg-[#F57B7B]/15 dark:text-[#FF8A8A]'
-                            : 'border-black/10 dark:border-white/10 bg-black/[0.025] dark:bg-white/[0.04] text-[#4A4A5A] dark:text-[#B8B8CC]'
-                        }`}
-                      >
-                        {item.name}
-                      </button>
-                    );
-                  })}
-                  {hiddenSchoolsCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAllSchools(true)}
-                      className="rounded-full px-2.5 py-1 text-[11px] font-medium text-[#D94848] dark:text-[#FF8A8A]"
-                    >
-                      +{hiddenSchoolsCount} trường
-                    </button>
-                  )}
-                  {showAllSchools && schoolSuggestions.length > 5 && (
-                    <button
-                      type="button"
-                      onClick={() => setShowAllSchools(false)}
-                      className="rounded-full px-2.5 py-1 text-[11px] font-medium text-[#6A6A7D] dark:text-[#9A9AB0]"
-                    >
-                      Thu gọn
-                    </button>
-                  )}
-                </div>
+              <div className="relative">
+                <School className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
+                <input
+                  required
+                  type="text"
+                  autoComplete="off"
+                  value={registerForm.school}
+                  onFocus={() => setSchoolDropdownOpen(true)}
+                  onBlur={() => setTimeout(() => setSchoolDropdownOpen(false), 120)}
+                  onKeyDown={handleSchoolKeyDown}
+                  onChange={(e) => {
+                    setRegisterForm({ ...registerForm, school: e.target.value });
+                    setSchoolDropdownOpen(true);
+                    setActiveSuggestionIdx(-1);
+                  }}
+                  placeholder="Trường đang học"
+                  className="h-11 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                />
+                {schoolDropdownOpen && schoolSuggestions.length > 0 && (
+                  <ul
+                    role="listbox"
+                    className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-52 overflow-y-auto rounded-2xl border border-black/10 dark:border-white/12 bg-white dark:bg-[#1A1A26] py-1 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.38)]"
+                  >
+                    {schoolSuggestions.map((item, idx) => {
+                      const isSelected = registerForm.school.trim() === item.name;
+                      const isHighlighted = idx === activeSuggestionIdx;
+                      return (
+                        <li key={item.name} role="option" aria-selected={isSelected}>
+                          <button
+                            type="button"
+                            onMouseDown={(e) => {
+                              e.preventDefault();
+                              selectSchoolOption(item);
+                            }}
+                            className={`flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs transition-colors ${
+                              isHighlighted || isSelected
+                                ? 'bg-[#E05252]/10 text-[#D94848] dark:bg-[#F57B7B]/15 dark:text-[#FF8A8A]'
+                                : 'text-[#14141A] dark:text-[#E8E8F2]'
+                            }`}
+                          >
+                            <span className="flex items-center gap-2 truncate">
+                              <School className="h-3.5 w-3.5 shrink-0 opacity-65" strokeWidth={1.7} />
+                              <span className="truncate">{item.name}</span>
+                            </span>
+                            {item.shortCode && (
+                              <span className="shrink-0 rounded-md bg-black/[0.05] dark:bg-white/[0.08] px-1.5 py-0.5 text-[10px] font-medium text-[#6A6A7D] dark:text-[#9A9AB0]">
+                                {item.shortCode}
+                              </span>
+                            )}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </div>
 
               <div className="relative">
