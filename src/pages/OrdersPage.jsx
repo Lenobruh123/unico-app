@@ -599,7 +599,7 @@ export default function OrdersPage({ onNotify }) {
                     <p className="text-ink">{ord.disputeReason}</p>
                     {ord.status ==='disputed'&& (
                       <p className="text-[11px] text-secondary">
-                        Tiền đang được đóng băng an toàn. Bạn có thể mở trang Kiểm duyệt & Trọng tài (/admin) để mô phỏng bước phân xử của Trọng tài KnosPay.
+                        Tiền đang được KnosPay tạm giữ an toàn. Trọng tài KnosPay đang đối chiếu bằng chứng từ hai bên và sẽ phản hồi kết quả trong 24 giờ.
                       </p>
                     )}
                   </div>

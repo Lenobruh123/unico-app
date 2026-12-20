@@ -25,7 +25,6 @@ import OrderDetailPage from './pages/OrderDetailPage';
 import SellFormPage from './pages/SellFormPage';
 import AdminModerationPage from './pages/AdminModerationPage';
 import {
-  QuickChatModal,
   FavoritesModal,
   DirectCheckoutModal
 } from './components/BuyerModals';
@@ -70,7 +69,6 @@ function UniCoShell() {
   const location = useLocation();
   const { isMobile, setWorkspaceMode, user, isAuthenticated, allListings, orders } = useStore();
 
-  const [chatListing, setChatListing] = useState(null);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [checkoutItem, setCheckoutItem] = useState(null);
   const [toast, setToast] = useState('');
@@ -157,8 +155,7 @@ function UniCoShell() {
       pageTitle = 'Kiểm duyệt & Trọng tài KnosPay';
     }
 
-    if (chatListing) pageTitle = 'Nhắn tin';
-    else if (checkoutItem) pageTitle = 'Đặt mua';
+    if (checkoutItem) pageTitle = 'Đặt mua';
     else if (favoritesOpen) pageTitle = 'Sản phẩm đã tim';
     document.title = `${pageTitle} — UniCo`;
   }, [
@@ -166,7 +163,6 @@ function UniCoShell() {
     location.search,
     allListings,
     orders,
-    chatListing,
     checkoutItem,
     favoritesOpen
   ]);
@@ -181,13 +177,12 @@ function UniCoShell() {
   useEffect(() => {
     function handleKeyDown(e) {
       if (e.key !== 'Escape') return;
-      if (chatListing) setChatListing(null);
-      else if (checkoutItem) setCheckoutItem(null);
+      if (checkoutItem) setCheckoutItem(null);
       else if (favoritesOpen) setFavoritesOpen(false);
     }
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [chatListing, checkoutItem, favoritesOpen]);
+  }, [checkoutItem, favoritesOpen]);
 
   function openCreateSell() {
     if (!isAuthenticated) {
@@ -365,11 +360,6 @@ function UniCoShell() {
 
       {!isStandaloneAuth && <MobileBottomNav onOpenSell={openCreateSell} />}
 
-      <QuickChatModal
-        listing={chatListing}
-        onClose={() => setChatListing(null)}
-        onNotify={notify}
-      />
 
       <FavoritesModal
         open={favoritesOpen}

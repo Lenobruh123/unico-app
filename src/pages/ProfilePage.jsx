@@ -397,37 +397,29 @@ export default function ProfilePage({ onOpenChat, onNotify }) {
         </div>
 
         <div className="lg:col-span-5 rounded-2xl bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)]">
-          <h2 className="text-sm font-medium text-ink">Chuyển nhanh tài khoản demo</h2>
+          <h2 className="text-sm font-medium text-ink">Lối tắt tài khoản &amp; An toàn</h2>
           <p className="text-xs text-muted">
-            Thử nhanh quy trình giữa HS THPT, SV Đại học và Khách chưa xác thực.
+            Quản lý nhanh đơn hàng, tin nhắn trao đổi và chính sách bảo vệ giao dịch trên UniCo.
           </p>
           <div className="space-y-2">
-            {demoUsers.map((demo) => {
-              const active = user?.id === demo.id;
-              return (
-                <button
-                  key={demo.id}
-                  type="button"
-                  onClick={() => {
-                    switchDemoUser(demo);
-                    if (onNotify) onNotify(`Đã chuyển sang ${demo.name} (${demo.school})`);
-                  }}
-                  className={`btn-multiline whitespace-normal w-full flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-xs transition-colors ${
-                    active
-                      ? 'bg-positiveSoft/70 text-ink'
-                      : 'bg-surfaceAlt/50 text-secondary hover:text-ink'
-                  }`}
-                >
-                  <div className="min-w-0">
-                    <div className="font-medium text-ink truncate">{demo.name}</div>
-                    <div className="text-[11px] text-muted truncate">{demo.school}</div>
-                  </div>
-                  <span className="shrink-0 text-[11px] font-medium text-positive">
-                    {active ? 'Đang chọn' : 'Chuyển'}
-                  </span>
-                </button>
-              );
-            })}
+            {[
+              { to: '/orders', title: 'Đơn mua của tôi', desc: 'Theo dõi trạng thái thanh toán & nhận hàng' },
+              { to: '/seller-center', title: 'Kênh người bán', desc: 'Quản lý tin đăng và đơn khách đặt' },
+              { to: '/messages', title: 'Hộp thư tin nhắn', desc: 'Trao đổi điểm hẹn và thỏa thuận giá' },
+              { to: '/knospay', title: 'An toàn KnosPay', desc: 'Cơ chế giữ tiền trung gian bảo vệ người mua' }
+            ].map((item) => (
+              <Link
+                key={item.to}
+                to={item.to}
+                className="flex items-center justify-between gap-2 rounded-xl bg-surfaceAlt/50 px-3 py-2.5 text-left text-xs text-secondary hover:bg-surfaceAlt hover:text-ink transition-colors"
+              >
+                <div className="min-w-0">
+                  <div className="font-medium text-ink truncate">{item.title}</div>
+                  <div className="text-[11px] text-muted truncate">{item.desc}</div>
+                </div>
+                <span className="shrink-0 text-[11px] font-medium text-secondary">Mở →</span>
+              </Link>
+            ))}
           </div>
         </div>
       </section>

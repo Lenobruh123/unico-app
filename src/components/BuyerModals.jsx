@@ -696,7 +696,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
             )}
             {lastOrder.paymentPayload?.deeplinkHint && (
               <div className="rounded-lg bg-surface p-2.5 text-xs text-secondary">
-                Mô phỏng {lastOrder.paymentPayload.provider} · Nội dung: <span className="font-mono font-medium text-ink">{lastOrder.paymentPayload.transferContent}</span>
+                Cổng {lastOrder.paymentPayload.provider} · Nội dung CK: <span className="font-mono font-medium text-ink">{lastOrder.paymentPayload.transferContent}</span>
               </div>
             )}
             <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -708,7 +708,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-positive px-3.5 font-medium text-white shadow-[var(--shadow-positive)] hover:opacity-90"
                 >
                   <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />
-                  {lastOrder.paymentMode ==='knospay_escrow'? 'Giả lập chuyển tiền vào KnosPay' : 'Xác nhận đã thanh toán'}
+                  {lastOrder.paymentMode ==='knospay_escrow'? 'Tôi đã chuyển tiền vào KnosPay' : 'Xác nhận đã thanh toán'}
                 </button>
               )}
               <button

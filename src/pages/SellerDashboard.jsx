@@ -566,7 +566,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
             </h2>
           </div>
           <p className="text-xs text-secondary">
-            Khu vực mô phỏng bộ phận vận hành UniCo phân xử tranh chấp khi người mua yêu cầu KnosPay giữ tiền kiểm tra. Xem đầy đủ tại <Link to="/admin" className="font-medium text-accent hover:underline">Bảng kiểm duyệt Quản trị →</Link>
+            Tiền của các đơn dưới đây đang được KnosPay tạm giữ để đối chiếu bằng chứng giữa hai bên. Bạn có thể xem chi tiết đơn hoặc trao đổi thêm với người mua trong Hộp thư.
           </p>
           <div className="space-y-3">
             {disputedOrders.map((ord) => (
@@ -575,41 +575,31 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                   <span className="font-mono font-medium tabular-nums text-ink">
                     <Link to={`/orders/${encodeURIComponent(ord.id)}`} className="hover:text-accent hover:underline">#{ord.orderCode}</Link> · {Number(ord.totalAmount).toLocaleString('vi-VN')}₫
                   </span>
-                  <span className="font-medium text-warning">Đang đóng băng tiền</span>
+                  <span className="font-medium text-warning">KnosPay đang đối chiếu</span>
                 </div>
                 <div className="text-secondary">
                   Người mua: <span className="font-medium text-ink">{ord.buyerName}</span> · Món:{' '}
-                  <span className="font-medium text-ink">{ord.items?.map((i) => i.title).join(',')}</span>
+                  <span className="font-medium text-ink">{ord.items?.map((i) => i.title).join(', ')}</span>
                 </div>
                 <div className="rounded-md bg-surface p-3 text-ink space-y-1">
-                  <div className="font-medium text-secondary">Khiếu nại cần xử lý gấp từ người mua:</div>
+                  <div className="font-medium text-secondary">Nội dung khiếu nại từ người mua:</div>
                   <blockquote className="hanging-quote text-ink leading-relaxed">{ord.disputeReason}</blockquote>
                 </div>
-                <input
-                  value={resolutionNotes[ord.id] ||''}
-                  onChange={(e) => setResolutionNotes((prev) => ({ ...prev, [ord.id]: e.target.value }))}
-                  placeholder="Ghi chú kết luận đối chiếu của Trọng tài KnosPay (tùy chọn)"
-                  className="h-9 w-full rounded-lg bg-surface px-3 text-xs text-ink placeholder:text-muted"
-                />
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={busyKey ===`dispute-${ord.id}`}
-                    onClick={() => resolveDispute(ord.id,'refund')}
-                    className="inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-lg bg-danger px-3 font-medium text-white shadow-[var(--shadow-danger)] hover:opacity-90 disabled:opacity-50"
+                  <Link
+                    to={`/orders/${encodeURIComponent(ord.id)}`}
+                    className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 font-medium text-ink hover:bg-surfaceAlt"
                   >
-                    <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    Hoàn tiền cho người mua
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busyKey ===`dispute-${ord.id}`}
-                    onClick={() => resolveDispute(ord.id,'release')}
-                    className="inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-lg bg-positive px-3 font-medium text-white shadow-[var(--shadow-positive)] hover:opacity-90 disabled:opacity-50"
-                  >
-                    <PackageCheck className="h-3.5 w-3.5" strokeWidth={1.5} />
-                    Giải ngân cho người bán
-                  </button>
+                    Xem chi tiết đơn
+                  </Link>
+                  {ord.items?.[0]?.id && (
+                    <Link
+                      to={`/messages?listingId=${encodeURIComponent(ord.items[0].id)}`}
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 font-medium text-secondary hover:text-ink"
+                    >
+                      Trao đổi trong Hộp thư
+                    </Link>
+                  )}
                 </div>
               </div>
             ))}
