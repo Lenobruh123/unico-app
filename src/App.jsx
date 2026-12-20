@@ -67,7 +67,7 @@ function RequireAuth({ children, onNotify }) {
 function UniCoShell() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { isMobile, setWorkspaceMode, user, isAuthenticated, allListings, orders } = useStore();
+  const { isMobile, setWorkspaceMode, user, isAuthenticated, isAdminAccount, allListings, orders } = useStore();
 
   const [favoritesOpen, setFavoritesOpen] = useState(false);
   const [checkoutItem, setCheckoutItem] = useState(null);
@@ -214,13 +214,29 @@ function UniCoShell() {
   const openQuickChat = useCallback(
     (item) =>
       requireAuthAction(() => {
+        if (user?.id && item?.sellerId === user.id) {
+          notify('Đây là tin đăng của chính bạn.');
+          return;
+        }
         if (item?.id) {
           navigate(`/messages?listingId=${encodeURIComponent(item.id)}`);
         } else {
           navigate('/messages');
         }
       }, 'Vui lòng đăng nhập để nhắn tin với người bán.'),
-    [requireAuthAction, navigate]
+    [requireAuthAction, navigate, user?.id, notify]
+  );
+
+  const openCheckout = useCallback(
+    (item) =>
+      requireAuthAction(() => {
+        if (user?.id && item?.sellerId === user.id) {
+          notify('Bạn không thể tự đặt mua tin đăng của chính mình.');
+          return;
+        }
+        setCheckoutItem(item);
+      }, 'Vui lòng đăng nhập để đặt mua sản phẩm.'),
+    [requireAuthAction, user?.id, notify]
   );
 
   return (
@@ -272,9 +288,7 @@ function UniCoShell() {
               element={
                 <ListingDetailPage
                   onOpenChat={openQuickChat}
-                  onQuickOrder={(item) =>
-                    requireAuthAction(() => setCheckoutItem(item), 'Vui lòng đăng nhập để đặt mua sản phẩm.')
-                  }
+                  onQuickOrder={openCheckout}
                   onNotify={notify}
                 />
               }
@@ -288,9 +302,7 @@ function UniCoShell() {
               element={
                 <RequireAuth onNotify={notify}>
                   <MessagesPage
-                    onQuickOrder={(item) =>
-                      requireAuthAction(() => setCheckoutItem(item), 'Vui lòng đăng nhập để đặt mua sản phẩm.')
-                    }
+                    onQuickOrder={openCheckout}
                     onNotify={notify}
                   />
                 </RequireAuth>
@@ -356,7 +368,7 @@ function UniCoShell() {
         </main>
       </div>
 
-      {!isStandaloneAuth && <Footer isMobile={isMobile} isAuthenticated={isAuthenticated} />}
+      {!isStandaloneAuth && <Footer isMobile={isMobile} isAuthenticated={isAuthenticated} isAdmin={isAdminAccount} />}
 
       {!isStandaloneAuth && <MobileBottomNav onOpenSell={openCreateSell} />}
 

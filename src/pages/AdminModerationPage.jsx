@@ -252,25 +252,13 @@ export default function AdminModerationPage({ onNotify }) {
             Khu vực dành riêng cho Quản trị viên UniCo
           </h1>
           <p className="text-xs sm:text-sm text-secondary leading-relaxed">
-            Tài khoản hiện tại không có quyền truy cập Bảng điều phối vận hành &amp; Kiểm duyệt. Hãy chuyển sang tài khoản <strong>Demo Admin</strong> để sử dụng đầy đủ tính năng quản trị.
+            Tài khoản hiện tại không có quyền truy cập Bảng điều phối vận hành &amp; Kiểm duyệt UniCo. Vui lòng liên hệ quản trị hệ thống nếu bạn cần được cấp quyền.
           </p>
           <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
             <button
               type="button"
-              onClick={() => {
-                switchDemoUser(ADMIN_DEMO_USER);
-                setAdminMode('admin');
-                onNotify?.(`Đã chuyển sang tài khoản Admin ${ADMIN_DEMO_USER.name}`);
-              }}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-ink px-4 text-xs font-medium text-canvas hover:opacity-90 transition-opacity"
-            >
-              <ShieldCheck className="h-4 w-4" strokeWidth={1.8} />
-              <span>Đăng nhập nhanh Demo Admin</span>
-            </button>
-            <button
-              type="button"
               onClick={() => navigate('/')}
-              className="inline-flex h-10 items-center rounded-xl bg-surfaceAlt px-4 text-xs font-medium text-ink hover:bg-accentSoft transition-colors"
+              className="inline-flex h-10 items-center rounded-xl bg-ink px-4 text-xs font-medium text-canvas hover:opacity-90 transition-opacity"
             >
               Quay về trang chủ
             </button>

@@ -177,6 +177,7 @@ export function QuickChatModal({ listing, onClose, onNotify }) {
 export function FavoritesModal({ open, onClose, onSelectItem, onQuickOrder, onNotify }) {
   const {
     isMobile,
+    user,
     favorites,
     removeFavorite,
     clearFavorites
@@ -255,7 +256,7 @@ export function FavoritesModal({ open, onClose, onSelectItem, onQuickOrder, onNo
                       </div>
                     </button>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      {onQuickOrder && (
+                      {onQuickOrder && !(user?.id && item.sellerId === user.id) && (
                         <button
                           type="button"
                           disabled={isSoldOut2hand}

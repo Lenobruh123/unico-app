@@ -82,8 +82,8 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
   }, [orders, isVerifiedSeller, user, myListingIds]);
 
   const disputedOrders = useMemo(
-    () => orders.filter((o) => o.status ==='disputed'&& o.paymentMode ==='knospay_escrow'),
-    [orders]
+    () => myOrders.filter((o) => o.status === 'disputed' && o.paymentMode === 'knospay_escrow'),
+    [myOrders]
   );
 
   const myMessageThreads = useMemo(() => {
@@ -104,8 +104,8 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
     .filter((o) => o.paymentMode ==='knospay_escrow'&& (o.status ==='escrow_holding'|| o.status ==='delivered'))
     .reduce((sum, o) => sum + Number(o.subtotal || o.totalAmount || 0), 0);
 
-  const platformKnosPayRevenue = orders
-    .filter((o) => o.paymentMode ==='knospay_escrow'&& o.status ==='completed')
+  const platformKnosPayRevenue = myOrders
+    .filter((o) => o.paymentMode === 'knospay_escrow' && o.status === 'completed')
     .reduce((sum, o) => sum + Number(o.knosPayFee || 0), 0);
 
   async function confirmDelete(id) {

@@ -77,7 +77,7 @@ function PartnerLogoTile({ name, src, imgClass }) {
   );
 }
 
-export default function Footer({ isMobile = false, isAuthenticated = false }) {
+export default function Footer({ isMobile = false, isAuthenticated = false, isAdmin = false }) {
   return (
     <footer className="mt-12 border-t border-borderSubtle bg-surface/95 text-secondary backdrop-blur-sm antialiased">
       {/* Upper 5-column directory */}
@@ -118,7 +118,7 @@ export default function Footer({ isMobile = false, isAuthenticated = false }) {
                   </Link>
                 </li>
               ))}
-              {isAuthenticated && (
+              {isAuthenticated && isAdmin && (
                 <li>
                   <Link
                     to="/admin"

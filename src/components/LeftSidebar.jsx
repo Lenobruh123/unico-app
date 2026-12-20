@@ -30,7 +30,7 @@ export default function LeftSidebar({ onOpenSell }) {
     isAdminModeActive,
     setAdminMode,
     orders,
-    messages,
+    unreadMessagesCount,
     allListings,
     setWorkspaceMode,
     setFilters
@@ -61,10 +61,7 @@ export default function LeftSidebar({ onOpenSell }) {
     [orders]
   );
 
-  const messageCount = useMemo(() => {
-    if (!isAuthenticated || !user?.id) return 0;
-    return messages.filter((m) => m.senderId !== user.id).length;
-  }, [isAuthenticated, user, messages]);
+  const messageCount = isAuthenticated ? unreadMessagesCount : 0;
 
   const path = location.pathname;
   const currentAdminTab = new URLSearchParams(location.search).get('tab') || 'overview';

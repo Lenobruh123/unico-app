@@ -96,6 +96,7 @@ export default function OrderDetailPage({ onNotify }) {
   const navigate = useNavigate();
   const {
     user,
+    isAdminAccount,
     orders,
     allListings,
     handleConfirmPayment,
@@ -170,6 +171,36 @@ export default function OrderDetailPage({ onNotify }) {
       ((Array.isArray(ord.sellerIds) && ord.sellerIds.includes(user.id)) ||
         (ord.items || []).some((it) => it.sellerId === user.id || myListingIds.has(it.id)))
   );
+
+  if (!isBuyer && !isSeller && !isAdminAccount) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-12 text-center space-y-4">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-surface/95 shadow-[var(--shadow-sm)] text-muted">
+          <Package className="h-5 w-5" strokeWidth={1.6} />
+        </div>
+        <div className="space-y-1">
+          <h1 className="text-lg font-medium text-ink">Bạn không có quyền xem đơn hàng này</h1>
+          <p className="text-xs text-secondary">
+            Chỉ người mua, người bán liên quan hoặc Quản trị viên mới có thể xem chi tiết đơn <span className="font-mono text-ink">#{ord.orderCode}</span>.
+          </p>
+        </div>
+        <div className="flex items-center justify-center gap-2">
+          <Link
+            to="/orders"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-accent px-4 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas"
+          >
+            Quay về danh sách đơn mua
+          </Link>
+          <Link
+            to="/seller-center"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-surface px-4 text-xs font-medium text-ink"
+          >
+            Vào Kênh người bán
+          </Link>
+        </div>
+      </div>
+    );
+  }
   const firstItem = (ord.items || [])[0] || null;
   const reviewedIds = Array.isArray(ord.reviewedItemIds) ? ord.reviewedItemIds : [];
   const unreviewedItems = (ord.items || []).filter((it) => !reviewedIds.includes(it.id));
@@ -422,12 +453,14 @@ export default function OrderDetailPage({ onNotify }) {
                 <Scale className="h-4 w-4" strokeWidth={1.7} />
                 <span>Đơn đang trong quy trình Tranh chấp &amp; Đóng băng KnosPay</span>
               </div>
-              <Link
-                to="/admin"
-                className="inline-flex h-7 items-center rounded-md bg-surface px-2.5 font-medium text-ink"
-              >
-                Mở bảng Trọng tài (/admin) →
-              </Link>
+              {isAdminAccount && (
+                <Link
+                  to="/admin?tab=disputes"
+                  className="inline-flex h-7 items-center rounded-md bg-surface px-2.5 font-medium text-ink"
+                >
+                  Mở bảng Trọng tài →
+                </Link>
+              )}
             </div>
             {ord.disputeReason && (
               <blockquote className="hanging-quote text-ink leading-relaxed">

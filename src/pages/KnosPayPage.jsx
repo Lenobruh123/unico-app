@@ -54,7 +54,7 @@ const FLOW_STEPS = [
 
 export default function KnosPayPage() {
   const navigate = useNavigate();
-  const { user, unverifiedOrderLimit, knosPayFeeRate } = useStore();
+  const { user, isAdminAccount, unverifiedOrderLimit, knosPayFeeRate } = useStore();
   const [samplePrice, setSamplePrice] = useState(350000);
 
   const feeRate = Number(knosPayFeeRate) || 0.05;
@@ -335,9 +335,15 @@ export default function KnosPayPage() {
               <span className="font-medium text-ink">Mở khiếu nại KnosPay</span> ngay trong trang chi tiết đơn hàng. Hệ thống lập tức đóng băng dòng tiền để Trọng tài UniCo đối chiếu bằng chứng và quyết định hoàn tiền 100% hoặc giải ngân.
             </p>
             <div className="pt-1">
-              <Link to="/admin" className="font-medium text-accent hover:underline">
-                Xem bảng mô phỏng Trọng tài &amp; Kiểm duyệt →
-              </Link>
+              {isAdminAccount ? (
+                <Link to="/admin?tab=disputes" className="font-medium text-accent hover:underline">
+                  Mở bảng Trọng tài &amp; Kiểm duyệt →
+                </Link>
+              ) : (
+                <Link to="/orders" className="font-medium text-accent hover:underline">
+                  Theo dõi đơn hàng &amp; trạng thái KnosPay →
+                </Link>
+              )}
             </div>
           </div>
         </div>
