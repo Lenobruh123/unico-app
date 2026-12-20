@@ -34,13 +34,20 @@ export function normalizeAssetUrl(url) {
 
 function normalizeListing(item) {
   if (!item || typeof item !== 'object') return item;
-  const next = { ...item, image: normalizeAssetUrl(item.image) };
-  if (Array.isArray(item.images)) {
-    next.images = item.images.map((img) => {
-      if (typeof img === 'string') return normalizeAssetUrl(img);
-      if (img && typeof img === 'object' && img.url) return { ...img, url: normalizeAssetUrl(img.url) };
-      return img;
-    });
+  const normalizedImages = Array.isArray(item.images)
+    ? item.images
+        .map((img) => {
+          if (typeof img === 'string') return normalizeAssetUrl(img);
+          if (img && typeof img === 'object' && typeof img.url === 'string') {
+            return normalizeAssetUrl(img.url);
+          }
+          return '';
+        })
+        .filter(Boolean)
+    : [];
+  const next = { ...item, image: normalizeAssetUrl(item.image) || normalizedImages[0] || '' };
+  if (normalizedImages.length > 0) {
+    next.images = normalizedImages;
   }
   return next;
 }

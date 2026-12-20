@@ -451,7 +451,10 @@ export default function SearchBarWithDropdown({
                       Sản phẩm &amp; dịch vụ khớp
                     </div>
                     {matchedProducts.map((item) => {
-                      const thumb = item.images?.[0] || item.image;
+                      const firstImg = item.images?.[0];
+                      const thumb =
+                        (typeof firstImg === 'string' ? firstImg : firstImg?.url) ||
+                        item.image;
                       return (
                         <button
                           key={item.id}
