@@ -311,27 +311,24 @@ function requireAdmin(req, res, next) {
 
 function buildVietQrPayload({ amount, orderCode, safePaymentMode }) {
   const bankId = String(process.env.VIETQR_BANK_ID || 'MB').trim();
-  const accountNo = String(process.env.VIETQR_ACCOUNT_NO || '').trim();
+  const configuredAccountNo = String(process.env.VIETQR_ACCOUNT_NO || '').trim();
+  const isDemo = !configuredAccountNo;
+  const accountNo = configuredAccountNo || '0123456789';
   const accountName = String(
     process.env.VIETQR_ACCOUNT_NAME ||
       (safePaymentMode === 'knospay_escrow' ? 'KNOSPAY ESCROW UNICO' : 'UNICO MARKETPLACE')
   ).trim();
   const transferContent = `${safePaymentMode === 'knospay_escrow' ? 'KNOSPAY' : 'UNICO'} ${orderCode}`;
-  if (!accountNo) {
-    return {
-      provider: 'VietQR',
-      qrUrl: null,
-      unconfigured: true,
-      transferContent,
-      note: 'Chưa cấu hình STK nhận VietQR tự động. Vui lòng trao đổi STK trong khung chat với người bán hoặc chọn giao dịch trực tiếp tại cổng trường (Campus COD).'
-    };
-  }
   const info = encodeURIComponent(transferContent);
   const accName = encodeURIComponent(accountName);
   const amt = Math.max(1000, Math.round(Number(amount) || 0));
   return {
     provider: 'VietQR',
+    bankId,
+    accountNo,
+    accountName,
     qrUrl: `https://img.vietqr.io/image/${bankId}-${accountNo}-compact2.png?amount=${amt}&addInfo=${info}&accountName=${accName}`,
+    isDemo,
     unconfigured: false,
     transferContent
   };

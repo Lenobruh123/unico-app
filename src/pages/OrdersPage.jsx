@@ -558,22 +558,28 @@ export default function OrdersPage({ onNotify }) {
 
                 {ord.status ==='awaiting_payment'&& openQrOrderId === ord.id && ord.paymentPayload && (
                   <div className="rounded-xl bg-surfaceAlt/60 p-4 flex flex-col sm:flex-row items-center gap-4">
-                    {ord.paymentPayload.qrUrl ? (
-                      <div className="rounded-lg bg-white p-2.5 shrink-0">
-                        <img
-                          src={ord.paymentPayload.qrUrl}
-                          alt={`QR ${ord.orderCode}`}
-                          className="h-36 w-36 object-contain"
-                        />
-                      </div>
-                    ) : ord.paymentPayload.unconfigured ? (
-                      <div className="rounded-lg bg-warningSoft p-3 text-xs text-warning space-y-1">
-                        <div className="font-medium">Cổng VietQR chưa cấu hình tài khoản nhận tự động</div>
-                        <p className="text-secondary">
-                          {ord.paymentPayload.notice || 'Hãy trao đổi trực tiếp qua Hộp thư hoặc chọn Campus COD khi gặp tại trường.'}
-                        </p>
-                      </div>
-                    ) : null}
+                    {(ord.paymentPayload.qrUrl || ord.paymentPayload.provider === 'VietQR') && (() => {
+                      const transferContent = ord.paymentPayload.transferContent || `KNOSPAY ${ord.orderCode}`;
+                      const amt = Math.max(1000, Math.round(Number(ord.totalAmount) || 0));
+                      const qrSrc =
+                        ord.paymentPayload.qrUrl ||
+                        `https://img.vietqr.io/image/MB-0123456789-compact2.png?amount=${amt}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent('KNOSPAY ESCROW UNICO')}`;
+                      const isDemoQr = Boolean(ord.paymentPayload.isDemo || ord.paymentPayload.unconfigured || !ord.paymentPayload.qrUrl);
+                      return (
+                        <div className="flex flex-col items-center gap-1.5 rounded-lg bg-white p-2.5 shrink-0">
+                          {isDemoQr && (
+                            <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
+                              QR mô phỏng KnosPay
+                            </span>
+                          )}
+                          <img
+                            src={qrSrc}
+                            alt={`QR ${ord.orderCode}`}
+                            className="h-36 w-36 object-contain"
+                          />
+                        </div>
+                      );
+                    })()}
                     <div className="space-y-1.5 text-xs">
                       <div className="font-medium text-ink">
                         Thông tin thanh toán ({ord.paymentPayload.provider || ord.paymentMethod})

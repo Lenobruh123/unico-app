@@ -536,55 +536,71 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
               Cơ chế: <span className="font-medium text-ink">{lastOrder.paymentMode ==='knospay_escrow'? 'KnosPay Giữ tiền trung gian' : 'Thanh toán trực tiếp'}</span> · Kênh: <span className="font-medium text-ink">{lastOrder.paymentMethod}</span> · Tổng:{' '}
               <span className="font-mono font-medium tabular-nums text-ink">{Number(lastOrder.totalAmount).toLocaleString('vi-VN')}₫</span>
             </div>
-            {lastOrder.paymentPayload?.qrUrl ? (
-              <div className="flex flex-col items-center gap-2 rounded-lg bg-white p-3 text-[#14141A]">
-                <img src={lastOrder.paymentPayload.qrUrl} alt={`QR ${lastOrder.orderCode}`} className="h-44 w-44 object-contain"/>
-                <span className="text-xs font-medium">Nội dung CK: <span className="font-mono">{lastOrder.paymentPayload.transferContent}</span></span>
-              </div>
-            ) : lastOrder.paymentPayload?.unconfigured ? (
-              <div className="rounded-lg bg-warningSoft p-3 text-xs text-warning space-y-1">
-                <div className="font-medium">Cổng VietQR chưa cấu hình tài khoản nhận tự động</div>
-                <p className="text-secondary leading-relaxed">
-                  {lastOrder.paymentPayload.notice || 'Hãy trao đổi trực tiếp qua Hộp thư hoặc chọn Campus COD khi gặp tại trường.'}
-                </p>
-                <div className="text-ink">Mã đối chiếu đơn: <span className="font-mono font-medium">{lastOrder.paymentPayload.transferContent}</span></div>
-              </div>
-            ) : null}
+            {(lastOrder.paymentPayload?.qrUrl || lastOrder.paymentPayload?.provider === 'VietQR') && (() => {
+              const transferContent = lastOrder.paymentPayload?.transferContent || `KNOSPAY ${lastOrder.orderCode}`;
+              const amt = Math.max(1000, Math.round(Number(lastOrder.totalAmount) || 0));
+              const qrSrc =
+                lastOrder.paymentPayload?.qrUrl ||
+                `https://img.vietqr.io/image/MB-0123456789-compact2.png?amount=${amt}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent('KNOSPAY ESCROW UNICO')}`;
+              const isDemoQr = Boolean(lastOrder.paymentPayload?.isDemo || lastOrder.paymentPayload?.unconfigured || !lastOrder.paymentPayload?.qrUrl);
+              return (
+                <div className="flex flex-col items-center gap-2 rounded-xl bg-white p-3.5 text-[#14141A] shadow-sm">
+                  {isDemoQr && (
+                    <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
+                      QR mô phỏng · KnosPay Escrow
+                    </span>
+                  )}
+                  <img src={qrSrc} alt={`QR ${lastOrder.orderCode}`} className="h-44 w-44 object-contain" />
+                  <div className="text-center space-y-0.5">
+                    <div className="text-xs font-medium">
+                      Nội dung CK: <span className="font-mono font-semibold">{transferContent}</span>
+                    </div>
+                    {isDemoQr && (
+                      <div className="text-[11px] text-[#6A6A7D]">
+                        Mã minh họa luồng giữ tiền trung gian KnosPay
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
             {lastOrder.paymentPayload?.deeplinkHint && (
               <div className="rounded-lg bg-surface p-2.5 text-xs text-secondary">
                 Cổng {lastOrder.paymentPayload.provider} · Nội dung CK: <span className="font-mono font-medium text-ink">{lastOrder.paymentPayload.transferContent}</span>
               </div>
             )}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              {(lastOrder.status ==='awaiting_payment'|| lastOrder.status ==='confirmed_pickup') && (
+            <div className="space-y-2 pt-1">
+              {(lastOrder.status === 'awaiting_payment' || lastOrder.status === 'confirmed_pickup') && (
                 <button
                   type="button"
                   disabled={submitting}
                   onClick={(e) => onSimulatePaid(e)}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-positive px-3.5 font-medium text-white shadow-[var(--shadow-positive)] hover:opacity-90"
+                  className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-lg bg-positive px-3.5 text-xs font-semibold text-white shadow-[var(--shadow-positive)] hover:opacity-95 transition-opacity"
                 >
-                  <CheckCircle2 className="h-4 w-4" strokeWidth={1.5} />
-                  {lastOrder.paymentMode ==='knospay_escrow'? 'Tôi đã chuyển tiền vào KnosPay' : 'Xác nhận đã thanh toán'}
+                  <CheckCircle2 className="h-4 w-4" strokeWidth={1.7} />
+                  {lastOrder.paymentMode === 'knospay_escrow' ? 'Tôi đã chuyển tiền vào KnosPay' : 'Xác nhận đã thanh toán'}
                 </button>
               )}
-              <button
-                type="button"
-                onClick={() => {
-                  const targetId = lastOrder?.id;
-                  handleClose();
-                  onOpenOrders(targetId);
-                }}
-                className="inline-flex h-9 items-center rounded-lg bg-surface px-3.5 font-medium text-ink"
-              >
-                Theo dõi đơn và đánh giá
-              </button>
-              <button
-                type="button"
-                onClick={handleClose}
-                className="inline-flex h-9 items-center rounded-lg bg-surfaceAlt px-3 font-medium text-secondary hover:text-ink"
-              >
-                Đóng
-              </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const targetId = lastOrder?.id;
+                    handleClose();
+                    onOpenOrders(targetId);
+                  }}
+                  className="inline-flex h-9 items-center justify-center rounded-lg bg-surface px-3 font-medium text-ink hover:bg-surfaceAlt transition-colors"
+                >
+                  Theo dõi đơn &amp; đánh giá
+                </button>
+                <button
+                  type="button"
+                  onClick={handleClose}
+                  className="inline-flex h-9 items-center justify-center rounded-lg bg-surfaceAlt px-3 font-medium text-secondary hover:text-ink transition-colors"
+                >
+                  Đóng
+                </button>
+              </div>
             </div>
           </div>
         )}
