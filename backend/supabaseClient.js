@@ -57,7 +57,11 @@ if (SUPABASE_URL && SUPABASE_KEY && (SUPABASE_KEY_TYPE === 'anon' || SUPABASE_KE
   );
 }
 
-export const supabase = SUPABASE_URL && SUPABASE_KEY
+export const IS_LOCAL_TURBO_MODE =
+  process.env.UNICO_LOCAL_MODE === '1' ||
+  String(process.env.UNICO_LOCAL_MODE || '').toLowerCase() === 'true';
+
+export const supabase = !IS_LOCAL_TURBO_MODE && SUPABASE_URL && SUPABASE_KEY
   ? createClient(SUPABASE_URL, SUPABASE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false }
     })

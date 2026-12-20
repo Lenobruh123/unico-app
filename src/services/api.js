@@ -2,6 +2,8 @@ import { KNOSPAY_FEE_RATE, UNVERIFIED_ORDER_LIMIT } from '../data/constants';
 
 const AUTH_TOKEN_KEY = 'unico_auth_token_v1';
 const API_SNAPSHOT_KEY = 'unico_api_snapshot_v1';
+const API_OVERRIDE_KEY = 'unico_api_override_v1';
+const LOCAL_API_BASE_URL = 'http://localhost:4000';
 const OFFLINE_WRITE_ERROR =
   'Máy chủ UniCo đang khởi động hoặc mất kết nối. Vui lòng thử lại sau vài giây.';
 
@@ -14,7 +16,85 @@ async function cloneSeed() {
   return JSON.parse(JSON.stringify(seed));
 }
 
-const API_BASE_URL = String(import.meta.env?.VITE_API_URL || '').trim().replace(/\/+$/, '');
+const CLOUD_API_BASE_URL = String(import.meta.env?.VITE_API_URL || '').trim().replace(/\/+$/, '');
+let localUnreachableThisSession = false;
+
+function syncApiOverrideFromUrl() {
+  if (typeof window === 'undefined') return;
+  try {
+    const urlObj = new URL(window.location.href);
+    let apiParam = urlObj.searchParams.get('api');
+    let changed = false;
+    if (apiParam !== null) {
+      urlObj.searchParams.delete('api');
+      changed = true;
+    }
+    const rawHash = urlObj.hash || '';
+    const hashQIdx = rawHash.indexOf('?');
+    if (hashQIdx !== -1) {
+      const hashPath = rawHash.slice(0, hashQIdx);
+      const hashParams = new URLSearchParams(rawHash.slice(hashQIdx + 1));
+      if (hashParams.has('api')) {
+        apiParam = hashParams.get('api');
+        hashParams.delete('api');
+        const nextQs = hashParams.toString();
+        urlObj.hash = nextQs ? `${hashPath}?${nextQs}` : hashPath;
+        changed = true;
+      }
+    }
+    if (apiParam !== null) {
+      const clean = String(apiParam).trim().toLowerCase();
+      if (clean === 'local' || clean === 'turbo') {
+        localStorage.setItem(API_OVERRIDE_KEY, LOCAL_API_BASE_URL);
+        localUnreachableThisSession = false;
+      } else if (clean === 'cloud' || clean === 'render' || clean === 'default' || clean === 'off') {
+        localStorage.removeItem(API_OVERRIDE_KEY);
+        localUnreachableThisSession = false;
+      } else if (/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(clean)) {
+        localStorage.setItem(API_OVERRIDE_KEY, clean.replace(/\/+$/, ''));
+        localUnreachableThisSession = false;
+      }
+    }
+    if (changed && window.history?.replaceState) {
+      window.history.replaceState(null, '', urlObj.toString());
+    }
+  } catch {
+    // Bỏ qua nếu môi trường không hỗ trợ URL API
+  }
+}
+
+syncApiOverrideFromUrl();
+
+export function getLocalApiOverride() {
+  if (localUnreachableThisSession) return '';
+  try {
+    return String(localStorage.getItem(API_OVERRIDE_KEY) || '').trim().replace(/\/+$/, '');
+  } catch {
+    return '';
+  }
+}
+
+export function isLocalTurboEnabled() {
+  return Boolean(getLocalApiOverride());
+}
+
+export function setLocalTurboMode(enabled) {
+  try {
+    if (enabled) {
+      localStorage.setItem(API_OVERRIDE_KEY, LOCAL_API_BASE_URL);
+      localUnreachableThisSession = false;
+    } else {
+      localStorage.removeItem(API_OVERRIDE_KEY);
+      localUnreachableThisSession = false;
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export function getActiveApiBaseUrl() {
+  return getLocalApiOverride() || CLOUD_API_BASE_URL;
+}
 
 export function getAuthToken() {
   try {
@@ -37,14 +117,16 @@ export function clearAuthToken() {
   setAuthToken('');
 }
 
-function resolveApiUrl(url) {
-  if (!API_BASE_URL || typeof url !== 'string' || !url.startsWith('/')) return url;
-  return `${API_BASE_URL}${url}`;
+function resolveApiUrl(url, explicitBase) {
+  const base = explicitBase !== undefined ? explicitBase : getActiveApiBaseUrl();
+  if (!base || typeof url !== 'string' || !url.startsWith('/')) return url;
+  return `${base}${url}`;
 }
 
 export function normalizeAssetUrl(url) {
+  const base = getActiveApiBaseUrl();
   if (typeof url === 'string' && url.startsWith('/uploads/')) {
-    return API_BASE_URL ? `${API_BASE_URL}${url}` : url;
+    return base ? `${base}${url}` : url;
   }
   if (typeof url === 'string' && url.startsWith('/products/')) {
     return `.${url}`;
@@ -161,7 +243,7 @@ let backendReady = false;
 let inflightWakeupPromise = null;
 
 export function hasRemoteApi() {
-  return Boolean(API_BASE_URL);
+  return Boolean(getActiveApiBaseUrl());
 }
 
 function sleep(ms) {
@@ -182,12 +264,14 @@ async function fetchWithTimeout(url, options = {}, timeoutMs = 15000) {
 }
 
 async function requestJson(url, options = {}, config = {}) {
-  const targetUrl = resolveApiUrl(url);
+  const usingLocal = isLocalTurboEnabled() && !config._forceCloud;
+  const activeBase = config._forceCloud ? CLOUD_API_BASE_URL : getActiveApiBaseUrl();
+  const targetUrl = resolveApiUrl(url, activeBase);
   const method = String(options.method || 'GET').toUpperCase();
   const isHealthCheck = url.startsWith('/api/health');
   const isReadOrHealth = method === 'GET' || isHealthCheck;
-  const canRetryWakeup = Boolean(API_BASE_URL) && (isReadOrHealth || config.allowRetry);
-  const maxAttempts = canRetryWakeup ? config.maxAttempts || (isHealthCheck ? 6 : 5) : 1;
+  const canRetryWakeup = !usingLocal && Boolean(activeBase) && (isReadOrHealth || config.allowRetry);
+  const maxAttempts = usingLocal ? 1 : canRetryWakeup ? config.maxAttempts || (isHealthCheck ? 6 : 5) : 1;
 
   const token = getAuthToken();
   const headers = { ...(options.headers || {}) };
@@ -196,7 +280,7 @@ async function requestJson(url, options = {}, config = {}) {
   }
   const fetchOptions = { ...options, headers };
 
-  if (!isHealthCheck && Boolean(API_BASE_URL) && !backendReady && inflightWakeupPromise && isReadOrHealth) {
+  if (!usingLocal && !isHealthCheck && Boolean(activeBase) && !backendReady && inflightWakeupPromise && isReadOrHealth) {
     try {
       await inflightWakeupPromise;
     } catch {
@@ -210,7 +294,8 @@ async function requestJson(url, options = {}, config = {}) {
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
     try {
-      res = await fetchWithTimeout(targetUrl, fetchOptions, COLD_START_TIMEOUTS[attempt] || 18000);
+      const timeoutMs = usingLocal ? 2500 : COLD_START_TIMEOUTS[attempt] || 18000;
+      res = await fetchWithTimeout(targetUrl, fetchOptions, timeoutMs);
       if (TRANSIENT_WAKEUP_STATUSES.has(res.status)) {
         const ct = res.headers.get('content-type') || '';
         if (ct.includes('application/json')) {
@@ -225,6 +310,10 @@ async function requestJson(url, options = {}, config = {}) {
       break;
     } catch (err) {
       lastErr = err;
+      if (usingLocal && CLOUD_API_BASE_URL) {
+        localUnreachableThisSession = true;
+        return requestJson(url, options, { ...config, _forceCloud: true });
+      }
       if (canRetryWakeup && attempt < maxAttempts - 1) {
         await sleep(COLD_START_RETRY_DELAYS[attempt] || 4000);
         continue;

@@ -457,7 +457,11 @@ export function StoreProvider({ children }) {
       school,
       sellerName: payload.sellerName || user?.name || user?.school || 'Thành viên UniCo'
     });
-    await refreshListings();
+    if (created?.id) {
+      setAllListings((prev) => [created, ...prev.filter((item) => item.id !== created.id)]);
+    } else {
+      await refreshListings();
+    }
     return created;
   }
 
@@ -466,7 +470,11 @@ export function StoreProvider({ children }) {
       throw new Error('Bạn cần xác thực HSSV để chỉnh sửa tin đăng.');
     }
     const updated = await updateListing(id, payload);
-    await refreshListings();
+    if (updated?.id) {
+      setAllListings((prev) => prev.map((item) => (item.id === updated.id ? { ...item, ...updated } : item)));
+    } else {
+      await refreshListings();
+    }
     return updated;
   }
 
@@ -474,8 +482,14 @@ export function StoreProvider({ children }) {
     if (!user?.verified && !user?.isAdmin) {
       throw new Error('Bạn cần xác thực HSSV để xóa tin đăng.');
     }
-    await deleteListing(id);
-    await refreshListings();
+    const snapshot = allListings;
+    setAllListings((prev) => prev.filter((item) => item.id !== id));
+    try {
+      await deleteListing(id);
+    } catch (err) {
+      setAllListings(snapshot);
+      throw err;
+    }
   }
 
   async function handleVerifyStudent(payload) {
@@ -517,7 +531,18 @@ export function StoreProvider({ children }) {
       orderRequirement,
       desiredDeadline
     });
-    await Promise.all([refreshOrders(), refreshListings()]);
+    const createdList = Array.isArray(createdOrder?.orders)
+      ? createdOrder.orders
+      : createdOrder?.id
+        ? [createdOrder]
+        : [];
+    if (createdList.length > 0) {
+      const createdIds = new Set(createdList.map((o) => o.id));
+      setOrders((prev) => [...createdList, ...prev.filter((o) => !createdIds.has(o.id))]);
+      refreshListings().catch(() => {});
+    } else {
+      await Promise.all([refreshOrders(), refreshListings()]);
+    }
     return createdOrder;
   }
 
@@ -526,7 +551,11 @@ export function StoreProvider({ children }) {
       throw new Error('Vui lòng đăng nhập để xác nhận thanh toán.');
     }
     const updated = await confirmOrderPayment(orderId);
-    await refreshOrders();
+    if (updated?.id) {
+      setOrders((prev) => prev.map((o) => (o.id === updated.id ? { ...o, ...updated } : o)));
+    } else {
+      await refreshOrders();
+    }
     return updated;
   }
 
@@ -536,7 +565,14 @@ export function StoreProvider({ children }) {
     }
     const opts = typeof options === 'string' ? { disputeReason: options } : options || {};
     const updated = await updateOrderStatus(orderId, status, opts);
-    await Promise.all([refreshOrders(), refreshListings()]);
+    if (updated?.id) {
+      setOrders((prev) => prev.map((o) => (o.id === updated.id ? { ...o, ...updated } : o)));
+      if (status === 'cancelled' || status === 'completed') {
+        refreshListings().catch(() => {});
+      }
+    } else {
+      await Promise.all([refreshOrders(), refreshListings()]);
+    }
     return updated;
   }
 
@@ -580,15 +616,49 @@ export function StoreProvider({ children }) {
     if (!isAuthenticated) {
       throw new Error('Vui lòng đăng nhập để nhắn tin với người bán.');
     }
-    const msg = await sendMessage({
+    const cleanText = String(text || '').trim();
+    if (!cleanText) {
+      throw new Error('Vui lòng nhập nội dung tin nhắn.');
+    }
+    const nowIso = new Date().toISOString();
+    const tempId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const targetListing = allListings.find((item) => item.id === listingId);
+    const isListingSeller = Boolean(targetListing?.sellerId && user?.id && targetListing.sellerId === user.id);
+    const optimisticMsg = {
+      id: tempId,
       listingId,
-      listingTitle,
-      text
-    });
-    await refreshMessages();
-    const msgTime = msg?.createdAt ? new Date(msg.createdAt).getTime() : Date.now();
-    markThreadAsRead(listingId, Math.max(Date.now(), Number.isFinite(msgTime) ? msgTime : Date.now()));
-    return msg;
+      listingTitle: listingTitle || targetListing?.title || 'Tin đăng UniCo',
+      senderId: user?.id,
+      buyerId: isListingSeller ? undefined : user?.id,
+      sellerId: targetListing?.sellerId,
+      senderRole: isListingSeller ? 'seller' : 'buyer',
+      senderName: user?.school ? `${user.name} (${user.school})` : user?.name || 'Thành viên UniCo',
+      text: cleanText,
+      createdAt: nowIso,
+      _optimistic: true
+    };
+    setMessages((prev) => [...prev, optimisticMsg]);
+    markThreadAsRead(listingId, Date.now());
+
+    try {
+      const msg = await sendMessage({
+        listingId,
+        listingTitle,
+        text: cleanText
+      });
+      if (msg?.id) {
+        setMessages((prev) => {
+          const withoutDup = prev.filter((m) => m.id !== msg.id);
+          return withoutDup.map((m) => (m.id === tempId ? msg : m));
+        });
+        const msgTime = msg?.createdAt ? new Date(msg.createdAt).getTime() : Date.now();
+        markThreadAsRead(listingId, Math.max(Date.now(), Number.isFinite(msgTime) ? msgTime : Date.now()));
+      }
+      return msg;
+    } catch (err) {
+      setMessages((prev) => prev.filter((m) => m.id !== tempId));
+      throw err;
+    }
   }
 
   async function handleCreateReview({ listingId, orderId, rating, comment }) {
@@ -601,7 +671,13 @@ export function StoreProvider({ children }) {
       rating,
       comment
     });
-    await Promise.all([refreshReviews(), refreshOrders(), refreshListings()]);
+    if (rev?.id) {
+      setReviews((prev) => [rev, ...prev.filter((r) => r.id !== rev.id)]);
+      refreshOrders().catch(() => {});
+      refreshListings().catch(() => {});
+    } else {
+      await Promise.all([refreshReviews(), refreshOrders(), refreshListings()]);
+    }
     return rev;
   }
 

@@ -7,3 +7,4 @@ dist/
 .task_orchestrator/
 backend/uploads/*
 !backend/uploads/.gitkeep
+backend/unico-local-turbo.json

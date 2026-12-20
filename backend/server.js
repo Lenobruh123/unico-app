@@ -44,16 +44,24 @@ import {
 } from './storage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const LOCAL_DB_FILE = path.join(__dirname, 'unico-data.json');
+const IS_LOCAL_TURBO_MODE =
+  process.env.UNICO_LOCAL_MODE === '1' ||
+  String(process.env.UNICO_LOCAL_MODE || '').toLowerCase() === 'true';
+const LOCAL_DB_FILE = path.join(
+  __dirname,
+  IS_LOCAL_TURBO_MODE ? 'unico-local-turbo.json' : 'unico-data.json'
+);
 
 const app = express();
 app.set('trust proxy', 1);
 const PORT = process.env.PORT || 4000;
 
-const STATE_CACHE_TTL_MS = 20000;
+const STATE_CACHE_TTL_MS = 45000;
 let cachedState = null;
 let cachedStateAt = 0;
 let inflightStatePromise = null;
+let localMemDb = null;
+let localWriteChain = Promise.resolve();
 
 function invalidateStateCache() {
   cachedState = null;
@@ -127,19 +135,21 @@ function createRateLimiter({ windowMs = 15 * 60 * 1000, max = 60, message = 'B�
 
 const authRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 25,
+  max: IS_LOCAL_TURBO_MODE ? 500 : 25,
   message: 'Quá nhiều yêu cầu đăng nhập/đăng ký. Vui lòng thử lại sau 15 phút.'
 });
 const writeRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 80,
+  max: IS_LOCAL_TURBO_MODE ? 2000 : 120,
   message: 'Bạn gửi yêu cầu quá nhanh. Vui lòng chờ một lát rồi thử lại.'
 });
 
 app.use((req, res, next) => {
   if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method)) {
     res.on('finish', () => {
-      if (res.statusCode < 400) invalidateStateCache();
+      if (res.statusCode < 400 && !res.locals?.cacheUpdatedInPlace) {
+        invalidateStateCache();
+      }
     });
   }
   next();
@@ -148,22 +158,28 @@ app.use('/uploads', express.static(UPLOAD_DIR));
 app.use('/products', express.static(path.join(__dirname, '..', 'public', 'products')));
 
 function readLocalFallbackDb() {
+  if (localMemDb) return localMemDb;
   if (!fs.existsSync(LOCAL_DB_FILE)) {
     fs.writeFileSync(LOCAL_DB_FILE, JSON.stringify(SEED_DATA, null, 2), 'utf8');
   }
   const parsed = JSON.parse(fs.readFileSync(LOCAL_DB_FILE, 'utf8'));
-  return {
+  localMemDb = {
     users: Array.isArray(parsed.users) ? parsed.users : [...DEMO_USERS],
     listings: Array.isArray(parsed.listings) ? parsed.listings : [],
     orders: Array.isArray(parsed.orders) ? parsed.orders : [],
     messages: Array.isArray(parsed.messages) ? parsed.messages : [],
     reviews: Array.isArray(parsed.reviews) ? parsed.reviews : []
   };
+  return localMemDb;
 }
 
 function writeLocalFallbackDb(data) {
+  localMemDb = data;
   invalidateStateCache();
-  fs.writeFileSync(LOCAL_DB_FILE, JSON.stringify(data, null, 2), 'utf8');
+  const serialized = JSON.stringify(data, null, 2);
+  localWriteChain = localWriteChain
+    .then(() => fs.promises.writeFile(LOCAL_DB_FILE, serialized, 'utf8'))
+    .catch((err) => console.error('[UniCo Local DB] Ghi file thất bại:', err.message));
 }
 
 async function loadState({ fresh = false } = {}) {
@@ -1451,6 +1467,11 @@ app.post('/api/messages', requireAuth, writeRateLimiter, async (req, res, next) 
         text: cleanText,
         createdAt: saved.createdAt
       };
+      if (cachedState && Array.isArray(cachedState.messages)) {
+        cachedState.messages.push(msg);
+        cachedStateAt = Date.now();
+        res.locals.cacheUpdatedInPlace = true;
+      }
     } else {
       msg = {
         id: `msg-${Date.now()}`,
