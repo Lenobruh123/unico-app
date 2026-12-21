@@ -108,11 +108,17 @@ export default function HelpPage() {
   );
 
   const filteredFaqs = useMemo(() => {
-    const needle = query.trim().toLowerCase();
+    const norm = (str) =>
+      String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd');
+    const needle = norm(query).trim();
     return faqs.filter((item) => {
       if (category !=='all'&& item.cat !== category) return false;
       if (!needle) return true;
-      return item.q.toLowerCase().includes(needle) || item.a.toLowerCase().includes(needle);
+      return norm(item.q).includes(needle) || norm(item.a).includes(needle);
     });
   }, [faqs, query, category]);
 

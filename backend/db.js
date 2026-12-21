@@ -90,6 +90,21 @@ function getByUuid(map, rawId) {
   return map.get(asUuid) || map.get(toPublicUserId(asUuid)) || null;
 }
 
+function encodeContactToEmail(contact, fallbackUuid) {
+  const clean = String(contact || '').trim();
+  if (clean.includes('@')) return clean.toLowerCase();
+  const normalizedPhone = clean.replace(/[^0-9+]/g, '');
+  if (normalizedPhone.length >= 8) return `phone.${normalizedPhone.replace(/^\+/, 'plus')}@unico.local`;
+  return `${fallbackUuid}@unico.local`;
+}
+
+function decodeEmailToContact(email) {
+  const raw = String(email || '').trim();
+  const m = raw.match(/^phone\.(plus)?([0-9]+)@unico\.local$/i);
+  if (m) return `${m[1] ? '+' : ''}${m[2]}`;
+  return raw;
+}
+
 function mapUserFromRow(row, verificationRow = null, signedCardUrl = null) {
   const isAdmin = row.role === 'admin';
   const roleLabel = isAdmin
@@ -103,7 +118,7 @@ function mapUserFromRow(row, verificationRow = null, signedCardUrl = null) {
     name: row.full_name,
     role: roleLabel,
     school: row.school_name || 'Chưa cập nhật trường',
-    contact: row.edu_email || row.email,
+    contact: row.edu_email || decodeEmailToContact(row.email),
     email: row.email,
     eduEmail: row.edu_email || null,
     verified: row.verification_status === 'verified',
@@ -401,8 +416,14 @@ export async function readRelationalDb() {
   const listingByUuid = new Map(listings.map((l) => [l._uuid, l]));
   const listingByLegacyId = new Map(listings.map((l) => [l.id, l]));
 
-  const orders = (orderRows || []).map((row) => mapOrderRow(row, listingByUuid, userByUuid));
-  const orderByUuid = new Map(orders.map((o) => [o._uuid, o]));
+  const allMappedOrders = (orderRows || []).map((row) => {
+    const isSynthetic = Boolean(
+      row.dispute_reason && String(row.dispute_reason).includes('"_syntheticDirectReview":true')
+    );
+    return { mapped: mapOrderRow(row, listingByUuid, userByUuid), isSynthetic };
+  });
+  const orderByUuid = new Map(allMappedOrders.map((entry) => [entry.mapped._uuid, entry.mapped]));
+  const orders = allMappedOrders.filter((entry) => !entry.isSynthetic).map((entry) => entry.mapped);
 
   const convById = new Map((convRows || []).map((c) => [c.id, c]));
   const messages = (msgRows || []).map((m) => {
@@ -466,7 +487,7 @@ export async function ensureUserInDb(userObj) {
   }
   const contact = String(userObj.contact || userObj.email || `${userObj.id}@unico.local`).trim();
   const isEdu = /\.edu(\.[a-z]{2})?$/i.test(contact);
-  const email = contact.includes('@') ? contact.toLowerCase() : `${userUuid}@unico.local`;
+  const email = encodeContactToEmail(contact, userUuid);
   const isAdmin = Boolean(userObj.isAdmin || String(userObj.role || '').toLowerCase().includes('admin') || String(userObj.role || '').toLowerCase().includes('quản trị'));
   const row = {
     id: userUuid,
@@ -498,7 +519,7 @@ export async function registerUserRelational({ id, name, role, school, contact, 
   const uUuid = toUuid('user', id || `u-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   const cleanContact = String(contact || '').trim();
   const isEdu = /\.edu(\.[a-z]{2})?$/i.test(cleanContact) || cleanContact.toLowerCase().endsWith('.edu.vn');
-  const email = cleanContact.includes('@') ? cleanContact.toLowerCase() : `${uUuid}@unico.local`;
+  const email = encodeContactToEmail(cleanContact, uUuid);
   const now = new Date().toISOString();
   const row = {
     id: uUuid,
@@ -563,9 +584,7 @@ export async function updateUserVerificationRelational(userId, { verified, revie
 export async function recordStudentVerification({ userId, name, role, school, contact, cardPath, verified, verifiedMethod, faceSimilarity = null }) {
   const uUuid = toUuid('user', userId);
   const isEdu = /\.edu(\.[a-z]{2})?$/i.test(String(contact || ''));
-  const email = String(contact || '').includes('@')
-    ? String(contact).trim().toLowerCase()
-    : `${uUuid}@unico.local`;
+  const email = encodeContactToEmail(contact, uUuid);
 
   const { data: existing } = await supabase
     .from('users')
@@ -914,7 +933,8 @@ export async function insertReviewRelational({ listingUuid, orderUuid, reviewerI
       payment_method: 'vietqr',
       is_escrow: false,
       escrow_status: 'none',
-      order_status: 'completed'
+      order_status: 'completed',
+      dispute_reason: JSON.stringify({ _syntheticDirectReview: true })
     });
   }
 

@@ -129,7 +129,7 @@ export default function AdminModerationPage({ onNotify }) {
   const pendingEkycUsers = useMemo(
     () =>
       managedUsers.filter(
-        (u) => !u.verified && (u.verifiedMethod === 'pending_review' || Boolean(u.cardImageUrl))
+        (u) => !u.verified && (u.verifiedMethod === 'pending_review' || u.verificationStatus === 'pending')
       ),
     [managedUsers]
   );
@@ -562,15 +562,17 @@ export default function AdminModerationPage({ onNotify }) {
                     </Link>
                     {canIntervene && (
                       <>
-                        <button
-                          type="button"
-                          disabled={busyKey === `adm-${ord.id}`}
-                          onClick={() => resolveOrderAsAdmin(ord, 'release')}
-                          className="inline-flex h-8 items-center gap-1 rounded-lg bg-positiveSoft px-2.5 text-[11px] font-medium text-positive hover:opacity-90 disabled:opacity-50"
-                        >
-                          <CheckCircle2 className="h-3.5 w-3.5" />
-                          <span>Giải ngân</span>
-                        </button>
+                        {ord.status !== 'awaiting_payment' && (
+                          <button
+                            type="button"
+                            disabled={busyKey === `adm-${ord.id}`}
+                            onClick={() => resolveOrderAsAdmin(ord, 'release')}
+                            className="inline-flex h-8 items-center gap-1 rounded-lg bg-positiveSoft px-2.5 text-[11px] font-medium text-positive hover:opacity-90 disabled:opacity-50"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" />
+                            <span>Giải ngân</span>
+                          </button>
+                        )}
                         <button
                           type="button"
                           disabled={busyKey === `adm-${ord.id}`}
@@ -578,7 +580,7 @@ export default function AdminModerationPage({ onNotify }) {
                           className="inline-flex h-8 items-center gap-1 rounded-lg bg-dangerSoft px-2.5 text-[11px] font-medium text-danger hover:opacity-90 disabled:opacity-50"
                         >
                           <RotateCcw className="h-3.5 w-3.5" />
-                          <span>Hoàn tiền</span>
+                          <span>{ord.status === 'awaiting_payment' ? 'Hủy đơn' : 'Hoàn tiền'}</span>
                         </button>
                       </>
                     )}

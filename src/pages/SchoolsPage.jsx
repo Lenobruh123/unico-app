@@ -122,13 +122,19 @@ export default function SchoolsPage({ onOpenChat, onNotify }) {
   }, [pool]);
 
   const filteredSchools = useMemo(() => {
-    const needle = search.trim().toLowerCase();
+    const norm = (str) =>
+      String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd');
+    const needle = norm(search).trim();
     return schoolSummaries.filter((s) => {
       if (levelFilter !=='all'&& s.level !== levelFilter) return false;
       if (!needle) return true;
       return (
-        s.name.toLowerCase().includes(needle) ||
-        s.topLocations.some((loc) => loc.toLowerCase().includes(needle))
+        norm(s.name).includes(needle) ||
+        s.topLocations.some((loc) => norm(loc).includes(needle))
       );
     });
   }, [schoolSummaries, search, levelFilter]);

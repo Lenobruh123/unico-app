@@ -506,14 +506,20 @@ export async function fetchListings({ type = 'all', q = '', category = 'all', so
       items = items.filter((item) => String(item.school || '').toLowerCase() === schoolNeedle);
     }
     if (q && String(q).trim()) {
-      const needle = String(q).trim().toLowerCase();
+      const norm = (s) =>
+        String(s || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/g, 'd');
+      const needle = norm(q).trim();
       items = items.filter(
         (item) =>
-          String(item.title || '').toLowerCase().includes(needle) ||
-          String(item.school || '').toLowerCase().includes(needle) ||
-          String(item.category || '').toLowerCase().includes(needle) ||
-          String(item.sellerName || '').toLowerCase().includes(needle) ||
-          String(item.description || '').toLowerCase().includes(needle)
+          norm(item.title).includes(needle) ||
+          norm(item.school).includes(needle) ||
+          norm(item.category).includes(needle) ||
+          norm(item.sellerName).includes(needle) ||
+          norm(item.description).includes(needle)
       );
     }
     if (sort === 'price-asc' || sort === 'price_asc') items.sort((a, b) => a.price - b.price);

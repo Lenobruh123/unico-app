@@ -569,7 +569,7 @@ export default function OrdersPage({ onNotify }) {
                         <div className="flex flex-col items-center gap-1.5 rounded-lg bg-white p-2.5 shrink-0">
                           {isDemoQr && (
                             <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                              QR mô phỏng KnosPay
+                              {isEscrow ? 'QR mô phỏng · KnosPay Escrow' : 'QR mô phỏng · VietQR Trực tiếp'}
                             </span>
                           )}
                           <img
@@ -597,7 +597,9 @@ export default function OrdersPage({ onNotify }) {
                         </span>
                       </div>
                       <p className="text-[11px] text-muted">
-                        Sau khi chuyển khoản, bấm nút xác nhận bên dưới để KnosPay chuyển sang trạng thái giữ tiền trung gian.
+                        {ord.paymentMode === 'knospay_escrow'
+                          ? 'Sau khi chuyển khoản, bấm nút xác nhận bên dưới để KnosPay chuyển sang trạng thái giữ tiền trung gian.'
+                          : 'Sau khi chuyển khoản, bấm nút xác nhận bên dưới để ghi nhận đã thanh toán trực tiếp cho người bán.'}
                       </p>
                     </div>
                   </div>

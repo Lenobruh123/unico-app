@@ -160,7 +160,14 @@ export function StoreProvider({ children }) {
     const activeType = filters?.type === 'favorites' ? 'all' : filters?.type || 'all';
     const activeCat = filters?.category || 'all';
     const activeSchool = filters?.school || 'all';
-    const q = String(filters?.q || '').trim().toLowerCase();
+    const normalizeSearch = (str) =>
+      String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/đ/g, 'd')
+        .trim();
+    const q = normalizeSearch(filters?.q);
     const sort = filters?.sort || 'newest';
 
     let items = allListings;
@@ -176,11 +183,11 @@ export function StoreProvider({ children }) {
     if (q) {
       items = items.filter(
         (item) =>
-          String(item.title || '').toLowerCase().includes(q) ||
-          String(item.category || '').toLowerCase().includes(q) ||
-          String(item.school || '').toLowerCase().includes(q) ||
-          String(item.sellerName || '').toLowerCase().includes(q) ||
-          String(item.description || '').toLowerCase().includes(q)
+          normalizeSearch(item.title).includes(q) ||
+          normalizeSearch(item.category).includes(q) ||
+          normalizeSearch(item.school).includes(q) ||
+          normalizeSearch(item.sellerName).includes(q) ||
+          normalizeSearch(item.description).includes(q)
       );
     }
     const sorted = [...items];

@@ -697,18 +697,24 @@ app.get('/api/listings', async (req, res, next) => {
       items = items.filter((item) => String(item.school || '').toLowerCase() === schoolNeedle);
     }
     if (q && String(q).trim()) {
-      const needle = String(q).trim().toLowerCase();
+      const norm = (s) =>
+        String(s || '')
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/đ/g, 'd');
+      const needle = norm(q).trim();
       items = items.filter((item) =>
-        String(item.title || '').toLowerCase().includes(needle) ||
-        String(item.school || '').toLowerCase().includes(needle) ||
-        String(item.category || '').toLowerCase().includes(needle) ||
-        String(item.sellerName || '').toLowerCase().includes(needle) ||
-        String(item.description || '').toLowerCase().includes(needle)
+        norm(item.title).includes(needle) ||
+        norm(item.school).includes(needle) ||
+        norm(item.category).includes(needle) ||
+        norm(item.sellerName).includes(needle) ||
+        norm(item.description).includes(needle)
       );
     }
 
-    if (sort === 'price-asc') items.sort((a, b) => a.price - b.price);
-    else if (sort === 'price-desc') items.sort((a, b) => b.price - a.price);
+    if (sort === 'price-asc' || sort === 'price_asc') items.sort((a, b) => a.price - b.price);
+    else if (sort === 'price-desc' || sort === 'price_desc') items.sort((a, b) => b.price - a.price);
     else if (sort === 'popular') items.sort((a, b) => (b.sold || 0) - (a.sold || 0));
     else items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
@@ -1545,6 +1551,8 @@ app.post('/api/reviews', requireAuth, writeRateLimiter, async (req, res, next) =
       order.reviewed = orderItemIds.length > 0 && orderItemIds.every((id) => order.reviewedItemIds.includes(id));
     } else if (!listing) {
       return res.status(404).json({ error: 'Không tìm thấy tin đăng để đánh giá.' });
+    } else if (listing.sellerId && isSameUserId(listing.sellerId, authUser.id)) {
+      return res.status(403).json({ error: 'Bạn không thể tự đánh giá tin đăng của chính mình.' });
     }
 
     const cleanName = String(authUser.name || 'Thành viên UniCo').trim();

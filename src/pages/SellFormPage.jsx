@@ -264,7 +264,7 @@ export default function SellFormPage({ onNotify }) {
     );
   }
 
-  if (isEditing && editingItem && editingItem.sellerId !== user.id) {
+  if (isEditing && editingItem && editingItem.sellerId !== user.id && !user?.isAdmin) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-12 text-center space-y-3">
         <h1 className="text-lg font-medium text-ink">Bạn không có quyền chỉnh sửa tin đăng này</h1>

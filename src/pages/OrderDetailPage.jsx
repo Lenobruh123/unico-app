@@ -796,7 +796,7 @@ export default function OrderDetailPage({ onNotify }) {
                   <div className="mx-auto flex w-fit flex-col items-center gap-2 rounded-xl bg-white p-3">
                     {isDemoQr && (
                       <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                        QR mô phỏng · KnosPay Escrow
+                        {isEscrow ? 'QR mô phỏng · KnosPay Escrow' : 'QR mô phỏng · VietQR Trực tiếp'}
                       </span>
                     )}
                     <img

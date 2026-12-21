@@ -435,7 +435,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                                     Đang chờ người mua xác nhận đã nhận để KnosPay giải ngân
                                   </span>
                                 )}
-                                {!isEscrow && (ord.status ==='paid'|| ord.status ==='confirmed_pickup') && (
+                                {!isEscrow && (ord.status === 'paid' || ord.status === 'confirmed_pickup' || ord.status === 'delivered') && (
                                   <button
                                     type="button"
                                     disabled={busyKey ===`order-${ord.id}`}

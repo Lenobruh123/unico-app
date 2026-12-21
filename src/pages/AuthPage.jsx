@@ -55,7 +55,8 @@ export default function AuthPage({ onNotify }) {
   } = useStore();
 
   const requestedTab = searchParams.get('tab');
-  const redirectPath = searchParams.get('redirect') || '';
+  const rawRedirect = searchParams.get('redirect') || '';
+  const redirectPath = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '';
 
   const [mode, setMode] = useState(() => (requestedTab === 'register' ? 'register' : 'login'));
   const [showPassword, setShowPassword] = useState(false);

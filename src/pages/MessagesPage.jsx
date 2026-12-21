@@ -156,6 +156,9 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
         if (requestedListingId && thread.listingId === requestedListingId) return true;
         if (!user) return false;
         if (user.id && thread.listing?.sellerId && thread.listing.sellerId === user.id) return true;
+        if (user.id && thread.messages.some((m) => m.senderId === user.id || m.buyerId === user.id || m.sellerId === user.id)) {
+          return true;
+        }
         if (currentUserNameLower) {
           return thread.messages.some((m) =>
             String(m.senderName || '').trim().toLowerCase().startsWith(currentUserNameLower)
@@ -579,9 +582,11 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
                             <span className="truncate text-sm font-medium text-ink">
-                              {activeItem?.sellerName ||'Trao đổi nội khu HSSV'}
+                              {activeThread.isMyShopListing
+                                ? (activeThread.messages.find((m) => m.senderRole === 'buyer')?.senderName || 'Khách hàng UniCo').replace(/\s*\([^)]*\)$/, '')
+                                : (activeItem?.sellerName || 'Trao đổi nội khu HSSV')}
                             </span>
-                            {activeItem?.verifiedSeller && (
+                            {!activeThread.isMyShopListing && activeItem?.verifiedSeller && (
                               <BadgeCheck className="h-4 w-4 shrink-0 text-positive" strokeWidth={1.6} />
                             )}
                           </div>
@@ -664,7 +669,7 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                     ) : (
                       activeThread.messages.map((m) => {
                         const isSellerMsg = m.senderRole === 'seller';
-                        const isMyMsg = m.senderRole === senderRole;
+                        const isMyMsg = m.senderId && user?.id ? m.senderId === user.id : m.senderRole === senderRole;
                         const parsed = parseStructuredMessage(m.text);
                         return (
                           <div

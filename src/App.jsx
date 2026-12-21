@@ -378,7 +378,7 @@ function UniCoShell() {
         onSelectItem={(item) => {
           if (item?.id) navigate(`/listing/${item.id}`);
         }}
-        onQuickOrder={(item) => setCheckoutItem(item)}
+        onQuickOrder={openCheckout}
         onNotify={notify}
       />
 
