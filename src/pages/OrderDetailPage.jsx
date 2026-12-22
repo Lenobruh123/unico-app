@@ -794,11 +794,6 @@ export default function OrderDetailPage({ onNotify }) {
                 const isDemoQr = Boolean(ord.paymentPayload.isDemo || ord.paymentPayload.unconfigured || !ord.paymentPayload.qrUrl);
                 return (
                   <div className="mx-auto flex w-fit flex-col items-center gap-2 rounded-xl bg-white p-3">
-                    {isDemoQr && (
-                      <span className="rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                        {isEscrow ? 'QR mô phỏng · KnosPay Escrow' : 'QR mô phỏng · VietQR Trực tiếp'}
-                      </span>
-                    )}
                     <img
                       src={qrSrc}
                       alt={`QR ${ord.orderCode}`}

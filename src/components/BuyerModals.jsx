@@ -546,11 +546,6 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
               const isDemoQr = Boolean(lastOrder.paymentPayload?.isDemo || lastOrder.paymentPayload?.unconfigured || !lastOrder.paymentPayload?.qrUrl);
               return (
                 <div className="flex flex-col items-center gap-2 rounded-xl bg-white p-3.5 text-[#14141A] shadow-sm">
-                  {isDemoQr && (
-                    <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-                      {isEscrowOrder ? 'QR mô phỏng · KnosPay Escrow' : 'QR mô phỏng · VietQR Trực tiếp'}
-                    </span>
-                  )}
                   <img src={qrSrc} alt={`QR ${lastOrder.orderCode}`} className="h-44 w-44 object-contain" />
                   <div className="text-center space-y-0.5">
                     <div className="text-xs font-medium">
