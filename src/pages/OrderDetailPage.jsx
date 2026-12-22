@@ -1,5 +1,6 @@
 import { normalizeAssetUrl } from '../services/api';
 import { useMemo, useState } from'react';
+import PaymentCountdown from '../components/PaymentCountdown';
 import { Link, useNavigate, useParams } from'react-router-dom';
 import {
   AlertTriangle,
@@ -101,7 +102,8 @@ export default function OrderDetailPage({ onNotify }) {
     allListings,
     handleConfirmPayment,
     handleUpdateOrderStatus,
-    handleCreateReview
+    handleCreateReview,
+    refreshAll
   } = useStore();
 
   const decodedId = orderId ? decodeURIComponent(orderId) : '';
@@ -785,6 +787,11 @@ export default function OrderDetailPage({ onNotify }) {
                   Mã QR thanh toán ({ord.paymentPayload.provider || ord.paymentMethod})
                 </h2>
               </div>
+              <PaymentCountdown
+                order={ord}
+                variant="banner"
+                onExpired={() => refreshAll().catch(() => {})}
+              />
               {(ord.paymentPayload.qrUrl || ord.paymentPayload.provider === 'VietQR') && (() => {
                 const transferContent = ord.paymentPayload.transferContent || `KNOSPAY ${ord.orderCode}`;
                 const amt = Math.max(1000, Math.round(Number(ord.totalAmount) || 0));

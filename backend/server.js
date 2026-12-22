@@ -182,16 +182,113 @@ function writeLocalFallbackDb(data) {
     .catch((err) => console.error('[UniCo Local DB] Ghi file thất bại:', err.message));
 }
 
+const PAYMENT_TIMEOUT_MS = 30 * 60 * 1000;
+let expireUnpaidPromise = null;
+
+function getOrderPaymentDeadline(ord) {
+  if (!ord || ord.status !== 'awaiting_payment') return null;
+  if (ord.paymentExpiresAt) {
+    const ts = new Date(ord.paymentExpiresAt).getTime();
+    if (Number.isFinite(ts) && ts > 0) return ts;
+  }
+  if (ord.paymentPayload?.expiresAt) {
+    const ts = new Date(ord.paymentPayload.expiresAt).getTime();
+    if (Number.isFinite(ts) && ts > 0) return ts;
+  }
+  const createdTs = new Date(ord.createdAt || 0).getTime();
+  if (!Number.isFinite(createdTs) || createdTs <= 0) return null;
+  return createdTs + PAYMENT_TIMEOUT_MS;
+}
+
+async function expireUnpaidOrders(db) {
+  if (!db || !Array.isArray(db.orders) || db.orders.length === 0) return db;
+  const nowMs = Date.now();
+  const expiredIndices = [];
+  for (let i = 0; i < db.orders.length; i += 1) {
+    const ord = db.orders[i];
+    const deadline = getOrderPaymentDeadline(ord);
+    if (deadline && deadline <= nowMs) {
+      expiredIndices.push(i);
+    }
+  }
+  if (expiredIndices.length === 0) return db;
+  if (expireUnpaidPromise) {
+    await expireUnpaidPromise;
+    return db;
+  }
+
+  expireUnpaidPromise = (async () => {
+    const nowIso = new Date().toISOString();
+    let changed = false;
+    for (const idx of expiredIndices) {
+      const ord = db.orders[idx];
+      if (!ord || ord.status !== 'awaiting_payment') continue;
+      const deadline = getOrderPaymentDeadline(ord);
+      if (!deadline || deadline > Date.now()) continue;
+
+      ord.status = 'cancelled';
+      ord.escrowStatus = 'none';
+      ord.updatedAt = nowIso;
+      ord.autoCancelledAt = nowIso;
+      ord.cancelReason = 'Quá hạn 30 phút chưa chuyển khoản thanh toán';
+      ord.statusHistory = Array.isArray(ord.statusHistory) ? [...ord.statusHistory] : [];
+      ord.statusHistory.push({
+        status: 'cancelled',
+        actorRole: 'system',
+        at: nowIso,
+        note: 'Hệ thống tự động hủy do quá hạn 30 phút chưa chuyển khoản'
+      });
+
+      if (!ord.stockRestored) {
+        for (const bought of ord.items || []) {
+          const found = (db.listings || []).find((l) => l.id === bought.id || l._uuid === bought.id);
+          if (found && found.type === '2hand') {
+            const nextStock = (typeof found.stock === 'number' ? found.stock : 0) + (Number(bought.qty) || 1);
+            found.stock = nextStock;
+            if (isSupabaseEnabled()) {
+              await updateListingRelational(found, { stock: nextStock });
+            }
+          }
+        }
+        ord.stockRestored = true;
+      }
+
+      if (isSupabaseEnabled()) {
+        await updateOrderRelational(ord);
+      }
+      changed = true;
+    }
+
+    if (changed && !isSupabaseEnabled()) {
+      writeLocalFallbackDb(db);
+    }
+  })()
+    .catch((err) => {
+      console.error('[UniCo Auto-Cancel] Lỗi tự hủy đơn quá hạn:', err.message);
+    })
+    .finally(() => {
+      expireUnpaidPromise = null;
+    });
+
+  await expireUnpaidPromise;
+  return db;
+}
+
 async function loadState({ fresh = false } = {}) {
   if (!isSupabaseEnabled()) {
-    return readLocalFallbackDb();
+    const localDb = readLocalFallbackDb();
+    await expireUnpaidOrders(localDb);
+    return localDb;
   }
   const now = Date.now();
   if (!fresh && cachedState && now - cachedStateAt < STATE_CACHE_TTL_MS) {
+    await expireUnpaidOrders(cachedState);
     return cachedState;
   }
   if (inflightStatePromise) {
-    return inflightStatePromise;
+    const data = await inflightStatePromise;
+    await expireUnpaidOrders(data);
+    return data;
   }
   inflightStatePromise = readRelationalDb()
     .then((data) => {
@@ -202,7 +299,9 @@ async function loadState({ fresh = false } = {}) {
     .finally(() => {
       inflightStatePromise = null;
     });
-  return inflightStatePromise;
+  const data = await inflightStatePromise;
+  await expireUnpaidOrders(data);
+  return data;
 }
 
 function resolveUserById(users, rawId) {
@@ -1112,10 +1211,16 @@ app.post('/api/orders', requireAuth, writeRateLimiter, async (req, res, next) =>
 
     const initialStatus =
       safePaymentMode === 'direct' && effectiveMethod === 'Campus COD' ? 'confirmed_pickup' : 'awaiting_payment';
+    const createdNowMs = Date.now();
+    const paymentExpiresAt =
+      initialStatus === 'awaiting_payment' ? new Date(createdNowMs + PAYMENT_TIMEOUT_MS).toISOString() : null;
+    if (paymentExpiresAt && paymentPayload && typeof paymentPayload === 'object') {
+      paymentPayload.expiresAt = paymentExpiresAt;
+    }
 
     const publicItems = verifiedItems.map(({ _uuid: _hidden, ...rest }) => rest);
     const order = {
-      id: `ord-${Date.now()}`,
+      id: `ord-${createdNowMs}`,
       orderCode,
       items: publicItems,
       sellerIds,
@@ -1126,6 +1231,7 @@ app.post('/api/orders', requireAuth, writeRateLimiter, async (req, res, next) =>
       escrowStatus: safePaymentMode === 'knospay_escrow' ? 'awaiting_deposit' : 'none',
       paymentMethod: effectiveMethod,
       paymentPayload,
+      paymentExpiresAt,
       buyerId: effectiveBuyerId,
       buyerName,
       buyerSchool,
@@ -1179,6 +1285,9 @@ app.post('/api/orders/:id/confirm-payment', requireAuth, writeRateLimiter, async
     const actorId = req.authUser.id;
     if (!ord.buyerId || !isSameUserId(actorId, ord.buyerId)) {
       return res.status(403).json({ error: 'Chỉ người mua của đơn hàng này mới có quyền xác nhận thanh toán.' });
+    }
+    if (ord.status === 'cancelled' && ord.autoCancelledAt) {
+      return res.status(400).json({ error: 'Đơn hàng đã tự động hủy do quá hạn 30 phút chưa chuyển khoản.' });
     }
     if (ord.status !== 'awaiting_payment' && !(ord.paymentMode === 'direct' && ord.status === 'confirmed_pickup')) {
       return res.status(400).json({ error: 'Đơn hàng không ở trạng thái chờ thanh toán.' });
@@ -1620,6 +1729,9 @@ app.use((err, _req, res, _next) => {
 
 app.listen(PORT, () => {
   console.log(`UniCo backend running at http://localhost:${PORT} (${isSupabaseEnabled() ? 'Supabase 7-table mode' : 'Local JSON mode'})`);
+  setInterval(() => {
+    loadState().catch(() => {});
+  }, 60 * 1000).unref?.();
   const keepAliveBase = String(process.env.RENDER_EXTERNAL_URL || process.env.KEEP_ALIVE_URL || '').trim().replace(/\/+$/, '');
   if (keepAliveBase) {
     const pingUrl = `${keepAliveBase}/api/ping`;

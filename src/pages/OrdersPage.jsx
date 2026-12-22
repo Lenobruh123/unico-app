@@ -1,5 +1,6 @@
 import { normalizeAssetUrl } from '../services/api';
 import { useEffect, useMemo, useState } from'react';
+import PaymentCountdown from '../components/PaymentCountdown';
 import { Link, useNavigate, useSearchParams } from'react-router-dom';
 import {
   AlertTriangle,
@@ -154,7 +155,8 @@ export default function OrdersPage({ onNotify }) {
     setWorkspaceMode,
     handleConfirmPayment,
     handleUpdateOrderStatus,
-    handleCreateReview
+    handleCreateReview,
+    refreshAll
   } = useStore();
 
   const highlightedOrderId = searchParams.get('orderId') ||'';
@@ -462,6 +464,13 @@ export default function OrdersPage({ onNotify }) {
                   </div>
 
                   <div className="flex items-center gap-2">
+                    {ord.status === 'awaiting_payment' && (
+                      <PaymentCountdown
+                        order={ord}
+                        variant="pill"
+                        onExpired={() => refreshAll().catch(() => {})}
+                      />
+                    )}
                     <span
                       className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-0.5 text-[11px] font-medium transition-colors duration-200 ${
                         STATUS_BADGE_STYLES[ord.status] ||'bg-surfaceAlt text-ink'
@@ -575,10 +584,11 @@ export default function OrdersPage({ onNotify }) {
                         </div>
                       );
                     })()}
-                    <div className="space-y-1.5 text-xs">
+                    <div className="space-y-1.5 text-xs flex-1">
                       <div className="font-medium text-ink">
                         Thông tin thanh toán ({ord.paymentPayload.provider || ord.paymentMethod})
                       </div>
+                      <PaymentCountdown order={ord} variant="banner" />
                       <div className="text-secondary">
                         Nội dung chuyển khoản:{' '}
                         <span className="font-mono font-medium text-ink">

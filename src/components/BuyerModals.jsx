@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from'react';
+import PaymentCountdown from './PaymentCountdown';
 import {
   Heart,
   Plus,
@@ -182,7 +183,8 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
     unverifiedOrderLimit,
     knosPayFeeRate,
     handleCheckoutOrder,
-    handleConfirmPayment
+    handleConfirmPayment,
+    refreshAll
   } = useStore();
 
   const [qty, setQty] = useState(1);
@@ -536,7 +538,23 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
               Cơ chế: <span className="font-medium text-ink">{lastOrder.paymentMode ==='knospay_escrow'? 'KnosPay Giữ tiền trung gian' : 'Thanh toán trực tiếp'}</span> · Kênh: <span className="font-medium text-ink">{lastOrder.paymentMethod}</span> · Tổng:{' '}
               <span className="font-mono font-medium tabular-nums text-ink">{Number(lastOrder.totalAmount).toLocaleString('vi-VN')}₫</span>
             </div>
-            {(lastOrder.paymentPayload?.qrUrl || lastOrder.paymentPayload?.provider === 'VietQR') && (() => {
+            {lastOrder.status === 'awaiting_payment' && (
+              <PaymentCountdown
+                order={lastOrder}
+                variant="banner"
+                onExpired={() => {
+                  setLastOrder((prev) => (prev ? { ...prev, status: 'cancelled' } : prev));
+                  if (onNotify) onNotify('Đơn hàng đã tự động hủy do quá hạn 30 phút chưa chuyển khoản');
+                  refreshAll().catch(() => {});
+                }}
+              />
+            )}
+            {lastOrder.status === 'cancelled' && (
+              <div className="rounded-lg bg-dangerSoft px-3 py-2 text-xs text-danger">
+                Đơn hàng đã tự động hủy do quá hạn 30 phút chưa chuyển khoản và tồn kho đã được hoàn lại.
+              </div>
+            )}
+            {lastOrder.status === 'awaiting_payment' && (lastOrder.paymentPayload?.qrUrl || lastOrder.paymentPayload?.provider === 'VietQR') && (() => {
               const isEscrowOrder = lastOrder.paymentMode === 'knospay_escrow';
               const transferContent = lastOrder.paymentPayload?.transferContent || `${isEscrowOrder ? 'KNOSPAY' : 'UNICO'} ${lastOrder.orderCode}`;
               const amt = Math.max(1000, Math.round(Number(lastOrder.totalAmount) || 0));
