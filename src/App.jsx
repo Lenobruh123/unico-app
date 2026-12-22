@@ -7,6 +7,7 @@ import Navbar from './components/Navbar';
 import LeftSidebar from './components/LeftSidebar';
 import Footer from './components/Footer';
 import MobileBottomNav from './components/MobileBottomNav';
+import ScrollToTopButton from './components/ScrollToTopButton';
 import AppPreloader from './components/AppPreloader';
 import { EASE_CRAFT } from './components/MotionPrimitives';
 import RouteErrorBoundary from './components/RouteErrorBoundary';
@@ -430,6 +431,7 @@ function UniCoShell() {
           </motion.div>
         )}
       </AnimatePresence>
+      {!isStandaloneAuth && <ScrollToTopButton />}
     </div>
   );
 }

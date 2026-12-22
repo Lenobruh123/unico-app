@@ -212,9 +212,9 @@ export default function LeftSidebar({ onOpenSell }) {
   return (
     <aside
       aria-label={isAdminModeActive ? 'Điều hướng Quản trị Admin' : 'Điều hướng chính'}
-      className="hidden lg:flex w-[224px] shrink-0 flex-col"
+      className="hidden lg:flex sticky top-[72px] self-start w-[224px] shrink-0 flex-col"
     >
-      <div className="sticky top-[72px] flex max-h-[calc(100svh-88px)] flex-col justify-between gap-4 overflow-y-auto no-scrollbar pb-4">
+      <div className="flex max-h-[calc(100svh-88px)] flex-col justify-between gap-4 overflow-y-auto no-scrollbar pb-4">
         <div className="space-y-4">
           {isAdminModeActive ? (
             <div className="rounded-2xl bg-surface/95 p-3 shadow-[var(--shadow-sm)] space-y-2">
