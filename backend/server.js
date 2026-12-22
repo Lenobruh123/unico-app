@@ -236,7 +236,6 @@ function filterOrdersForUser(orders, authUser) {
 
 function filterMessagesForUser(messages, listings, authUser) {
   if (!authUser) return [];
-  if (isAdminUser(authUser)) return messages;
   const listingSellerMap = new Map(listings.map((l) => [l.id, l.sellerId]));
   const nameLower = String(authUser.name || '').trim().toLowerCase();
   return messages.filter((m) => {

@@ -161,6 +161,8 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
         }
         if (currentUserNameLower) {
           return thread.messages.some((m) =>
+            !m.senderId &&
+            !m.buyerId &&
             String(m.senderName || '').trim().toLowerCase().startsWith(currentUserNameLower)
           );
         }
@@ -369,7 +371,7 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
         </div>
 
         <div className="flex items-center gap-2 text-xs">
-          {unreadMessagesCount > 0 && (
+          {allThreads.length > 0 && unreadMessagesCount > 0 && (
             <button
               type="button"
               onClick={() => {

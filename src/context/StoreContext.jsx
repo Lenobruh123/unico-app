@@ -603,9 +603,42 @@ export function StoreProvider({ children }) {
     [currentUserKey]
   );
 
+  const myMessages = useMemo(() => {
+    if (!isAuthenticated || !user) return [];
+    const listingSellerMap = new Map(allListings.map((item) => [item.id, item.sellerId]));
+    const currentUserNameLower = String(user?.name || '').trim().toLowerCase();
+    const myListingThreadIds = new Set();
+
+    for (const msg of messages) {
+      const lid = msg.listingId || 'general';
+      if (myListingThreadIds.has(lid)) continue;
+      if (user.id && listingSellerMap.get(lid) === user.id) {
+        myListingThreadIds.add(lid);
+        continue;
+      }
+      if (
+        user.id &&
+        (msg.senderId === user.id || msg.buyerId === user.id || msg.sellerId === user.id)
+      ) {
+        myListingThreadIds.add(lid);
+        continue;
+      }
+      if (
+        !msg.senderId &&
+        !msg.buyerId &&
+        currentUserNameLower &&
+        String(msg.senderName || '').trim().toLowerCase().startsWith(currentUserNameLower)
+      ) {
+        myListingThreadIds.add(lid);
+      }
+    }
+
+    return messages.filter((msg) => myListingThreadIds.has(msg.listingId || 'general'));
+  }, [messages, allListings, user, isAuthenticated]);
+
   const markAllThreadsAsRead = useCallback(() => {
     const now = Date.now();
-    const listingIds = Array.from(new Set(messages.map((m) => m.listingId || 'general')));
+    const listingIds = Array.from(new Set(myMessages.map((m) => m.listingId || 'general')));
     if (listingIds.length === 0) return;
     setReadThreadsByUser((prev) => {
       const userMap = { ...(prev[currentUserKey] || {}) };
@@ -617,7 +650,7 @@ export function StoreProvider({ children }) {
         [currentUserKey]: userMap
       };
     });
-  }, [currentUserKey, messages]);
+  }, [currentUserKey, myMessages]);
 
   async function handleSendMessage({ listingId, listingTitle, text }) {
     if (!isAuthenticated) {
@@ -695,7 +728,7 @@ export function StoreProvider({ children }) {
     const currentUserNameLower = String(user?.name || '').trim().toLowerCase();
 
     const counts = {};
-    for (const msg of messages) {
+    for (const msg of myMessages) {
       const lid = msg.listingId || 'general';
       const msgTime = new Date(msg.createdAt || 0).getTime();
       const lastRead = Number(userReadMap[lid] || 0);
@@ -715,7 +748,7 @@ export function StoreProvider({ children }) {
       }
     }
     return counts;
-  }, [messages, readThreadsByUser, currentUserKey, allListings, user, isAuthenticated]);
+  }, [myMessages, readThreadsByUser, currentUserKey, allListings, user, isAuthenticated]);
 
   const unreadMessagesCount = useMemo(
     () => Object.values(unreadByListing).reduce((sum, n) => sum + n, 0),
@@ -747,7 +780,7 @@ export function StoreProvider({ children }) {
     listings,
     allListings,
     orders: isAuthenticated ? orders : [],
-    messages: isAuthenticated ? messages : [],
+    messages: isAuthenticated ? myMessages : [],
     unreadByListing,
     unreadMessagesCount,
     markThreadAsRead,
