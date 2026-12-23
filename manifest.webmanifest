@@ -1,0 +1,21 @@
+{
+  "name": "UniCo — Chợ HSSV, Đồ 2hand, Dịch vụ & DIY",
+  "short_name": "UniCo",
+  "description": "Nền tảng giao dịch đồ 2hand, dịch vụ HSSV và quà DIY nội khu trường THPT & Đại học, bảo vệ bởi KnosPay.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F7F7FA",
+  "theme_color": "#14141A",
+  "lang": "vi",
+  "categories": ["shopping", "education", "lifestyle"],
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
