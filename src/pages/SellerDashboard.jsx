@@ -217,6 +217,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
           <AnalyticsBento
             mode="seller"
             orders={myOrders}
+            listings={myListings}
             listingsCount={myListings.length}
             knosPayFeeRate={knosPayFeeRate}
             platformKnosPayRevenue={platformKnosPayRevenue}

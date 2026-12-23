@@ -545,7 +545,7 @@ app.post('/api/auth/register', authRateLimiter, async (req, res, next) => {
     }
 
     const passwordHash = hashPassword(rawPassword);
-    const isEduEmail = /\.edu(\.[a-z]{2})?$/i.test(cleanContact) || needle.endsWith('.edu.vn');
+    const isEduEmail = /^[^\s@]+@[^\s@]+\.edu(\.[a-z]{2})?$/i.test(cleanContact);
     let createdUser;
 
     if (isSupabaseEnabled()) {
@@ -1171,8 +1171,13 @@ app.delete('/api/listings/:id', requireAuth, writeRateLimiter, async (req, res, 
       writeLocalFallbackDb(db);
     }
 
+    const rawImages = [target.image, ...(Array.isArray(target.images) ? target.images : [])];
     const imagesToRemove = Array.from(
-      new Set([target.image, ...(Array.isArray(target.images) ? target.images : [])].filter(Boolean))
+      new Set(
+        rawImages
+          .map((entry) => (typeof entry === 'string' ? entry : entry?.url || entry?.path || ''))
+          .filter(Boolean)
+      )
     );
     await Promise.all(imagesToRemove.map((imgUrl) => removeListingImage(imgUrl)));
     return res.json({ deleted: true, id: target.id });

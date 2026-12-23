@@ -4,6 +4,7 @@ import { useStore } from '../context/StoreContext';
 
 const ROLE_OPTIONS = [
   'Học sinh THPT',
+  'Sinh viên ĐH-CĐ',
   'Sinh viên Đại học / Cao đẳng',
   'Cựu học sinh / Cựu sinh viên',
   'Thành viên UniCo'

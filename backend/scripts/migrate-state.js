@@ -198,7 +198,7 @@ async function migrate() {
   for (const u of rawUsers) {
     const id = toUuid('user', u.id);
     const contact = String(u.contact || u.email || '').trim();
-    const isEdu = /\.edu(\.[a-z]{2})?$/i.test(contact);
+    const isEdu = /^[^\s@]+@[^\s@]+\.edu(\.[a-z]{2})?$/i.test(String(contact || '').trim());
     const verified = Boolean(u.verified || u.verification_status === 'verified');
 
     usersMap.set(id, {

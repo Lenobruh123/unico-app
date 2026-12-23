@@ -660,7 +660,8 @@ export default function AnalyticsBento({
         </div>
       </div>
 
-      {/* Tier 3: Campus ESG Impact & Student Savings */}
+      {/* Tier 3: Campus ESG Impact & Student Savings (Admin & Seller Dashboard only) */}
+      {isSeller && (
       <div className="rounded-xl bg-surface p-4 sm:p-5 shadow-[var(--shadow-sm)] space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -722,6 +723,7 @@ export default function AnalyticsBento({
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

@@ -486,7 +486,7 @@ export async function ensureUserInDb(userObj) {
     return { ...userObj, id: userUuid };
   }
   const contact = String(userObj.contact || userObj.email || `${userObj.id}@unico.local`).trim();
-  const isEdu = /\.edu(\.[a-z]{2})?$/i.test(contact);
+  const isEdu = /^[^\s@]+@[^\s@]+\.edu(\.[a-z]{2})?$/i.test(contact);
   const email = encodeContactToEmail(contact, userUuid);
   const isAdmin = Boolean(userObj.isAdmin || String(userObj.role || '').toLowerCase().includes('admin') || String(userObj.role || '').toLowerCase().includes('quản trị'));
   const row = {
@@ -518,7 +518,7 @@ export async function ensureUserInDb(userObj) {
 export async function registerUserRelational({ id, name, role, school, contact, passwordHash, isAdmin = false, verified = false }) {
   const uUuid = toUuid('user', id || `u-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   const cleanContact = String(contact || '').trim();
-  const isEdu = /\.edu(\.[a-z]{2})?$/i.test(cleanContact) || cleanContact.toLowerCase().endsWith('.edu.vn');
+  const isEdu = /^[^\s@]+@[^\s@]+\.edu(\.[a-z]{2})?$/i.test(cleanContact);
   const email = encodeContactToEmail(cleanContact, uUuid);
   const now = new Date().toISOString();
   const row = {
@@ -607,7 +607,7 @@ export async function updateUserPasswordRelational(userId, passwordHash) {
 
 export async function recordStudentVerification({ userId, name, role, school, contact, cardPath, verified, verifiedMethod, faceSimilarity = null }) {
   const uUuid = toUuid('user', userId);
-  const isEdu = /\.edu(\.[a-z]{2})?$/i.test(String(contact || ''));
+  const isEdu = /^[^\s@]+@[^\s@]+\.edu(\.[a-z]{2})?$/i.test(String(contact || '').trim());
   const email = encodeContactToEmail(contact, uUuid);
 
   const { data: existing } = await supabase
