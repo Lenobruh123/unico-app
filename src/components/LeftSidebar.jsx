@@ -16,11 +16,12 @@ import {
   ClipboardList,
   UserCheck,
   FileSearch,
-  ArrowLeftRight
+  ArrowLeftRight,
+  X
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
-export default function LeftSidebar({ onOpenSell }) {
+export default function LeftSidebar({ onOpenSell, navbarHidden = false, variant = 'inline', onCloseDrawer }) {
   const location = useLocation();
   const navigate = useNavigate();
   const {
@@ -209,12 +210,43 @@ export default function LeftSidebar({ onOpenSell }) {
 
   const navGroups = isAdminModeActive ? adminNavGroups : userNavGroups;
 
+  const isDrawer = variant === 'drawer';
+  const handleAction = (fn) => () => {
+    fn?.();
+    if (isDrawer) onCloseDrawer?.();
+  };
+
   return (
     <aside
       aria-label={isAdminModeActive ? 'Điều hướng Quản trị Admin' : 'Điều hướng chính'}
-      className="hidden lg:flex sticky top-[72px] self-start w-[224px] shrink-0 flex-col"
+      className={
+        isDrawer
+          ? 'flex h-full w-[264px] max-w-[85vw] flex-col bg-canvas p-4 shadow-[var(--shadow-float)]'
+          : `hidden lg:flex sticky self-start w-[224px] shrink-0 flex-col transition-[top] duration-200 ease-out ${navbarHidden ? 'top-4' : 'top-[72px]'}`
+      }
     >
-      <div className="flex max-h-[calc(100svh-88px)] flex-col justify-between gap-4 overflow-y-auto no-scrollbar pb-4">
+      {isDrawer && (
+        <div className="mb-3 flex items-center justify-between px-1">
+          <span className="text-xs font-semibold uppercase tracking-wider text-muted">Mục lục UniCo</span>
+          <button
+            type="button"
+            onClick={onCloseDrawer}
+            aria-label="Đóng mục lục"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-surfaceAlt text-secondary hover:text-ink transition-colors"
+          >
+            <X className="h-4 w-4" strokeWidth={1.7} />
+          </button>
+        </div>
+      )}
+      <div
+        className={`flex flex-col justify-between gap-4 overflow-y-auto no-scrollbar pb-4 ${
+          isDrawer
+            ? 'flex-1'
+            : navbarHidden
+              ? 'max-h-[calc(100svh-32px)]'
+              : 'max-h-[calc(100svh-88px)]'
+        }`}
+      >
         <div className="space-y-4">
           {isAdminModeActive ? (
             <div className="rounded-2xl bg-surface/95 p-3 shadow-[var(--shadow-sm)] space-y-2">
@@ -242,7 +274,7 @@ export default function LeftSidebar({ onOpenSell }) {
           ) : (
             <button
               type="button"
-              onClick={onOpenSell}
+              onClick={handleAction(onOpenSell)}
               className="flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-accent px-3.5 text-xs font-medium text-white shadow-[var(--shadow-sm)] hover:bg-accentHover dark:bg-ink dark:text-canvas dark:hover:bg-ink/90 transition-colors duration-150 ease-unslop active:scale-[0.98]"
             >
               <Plus className="h-4 w-4" strokeWidth={2} />
@@ -262,7 +294,7 @@ export default function LeftSidebar({ onOpenSell }) {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={item.onClick}
+                      onClick={handleAction(item.onClick)}
                       aria-current={item.active ? 'page' : undefined}
                       className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-medium transition-colors duration-150 ${item.active
                         ? 'bg-ink text-canvas shadow-[var(--shadow-sm)]'

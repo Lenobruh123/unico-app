@@ -31,7 +31,8 @@ export default class RouteErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <div className="mx-auto my-8 max-w-md rounded-2xl border border-borderSubtle bg-surface p-6 text-center shadow-[var(--shadow-sm)] space-y-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-canvas px-4 py-10">
+        <div className="w-full max-w-md rounded-2xl bg-surface p-7 sm:p-8 text-center shadow-[var(--shadow-float)] space-y-4">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
             <AlertTriangle className="h-6 w-6" strokeWidth={1.75} />
           </div>
@@ -64,6 +65,7 @@ export default class RouteErrorBoundary extends Component {
               Về trang chủ
             </button>
           </div>
+        </div>
         </div>
       );
     }

@@ -9,7 +9,8 @@ import {
   Rows3,
   Heart,
   School,
-  ArrowUpDown
+  ArrowUpDown,
+  Clock
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import ProductCard from '../components/ProductCard';
@@ -72,6 +73,8 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
     isAuthenticated,
     listings,
     allListings,
+    recentlyViewedListings,
+    clearRecentlyViewed,
     loading,
     filters,
     setFilters,
@@ -442,6 +445,47 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
           </div>
         )}
       </section>
+
+      {!loading && recentlyViewedListings.length > 0 && (
+        <section className="mt-6 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <div className="inline-flex items-center gap-2 text-xs sm:text-sm font-medium text-ink">
+              <Clock className="h-4 w-4 text-muted" strokeWidth={1.6} />
+              <span>Đã xem gần đây</span>
+              <span className="font-mono text-[11px] text-muted tabular-nums">
+                ({recentlyViewedListings.length})
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                clearRecentlyViewed();
+                onNotify?.('Đã xóa lịch sử sản phẩm đã xem');
+              }}
+              className="text-[11px] font-medium text-muted hover:text-ink transition-colors"
+            >
+              Xóa lịch sử
+            </button>
+          </div>
+          <div className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory">
+            {recentlyViewedListings.slice(0, 8).map((recent) => (
+              <div key={`recent-${recent.id}`} className="w-44 sm:w-52 shrink-0 snap-start">
+                <ProductCard
+                  item={recent}
+                  compact
+                  isLiked={isFavorite(recent.id)}
+                  onSelect={onSelectListing}
+                  onContact={onOpenChat}
+                  onToggleFavorite={(prod) => {
+                    const res = toggleFavorite(prod);
+                    if (onNotify && res?.message) onNotify(res.message);
+                  }}
+                />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

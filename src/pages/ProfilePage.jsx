@@ -20,6 +20,7 @@ import {
 import { useStore } from'../context/StoreContext';
 import ProductCard from'../components/ProductCard';
 import StudentVerifyPanel from'../components/StudentVerifyPanel';
+import AccountSettingsPanel from'../components/AccountSettingsPanel';
 
 const VERIFY_METHOD_LABELS = {
   edu_email: 'Email học đường (.edu / .edu.vn)',
@@ -310,6 +311,8 @@ export default function ProfilePage({ onOpenChat, onNotify }) {
           }
         }}
       />
+
+      <AccountSettingsPanel onNotify={onNotify} />
 
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div className="lg:col-span-7 rounded-2xl bg-surface p-5 space-y-3.5 shadow-[var(--shadow-sm)]">

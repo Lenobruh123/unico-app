@@ -11,6 +11,7 @@
     "server:sync": "node backend/scripts/sync-local-snapshot.mjs",
     "server:local": "UNICO_LOCAL_MODE=1 node backend/server.js",
     "start:all": "concurrently \"npm run server\" \"npm run dev\"",
+    "test": "node backend/scripts/e2e-verify.mjs",
     "deploy": "vite build && gh-pages -d dist"
   },
   "dependencies": {

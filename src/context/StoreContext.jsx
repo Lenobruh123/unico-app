@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import useViewport from '../hooks/useViewport';
 import {
+  changeMyPassword,
   checkBackendHealth,
   clearAuthToken,
   confirmOrderPayment,
@@ -20,6 +21,7 @@ import {
   registerAccount,
   sendMessage,
   updateListing,
+  updateMyProfile,
   updateOrderStatus,
   verifyStudentAccount
 } from '../services/api';
@@ -27,6 +29,8 @@ import {
 const StoreContext = createContext(null);
 
 const READ_THREADS_KEY = 'unico_read_threads_v1';
+const RECENTLY_VIEWED_KEY = 'unico_recently_viewed_v1';
+const DISMISSED_NOTIFS_KEY = 'unico_dismissed_notifs_v1';
 
 function safeStorageGet(key, fallback = null) {
   try {
@@ -319,19 +323,36 @@ export function StoreProvider({ children }) {
         return;
       }
 
+      if (info.isWakeup && !info.permissionDenied) {
+        setBackendStatus((prev) => (prev === 'online' ? 'online' : 'waking'));
+        await refreshReviews();
+        let attempts = 0;
+        const pollWakeup = async () => {
+          if (cancelled) return;
+          attempts += 1;
+          const retryInfo = await checkBackendHealth({ quick: true });
+          if (cancelled) return;
+          if (retryInfo.ok) {
+            setUnverifiedOrderLimit(retryInfo.unverifiedOrderLimit);
+            setKnosPayFeeRate(retryInfo.knosPayFeeRate);
+            setBackendStatus('online');
+            await verifySession();
+            if (cancelled) return;
+            await refreshAll();
+            return;
+          }
+          if (attempts >= 12) {
+            setBackendStatus('offline');
+            return;
+          }
+          recoveryTimer = setTimeout(pollWakeup, 4000);
+        };
+        recoveryTimer = setTimeout(pollWakeup, 4000);
+        return;
+      }
+
       setBackendStatus((prev) => (prev === 'online' ? 'online' : 'offline'));
       await refreshReviews();
-
-      if (info.isWakeup && !info.permissionDenied) {
-        recoveryTimer = setTimeout(async () => {
-          const retryInfo = await checkBackendHealth({ quick: true });
-          if (cancelled || !retryInfo.ok) return;
-          setBackendStatus('online');
-          await verifySession();
-          if (cancelled) return;
-          await refreshAll();
-        }, 15000);
-      }
     }
 
     initBackend();
@@ -339,6 +360,20 @@ export function StoreProvider({ children }) {
       cancelled = true;
       if (recoveryTimer) clearTimeout(recoveryTimer);
     };
+  }, []);
+
+  const retryBackendConnection = useCallback(async () => {
+    setBackendStatus('connecting');
+    const info = await checkBackendHealth({ quick: true });
+    if (info.ok) {
+      setUnverifiedOrderLimit(info.unverifiedOrderLimit);
+      setKnosPayFeeRate(info.knosPayFeeRate);
+      setBackendStatus('online');
+      await refreshAll();
+      return true;
+    }
+    setBackendStatus(info.isWakeup && !info.permissionDenied ? 'waking' : 'offline');
+    return false;
   }, []);
 
   useEffect(() => {
@@ -755,6 +790,153 @@ export function StoreProvider({ children }) {
     [unreadByListing]
   );
 
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState(() => {
+    try {
+      const raw = JSON.parse(safeStorageGet(RECENTLY_VIEWED_KEY, '[]') || '[]');
+      return Array.isArray(raw) ? raw.filter((x) => typeof x === 'string').slice(0, 12) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const [dismissedNotifIds, setDismissedNotifIds] = useState(() => {
+    try {
+      const raw = JSON.parse(safeStorageGet(DISMISSED_NOTIFS_KEY, '[]') || '[]');
+      return Array.isArray(raw) ? raw.filter((x) => typeof x === 'string').slice(0, 100) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const trackRecentlyViewed = useCallback((listingId) => {
+    if (!listingId) return;
+    setRecentlyViewedIds((prev) => {
+      const next = [listingId, ...prev.filter((id) => id !== listingId)].slice(0, 12);
+      safeStorageSet(RECENTLY_VIEWED_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const clearRecentlyViewed = useCallback(() => {
+    setRecentlyViewedIds([]);
+    safeStorageRemove(RECENTLY_VIEWED_KEY);
+  }, []);
+
+  const recentlyViewedListings = useMemo(() => {
+    if (recentlyViewedIds.length === 0) return [];
+    const byId = new Map(allListings.map((item) => [item.id, item]));
+    return recentlyViewedIds.map((id) => byId.get(id)).filter(Boolean);
+  }, [allListings, recentlyViewedIds]);
+
+  async function handleUpdateProfile({ name, role, school }) {
+    if (!isAuthenticated) {
+      throw new Error('Vui lòng đăng nhập để cập nhật hồ sơ.');
+    }
+    const res = await updateMyProfile({ name, role, school });
+    if (res?.user) {
+      setUser(res.user);
+      safeStorageSet('unico_user', JSON.stringify(res.user));
+    }
+    return res;
+  }
+
+  async function handleChangePassword({ currentPassword, newPassword }) {
+    if (!isAuthenticated) {
+      throw new Error('Vui lòng đăng nhập để đổi mật khẩu.');
+    }
+    return changeMyPassword({ currentPassword, newPassword });
+  }
+
+  const notifications = useMemo(() => {
+    if (!isAuthenticated || !user) return [];
+    const dismissedSet = new Set(dismissedNotifIds);
+    const list = [];
+
+    const unreadEntries = Object.entries(unreadByListing).filter(([, count]) => count > 0);
+    for (const [lid, count] of unreadEntries.slice(0, 5)) {
+      const item = allListings.find((x) => x.id === lid);
+      const id = `msg-${lid}-${count}`;
+      list.push({
+        id,
+        type: 'message',
+        title: `${count} tin nhắn mới`,
+        body: item ? `Về tin ${item.title}` : 'Bạn có tin nhắn mới trong hộp thư UniCo',
+        to: lid !== 'general' ? `/messages?listingId=${encodeURIComponent(lid)}` : '/messages',
+        read: dismissedSet.has(id),
+        createdAt: new Date().toISOString()
+      });
+    }
+
+    const activeUserOrders = orders
+      .filter((ord) => !ord._syntheticDirectReview && (ord.buyerId === user.id || ord.sellerId === user.id))
+      .filter((ord) => ['awaiting_payment', 'escrow_holding', 'delivered', 'disputed'].includes(ord.status))
+      .slice(0, 6);
+
+    for (const ord of activeUserOrders) {
+      const isSeller = ord.sellerId === user.id;
+      const statusText =
+        ord.status === 'awaiting_payment'
+          ? isSeller ? 'Khách đang chờ thanh toán' : 'Cần thanh toán đơn hàng trong 30 phút'
+          : ord.status === 'escrow_holding'
+            ? isSeller ? 'KnosPay đang giữ tiền — chuẩn bị giao hàng' : 'KnosPay đang giữ tiền an toàn'
+            : ord.status === 'delivered'
+              ? isSeller ? 'Đã giao — chờ người mua xác nhận' : 'Người bán đã giao — kiểm tra & xác nhận'
+              : 'Đơn đang có khiếu nại cần trọng tài hỗ trợ';
+      const id = `ord-${ord.id}-${ord.status}`;
+      list.push({
+        id,
+        type: ord.status === 'disputed' ? 'warning' : 'order',
+        title: `Đơn #${ord.orderCode || ord.id.slice(-6)}`,
+        body: statusText,
+        to: `/orders/${encodeURIComponent(ord.id)}`,
+        read: dismissedSet.has(id),
+        createdAt: ord.updatedAt || ord.createdAt || new Date().toISOString()
+      });
+    }
+
+    if (!user.verified) {
+      const id = `ekyc-unverified-${user.id}`;
+      list.push({
+        id,
+        type: 'verify',
+        title: user.verifiedMethod === 'pending_review' ? 'Hồ sơ eKYC đang chờ duyệt' : 'Xác thực HSSV để mở khóa đăng bán',
+        body: user.verifiedMethod === 'pending_review'
+          ? 'Quản trị viên sẽ duyệt thẻ HSSV của bạn trong thời gian sớm nhất.'
+          : 'Xác thực bằng email .edu hoặc thẻ HSSV để đăng tin và mua đơn trên 200.000₫.',
+        to: '/profile?section=verify',
+        read: dismissedSet.has(id),
+        createdAt: user.createdAt || new Date().toISOString()
+      });
+    }
+
+    return list;
+  }, [isAuthenticated, user, unreadByListing, allListings, orders, dismissedNotifIds]);
+
+  const unreadNotificationsCount = useMemo(
+    () => notifications.filter((n) => !n.read).length,
+    [notifications]
+  );
+
+  const markNotificationRead = useCallback((notifId) => {
+    if (!notifId) return;
+    setDismissedNotifIds((prev) => {
+      if (prev.includes(notifId)) return prev;
+      const next = [notifId, ...prev].slice(0, 100);
+      safeStorageSet(DISMISSED_NOTIFS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, []);
+
+  const markAllNotificationsRead = useCallback(() => {
+    const ids = notifications.map((n) => n.id);
+    if (ids.length === 0) return;
+    setDismissedNotifIds((prev) => {
+      const next = Array.from(new Set([...ids, ...prev])).slice(0, 100);
+      safeStorageSet(DISMISSED_NOTIFS_KEY, JSON.stringify(next));
+      return next;
+    });
+  }, [notifications]);
+
   const favoriteIdSet = useMemo(() => new Set(favoriteIds), [favoriteIds]);
   const favorites = useMemo(() => {
     const byId = new Map(allListings.map((item) => [item.id, item]));
@@ -775,6 +957,7 @@ export function StoreProvider({ children }) {
     setWorkspaceMode,
     backendStatus,
     backendOnline,
+    retryBackendConnection,
     unverifiedOrderLimit,
     knosPayFeeRate,
     listings,
@@ -805,7 +988,16 @@ export function StoreProvider({ children }) {
     setAdminMode,
     handleRegisterAccount,
     handleLoginAccount,
+    handleUpdateProfile,
+    handleChangePassword,
     logoutUser,
+    recentlyViewedListings,
+    trackRecentlyViewed,
+    clearRecentlyViewed,
+    notifications,
+    unreadNotificationsCount,
+    markNotificationRead,
+    markAllNotificationsRead,
     handleCreateListing,
     handleUpdateListing,
     handleDeleteListing,

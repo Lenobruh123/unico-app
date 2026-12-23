@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from'react';
 import { Link, useNavigate, useParams } from'react-router-dom';
-import { ArrowLeft, Eye, ImagePlus, ShieldCheck, Sparkles, Upload } from'lucide-react';
+import { ArrowLeft, Eye, ImagePlus, ShieldCheck, Sparkles, Star, Upload, X } from'lucide-react';
 import { useStore } from'../context/StoreContext';
 import ProductCard from'../components/ProductCard';
+import { suggestPriceRange } from'../utils/trustAndPricing';
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg','image/png','image/webp','image/gif'];
 const MAX_IMAGE_SIZE = 5 * 1024 * 1024;
@@ -61,7 +62,8 @@ export default function SellFormPage({ onNotify }) {
   );
 
   const [form, setForm] = useState(EMPTY_LISTING_FORM);
-  const [imagePreviewUrl, setImagePreviewUrl] = useState('');
+  const [existingImages, setExistingImages] = useState([]);
+  const [newImageEntries, setNewImageEntries] = useState([]);
   const [imageFileError, setImageFileError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
@@ -102,23 +104,45 @@ export default function SellFormPage({ onNotify }) {
         customizable: d.customizable ||'Có nhận làm theo mẫu',
         material: d.material ||'Nguyên liệu thủ công HSSV'
       });
+      const initialImgs = Array.isArray(editingItem.images) && editingItem.images.length > 0
+        ? editingItem.images.map((x) => (typeof x === 'string' ? x : x?.url)).filter(Boolean)
+        : editingItem.image
+          ? [editingItem.image]
+          : [];
+      setExistingImages(initialImgs.slice(0, 4));
+      setNewImageEntries([]);
     } else if (!isEditing) {
       setForm({
         ...EMPTY_LISTING_FORM,
         school: user?.school ||''
       });
+      setExistingImages([]);
+      setNewImageEntries([]);
     }
   }, [isEditing, editingItem, user?.school]);
 
   useEffect(() => {
-    if (!form.imageFile) {
-      setImagePreviewUrl('');
-      return;
-    }
-    const url = URL.createObjectURL(form.imageFile);
-    setImagePreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [form.imageFile]);
+    return () => {
+      newImageEntries.forEach((entry) => {
+        if (entry?.previewUrl) URL.revokeObjectURL(entry.previewUrl);
+      });
+    };
+  }, [newImageEntries]);
+
+  const priceSuggestion = useMemo(
+    () =>
+      suggestPriceRange({
+        listings: pool,
+        type: form.type,
+        category: form.category,
+        condition: form.condition,
+        excludeId: editingItem?.id || null
+      }),
+    [pool, form.type, form.category, form.condition, editingItem?.id]
+  );
+
+  const totalImageCount = existingImages.length + newImageEntries.length;
+  const coverPreviewUrl = existingImages[0] || newImageEntries[0]?.previewUrl || '';
 
   function handleTypeChange(nextType) {
     const defaultCategory =
@@ -183,10 +207,11 @@ export default function SellFormPage({ onNotify }) {
       verifiedSeller: Boolean(user?.verified),
       avgRating: editingItem?.avgRating || 5.0,
       stock: parsedStock,
-      image: imagePreviewUrl || editingItem?.image ||'./products/prod-01.jpg',
+      image: coverPreviewUrl || editingItem?.image ||'./products/prod-01.jpg',
+      images: [...existingImages, ...newImageEntries.map((e) => e.previewUrl)],
       details: buildDetailsByType()
     };
-  }, [form, imagePreviewUrl, editingItem, user]);
+  }, [form, coverPreviewUrl, existingImages, newImageEntries, editingItem, user]);
 
   async function onSubmit(e) {
     e.preventDefault();
@@ -215,7 +240,8 @@ export default function SellFormPage({ onNotify }) {
         location: form.location,
         condition: form.condition,
         description: form.description,
-        imageFile: form.imageFile,
+        imageFiles: newImageEntries.map((e) => e.file),
+        ...(isEditing ? { existingImages } : {}),
         details
       };
 
@@ -368,6 +394,34 @@ export default function SellFormPage({ onNotify }) {
               />
             </div>
           </div>
+
+          {priceSuggestion ? (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-positiveSoft/70 px-3.5 py-2.5 text-[11px]">
+              <div className="flex items-center gap-2 min-w-0 text-ink">
+                <Sparkles className="h-3.5 w-3.5 shrink-0 text-positive" strokeWidth={1.8} />
+                <span className="leading-snug">
+                  Gợi ý giá tham chiếu:{' '}
+                  <span className="font-mono font-semibold tabular-nums">
+                    {priceSuggestion.min.toLocaleString('vi-VN')}₫ – {priceSuggestion.max.toLocaleString('vi-VN')}₫
+                  </span>{' '}
+                  <span className="text-secondary">
+                    (trung vị {priceSuggestion.median.toLocaleString('vi-VN')}₫ · {priceSuggestion.sampleCount} tin {priceSuggestion.scopeLabel})
+                  </span>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setForm((prev) => ({ ...prev, price: String(priceSuggestion.recommended) }))}
+                className="inline-flex h-7 shrink-0 items-center rounded-lg bg-surface px-2.5 font-mono text-[11px] font-medium text-positive shadow-sm hover:bg-positive hover:text-white transition-colors"
+              >
+                Áp dụng {priceSuggestion.recommended.toLocaleString('vi-VN')}₫
+              </button>
+            </div>
+          ) : (
+            <div className="rounded-xl bg-surfaceAlt/60 px-3.5 py-2 text-[11px] text-muted">
+              Gợi ý giá: chưa đủ dữ liệu tin đăng cùng nhóm (cần tối thiểu 2 tin) để tính khoảng giá tham chiếu.
+            </div>
+          )}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -522,53 +576,128 @@ export default function SellFormPage({ onNotify }) {
             </div>
           )}
 
-          <div className="space-y-2">
-            <label className="block font-medium text-secondary">
-              {isEditing
-                ? 'Đổi ảnh minh họa mới (JPG, PNG, WEBP, GIF, tối đa 5MB)'
-                : 'Ảnh minh họa (JPG, PNG, WEBP, GIF, tối đa 5MB)'}
-            </label>
-            <div className="flex flex-wrap items-center gap-3">
-              <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-surfaceAlt px-3.5 text-xs font-medium text-ink hover:bg-surface transition-colors">
-                <Upload className="h-3.5 w-3.5" strokeWidth={1.6} />
-                <span>{form.imageFile ? 'Chọn ảnh khác' : 'Tải ảnh sản phẩm'}</span>
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0] || null;
-                    const check = validateImageFile(file);
-                    if (!check.ok) {
-                      setImageFileError(check.error);
-                      setForm((prev) => ({ ...prev, imageFile: null }));
-                      e.target.value ='';
-                      if (onNotify) onNotify(check.error);
-                      return;
-                    }
-                    setImageFileError('');
-                    setForm((prev) => ({ ...prev, imageFile: file }));
-                  }}
-                  className="hidden"
-                />
+          <div className="space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <label className="block font-medium text-secondary">
+                Ảnh minh họa ({totalImageCount}/4 ảnh · JPG, PNG, WEBP, tối đa 5MB/ảnh)
               </label>
-              {form.imageFile && (
-                <div className="flex items-center gap-2 text-xs text-muted">
-                  <span className="truncate max-w-[200px] text-ink font-medium">
-                    {form.imageFile.name}
-                  </span>
-                  <span className="font-mono tabular-nums">
-                    ({((form.imageFile.size || 0) / 1024).toFixed(0)} KB)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setForm((prev) => ({ ...prev, imageFile: null }))}
-                    className="text-danger hover:underline"
-                  >
-                    Bỏ ảnh
-                  </button>
-                </div>
+              {totalImageCount > 0 && (
+                <span className="text-[11px] text-muted">Ảnh đầu tiên làm ảnh bìa</span>
               )}
             </div>
+            <div className="flex flex-wrap items-center gap-3">
+              {totalImageCount < 4 && (
+                <label className="inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg bg-surfaceAlt px-3.5 text-xs font-medium text-ink hover:bg-accentSoft transition-colors">
+                  <Upload className="h-3.5 w-3.5" strokeWidth={1.6} />
+                  <span>{totalImageCount > 0 ? `Thêm ảnh (${4 - totalImageCount} ô trống)` : 'Tải ảnh sản phẩm'}</span>
+                  <input
+                    type="file"
+                    multiple
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    onChange={(e) => {
+                      const files = Array.from(e.target.files || []);
+                      e.target.value = '';
+                      if (files.length === 0) return;
+                      const slotsLeft = Math.max(0, 4 - totalImageCount);
+                      const accepted = [];
+                      for (const file of files.slice(0, slotsLeft)) {
+                        const check = validateImageFile(file);
+                        if (!check.ok) {
+                          setImageFileError(check.error);
+                          onNotify?.(check.error);
+                          return;
+                        }
+                        accepted.push({ file, previewUrl: URL.createObjectURL(file) });
+                      }
+                      setImageFileError('');
+                      setNewImageEntries((prev) => [...prev, ...accepted].slice(0, Math.max(0, 4 - existingImages.length)));
+                    }}
+                    className="hidden"
+                  />
+                </label>
+              )}
+            </div>
+
+            {totalImageCount > 0 && (
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1">
+                {existingImages.map((url, idx) => (
+                  <div key={`existing-${url}-${idx}`} className="group relative aspect-square overflow-hidden rounded-xl bg-surfaceAlt">
+                    <img src={url} alt={`Ảnh ${idx + 1}`} className="h-full w-full object-cover" />
+                    <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between gap-1">
+                      {idx === 0 ? (
+                        <span className="inline-flex items-center gap-1 rounded-md bg-ink/85 px-1.5 py-0.5 text-[10px] font-medium text-canvas">
+                          <Star className="h-2.5 w-2.5 fill-current" /> Bìa
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setExistingImages((prev) => {
+                              const copy = [...prev];
+                              const [picked] = copy.splice(idx, 1);
+                              return [picked, ...copy];
+                            });
+                          }}
+                          className="rounded-md bg-ink/75 px-1.5 py-0.5 text-[10px] font-medium text-canvas hover:bg-ink"
+                        >
+                          Đặt bìa
+                        </button>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label="Xóa ảnh"
+                      onClick={() => setExistingImages((prev) => prev.filter((_, i) => i !== idx))}
+                      className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-ink/80 text-canvas hover:bg-danger transition-colors"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+                {newImageEntries.map((entry, idx) => {
+                  const isCover = existingImages.length === 0 && idx === 0;
+                  return (
+                    <div key={`new-${entry.previewUrl}`} className="group relative aspect-square overflow-hidden rounded-xl bg-surfaceAlt">
+                      <img src={entry.previewUrl} alt={entry.file.name} className="h-full w-full object-cover" />
+                      <div className="absolute inset-x-1.5 bottom-1.5 flex items-center justify-between gap-1">
+                        {isCover ? (
+                          <span className="inline-flex items-center gap-1 rounded-md bg-ink/85 px-1.5 py-0.5 text-[10px] font-medium text-canvas">
+                            <Star className="h-2.5 w-2.5 fill-current" /> Bìa
+                          </span>
+                        ) : existingImages.length === 0 ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewImageEntries((prev) => {
+                                const copy = [...prev];
+                                const [picked] = copy.splice(idx, 1);
+                                return [picked, ...copy];
+                              });
+                            }}
+                            className="rounded-md bg-ink/75 px-1.5 py-0.5 text-[10px] font-medium text-canvas hover:bg-ink"
+                          >
+                            Đặt bìa
+                          </button>
+                        ) : (
+                          <span className="rounded-md bg-ink/70 px-1.5 py-0.5 text-[10px] text-canvas">Mới</span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        aria-label="Xóa ảnh"
+                        onClick={() => {
+                          URL.revokeObjectURL(entry.previewUrl);
+                          setNewImageEntries((prev) => prev.filter((_, i) => i !== idx));
+                        }}
+                        className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-ink/80 text-canvas hover:bg-danger transition-colors"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
             {imageFileError && <p className="text-xs font-medium text-danger">{imageFileError}</p>}
           </div>
 

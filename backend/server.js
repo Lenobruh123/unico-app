@@ -24,6 +24,8 @@ import {
   toUuid,
   updateListingRelational,
   updateOrderRelational,
+  updateUserPasswordRelational,
+  updateUserProfileRelational,
   updateUserVerificationRelational
 } from './db.js';
 import {
@@ -47,10 +49,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const IS_LOCAL_TURBO_MODE =
   process.env.UNICO_LOCAL_MODE === '1' ||
   String(process.env.UNICO_LOCAL_MODE || '').toLowerCase() === 'true';
-const LOCAL_DB_FILE = path.join(
-  __dirname,
-  IS_LOCAL_TURBO_MODE ? 'unico-local-turbo.json' : 'unico-data.json'
-);
+const LOCAL_DB_FILE = process.env.UNICO_LOCAL_DB_FILE
+  ? path.resolve(process.env.UNICO_LOCAL_DB_FILE)
+  : path.join(
+      __dirname,
+      IS_LOCAL_TURBO_MODE ? 'unico-local-turbo.json' : 'unico-data.json'
+    );
 
 const app = express();
 app.set('trust proxy', 1);
@@ -407,7 +411,7 @@ function requireAdmin(req, res, next) {
   return next();
 }
 
-function buildVietQrPayload({ amount, orderCode, safePaymentMode }) {
+function buildVietQrPayload({ amount, orderCode, safePaymentMode, provider = 'VietQR' }) {
   const bankId = String(process.env.VIETQR_BANK_ID || 'MB').trim();
   const configuredAccountNo = String(process.env.VIETQR_ACCOUNT_NO || '').trim();
   const isDemo = !configuredAccountNo;
@@ -421,7 +425,7 @@ function buildVietQrPayload({ amount, orderCode, safePaymentMode }) {
   const accName = encodeURIComponent(accountName);
   const amt = Math.max(1000, Math.round(Number(amount) || 0));
   return {
-    provider: 'VietQR',
+    provider,
     bankId,
     accountNo,
     accountName,
@@ -665,6 +669,96 @@ app.get('/api/auth/me', requireAuth, (req, res) => {
   return res.json({ user: sanitizeUser(req.authUser) });
 });
 
+app.patch('/api/auth/me', requireAuth, writeRateLimiter, async (req, res, next) => {
+  try {
+    const { name, school, role } = req.body || {};
+    const cleanName = name !== undefined ? String(name).trim().slice(0, 80) : undefined;
+    const cleanSchool = school !== undefined ? String(school).trim().slice(0, 120) : undefined;
+    const cleanRole = role !== undefined ? String(role).trim().slice(0, 60) : undefined;
+
+    if (cleanName !== undefined && cleanName.length < 2) {
+      return res.status(400).json({ error: 'Họ tên phải có ít nhất 2 ký tự.' });
+    }
+    if (cleanSchool !== undefined && cleanSchool.length < 2) {
+      return res.status(400).json({ error: 'Vui lòng nhập tên trường hợp lệ.' });
+    }
+
+    const db = await loadState();
+    const idx = (db.users || []).findIndex((u) => isSameUserId(u.id, req.authUser.id));
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
+    }
+
+    const current = db.users[idx];
+    const nextUser = {
+      ...current,
+      name: cleanName !== undefined ? cleanName : current.name,
+      school: cleanSchool !== undefined ? cleanSchool : current.school,
+      role: current.isAdmin ? current.role : (cleanRole !== undefined && cleanRole ? cleanRole : current.role)
+    };
+
+    if (isSupabaseEnabled()) {
+      await updateUserProfileRelational(current.id, {
+        name: nextUser.name,
+        school: nextUser.school
+      });
+      invalidateStateCache();
+    } else {
+      db.users[idx] = nextUser;
+      writeLocalFallbackDb(db);
+    }
+
+    const publicUser = sanitizeUser(nextUser);
+    const token = signSessionToken(publicUser);
+    return res.json({ user: publicUser, token, message: 'Đã cập nhật hồ sơ cá nhân.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post('/api/auth/change-password', requireAuth, authRateLimiter, async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body || {};
+    const cur = String(currentPassword || '');
+    const nextPwd = String(newPassword || '');
+    if (!cur || !nextPwd) {
+      return res.status(400).json({ error: 'Vui lòng nhập mật khẩu hiện tại và mật khẩu mới.' });
+    }
+    if (nextPwd.length < 6 || nextPwd.length > 128) {
+      return res.status(400).json({ error: 'Mật khẩu mới phải từ 6 đến 128 ký tự.' });
+    }
+    if (cur === nextPwd) {
+      return res.status(400).json({ error: 'Mật khẩu mới cần khác với mật khẩu hiện tại.' });
+    }
+
+    const db = await loadState();
+    const idx = (db.users || []).findIndex((u) => isSameUserId(u.id, req.authUser.id));
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Không tìm thấy tài khoản.' });
+    }
+
+    const current = db.users[idx];
+    if (!current._passwordHash || !verifyPassword(cur, current._passwordHash)) {
+      return res.status(401).json({ error: 'Mật khẩu hiện tại không đúng.' });
+    }
+
+    const nextHash = hashPassword(nextPwd);
+    if (isSupabaseEnabled()) {
+      await updateUserPasswordRelational(current.id, nextHash);
+      invalidateStateCache();
+    } else {
+      db.users[idx] = { ...current, _passwordHash: nextHash };
+      writeLocalFallbackDb(db);
+    }
+
+    const publicUser = sanitizeUser(current);
+    const token = signSessionToken(publicUser);
+    return res.json({ user: publicUser, token, message: 'Đã đổi mật khẩu thành công.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.get('/api/admin/users', requireAuth, requireAdmin, async (_req, res, next) => {
   try {
     const db = await loadState();
@@ -822,7 +916,22 @@ app.get('/api/listings', async (req, res, next) => {
   }
 });
 
-app.post('/api/listings', requireAuth, writeRateLimiter, upload.single('imageFile'), async (req, res, next) => {
+const uploadListingImages = upload.fields([
+  { name: 'imageFile', maxCount: 1 },
+  { name: 'imageFiles', maxCount: 4 }
+]);
+
+function collectUploadedListingFiles(req) {
+  const list = [];
+  if (req.file) list.push(req.file);
+  if (req.files && typeof req.files === 'object') {
+    if (Array.isArray(req.files.imageFiles)) list.push(...req.files.imageFiles);
+    if (Array.isArray(req.files.imageFile)) list.push(...req.files.imageFile);
+  }
+  return list.slice(0, 4);
+}
+
+app.post('/api/listings', requireAuth, writeRateLimiter, uploadListingImages, async (req, res, next) => {
   try {
     const body = req.body || {};
     const db = await loadState();
@@ -844,9 +953,17 @@ app.post('/api/listings', requireAuth, writeRateLimiter, upload.single('imageFil
     const rawStock = Number(body.stock);
     const parsedStock = type === '2hand' ? (Number.isFinite(rawStock) && rawStock >= 1 ? Math.floor(rawStock) : 1) : null;
     const ownerFolder = actorUser?.id || actorId || 'anonymous';
-    const uploaded = req.file ? await persistListingImage(req.file, ownerFolder) : { url: '', path: null };
+    const rawFiles = collectUploadedListingFiles(req);
+    const uploadedList = [];
+    for (const file of rawFiles) {
+      const persisted = await persistListingImage(file, ownerFolder);
+      if (persisted?.url) uploadedList.push({ url: persisted.url, path: persisted.path || null });
+    }
     const fallbackImg = '/products/prod-01.jpg';
-    const finalImageUrl = uploaded.url || String(body.imageUrl || '').trim() || fallbackImg;
+    const finalImages = uploadedList.length > 0
+      ? uploadedList
+      : [{ url: String(body.imageUrl || '').trim() || fallbackImg, path: null }];
+    const finalImageUrl = finalImages[0].url;
     const sellerUuid = actorUser?.id || actorId || toUuid('user', body.sellerId || 'unico-system-seller');
 
     const newListing = {
@@ -866,7 +983,7 @@ app.post('/api/listings', requireAuth, writeRateLimiter, upload.single('imageFil
       sold: 0,
       stock: parsedStock,
       image: finalImageUrl,
-      images: [{ url: finalImageUrl, path: uploaded.path }],
+      images: finalImages,
       description: String(body.description || 'Tin đăng trực tiếp trên chợ học sinh sinh viên UniCo.').trim(),
       details: parseDetailsField(body, type),
       createdAt: new Date().toISOString()
@@ -874,6 +991,7 @@ app.post('/api/listings', requireAuth, writeRateLimiter, upload.single('imageFil
 
     if (isSupabaseEnabled()) {
       await insertListingRelational(newListing);
+      invalidateStateCache();
     } else {
       db.listings.unshift(newListing);
       writeLocalFallbackDb(db);
@@ -885,7 +1003,7 @@ app.post('/api/listings', requireAuth, writeRateLimiter, upload.single('imageFil
   }
 });
 
-app.patch('/api/listings/:id', requireAuth, writeRateLimiter, upload.single('imageFile'), async (req, res, next) => {
+app.patch('/api/listings/:id', requireAuth, writeRateLimiter, uploadListingImages, async (req, res, next) => {
   try {
     const { id } = req.params;
     const db = await loadState();
@@ -938,11 +1056,44 @@ app.patch('/api/listings/:id', requireAuth, writeRateLimiter, upload.single('ima
       }
     }
 
-    const previousImage = current.image;
-    if (req.file) {
-      const uploaded = await persistListingImage(req.file, actorUser.id);
-      current.image = uploaded.url;
-      current.images = [{ url: uploaded.url, path: uploaded.path }];
+    const previousImages = Array.isArray(current.images) && current.images.length > 0
+      ? current.images.map((img) => (typeof img === 'string' ? { url: img, path: null } : img)).filter((img) => img?.url)
+      : current.image
+        ? [{ url: current.image, path: null }]
+        : [];
+    const uploadedFiles = collectUploadedListingFiles(req);
+    let existingImagesParam = null;
+    if (body.existingImages !== undefined) {
+      try {
+        const parsed = typeof body.existingImages === 'string' ? JSON.parse(body.existingImages) : body.existingImages;
+        if (Array.isArray(parsed)) {
+          existingImagesParam = parsed
+            .map((entry) => {
+              const rawUrl = typeof entry === 'string' ? entry : entry?.url;
+              if (!rawUrl) return null;
+              const cleanRaw = String(rawUrl).trim();
+              const matched = previousImages.find((p) => p.url === cleanRaw || `./${p.url.replace(/^\/+/, '')}` === cleanRaw || p.url.endsWith(cleanRaw.replace(/^\./, '')));
+              return matched || { url: cleanRaw, path: null };
+            })
+            .filter(Boolean);
+        }
+      } catch {
+        existingImagesParam = null;
+      }
+    }
+
+    if (uploadedFiles.length > 0 || existingImagesParam !== null) {
+      const kept = existingImagesParam !== null ? existingImagesParam : [];
+      const newlyUploaded = [];
+      for (const file of uploadedFiles) {
+        const persisted = await persistListingImage(file, actorUser.id);
+        if (persisted?.url) newlyUploaded.push({ url: persisted.url, path: persisted.path || null });
+      }
+      const mergedImages = [...kept, ...newlyUploaded].slice(0, 4);
+      if (mergedImages.length > 0) {
+        current.images = mergedImages;
+        current.image = mergedImages[0].url;
+      }
     }
 
     if (current.type === '2hand') {
@@ -974,13 +1125,19 @@ app.patch('/api/listings/:id', requireAuth, writeRateLimiter, upload.single('ima
 
     if (isSupabaseEnabled()) {
       await updateListingRelational(current, current);
+      invalidateStateCache();
     } else {
       db.listings[idx] = current;
       writeLocalFallbackDb(db);
     }
 
-    if (req.file && previousImage && previousImage !== current.image) {
-      await removeListingImage(previousImage);
+    if (uploadedFiles.length > 0 || existingImagesParam !== null) {
+      const nextUrlSet = new Set((current.images || []).map((img) => img.url));
+      for (const oldImg of previousImages) {
+        if (oldImg.url && !nextUrlSet.has(oldImg.url)) {
+          await removeListingImage(oldImg.url);
+        }
+      }
     }
 
     const { _uuid: _hiddenUuid, ...publicItem } = current;
@@ -1014,7 +1171,10 @@ app.delete('/api/listings/:id', requireAuth, writeRateLimiter, async (req, res, 
       writeLocalFallbackDb(db);
     }
 
-    await removeListingImage(target.image);
+    const imagesToRemove = Array.from(
+      new Set([target.image, ...(Array.isArray(target.images) ? target.images : [])].filter(Boolean))
+    );
+    await Promise.all(imagesToRemove.map((imgUrl) => removeListingImage(imgUrl)));
     return res.json({ deleted: true, id: target.id });
   } catch (err) {
     next(err);
@@ -1039,7 +1199,7 @@ app.post('/api/auth/verify-student', requireAuth, authRateLimiter, upload.single
       return res.status(400).json({ error: 'Vui lòng nhập tên trường và email .edu hoặc SĐT/liên hệ.' });
     }
 
-    const isEduEmail = /\.edu(\.[a-z]{2})?$/i.test(contact) || contact.toLowerCase().endsWith('.edu.vn');
+    const isEduEmail = /^[^\s@]+@[^\s@]+\.edu(\.[a-z]{2})?$/i.test(contact);
     const hasCardAndFace = Boolean(req.file) && faceMatched;
     const verified = isEduEmail || hasCardAndFace;
     const verifiedMethod = isEduEmail ? 'edu_email' : (hasCardAndFace ? 'card_and_face' : 'pending_review');
@@ -1130,10 +1290,11 @@ app.post('/api/orders', requireAuth, writeRateLimiter, async (req, res, next) =>
     const aggregatedQty = new Map();
     for (const cartItem of items) {
       const itemId = String(cartItem?.id || '').trim();
-      const qty = Math.max(1, Math.floor(Number(cartItem?.qty || 1)));
-      if (!itemId) {
-        return res.status(400).json({ error: 'Dữ liệu sản phẩm trong giỏ hàng không hợp lệ.' });
+      const rawQty = cartItem?.qty === undefined || cartItem?.qty === null || cartItem?.qty === '' ? 1 : Number(cartItem.qty);
+      if (!itemId || !Number.isFinite(rawQty) || rawQty < 1) {
+        return res.status(400).json({ error: 'Dữ liệu sản phẩm hoặc số lượng trong giỏ hàng không hợp lệ.' });
       }
+      const qty = Math.min(99, Math.floor(rawQty));
       aggregatedQty.set(itemId, (aggregatedQty.get(itemId) || 0) + qty);
     }
 
@@ -1190,18 +1351,16 @@ app.post('/api/orders', requireAuth, writeRateLimiter, async (req, res, next) =>
     const sellerIds = Array.from(new Set(verifiedItems.map((i) => i.sellerId).filter(Boolean)));
     const paymentPayload =
       effectiveMethod === 'VietQR'
-        ? buildVietQrPayload({ amount: totalAmount, orderCode, safePaymentMode })
+        ? buildVietQrPayload({ amount: totalAmount, orderCode, safePaymentMode, provider: 'VietQR' })
         : effectiveMethod === 'MoMo'
           ? {
-              provider: 'MoMo',
-              deeplinkHint: `momo://app?amount=${totalAmount}&note=${safePaymentMode === 'knospay_escrow' ? 'KNOSPAY' : 'UNICO'}-${orderCode}`,
-              transferContent: `${safePaymentMode === 'knospay_escrow' ? 'KNOSPAY' : 'UNICO'} ${orderCode}`
+              ...buildVietQrPayload({ amount: totalAmount, orderCode, safePaymentMode, provider: 'MoMo' }),
+              deeplinkHint: `momo://app?amount=${totalAmount}&note=${safePaymentMode === 'knospay_escrow' ? 'KNOSPAY' : 'UNICO'}-${orderCode}`
             }
           : effectiveMethod === 'ZaloPay'
             ? {
-                provider: 'ZaloPay',
-                deeplinkHint: `zalopay://app?amount=${totalAmount}&note=${safePaymentMode === 'knospay_escrow' ? 'KNOSPAY' : 'UNICO'}-${orderCode}`,
-                transferContent: `${safePaymentMode === 'knospay_escrow' ? 'KNOSPAY' : 'UNICO'} ${orderCode}`
+                ...buildVietQrPayload({ amount: totalAmount, orderCode, safePaymentMode, provider: 'ZaloPay' }),
+                deeplinkHint: `zalopay://app?amount=${totalAmount}&note=${safePaymentMode === 'knospay_escrow' ? 'KNOSPAY' : 'UNICO'}-${orderCode}`
               }
             : {
                 provider: 'Campus COD',

@@ -13,6 +13,8 @@ import {
 } from'lucide-react';
 import { useStore } from'../context/StoreContext';
 import ProductCard from'../components/ProductCard';
+import TrustScoreCard from'../components/TrustScoreCard';
+import { calculateSellerTrustFromData } from'../utils/trustAndPricing';
 
 const TYPE_TABS = [
   { id: 'all', label: 'Tất cả tin'},
@@ -37,6 +39,7 @@ export default function SellerProfilePage({ onOpenChat, onNotify }) {
     listings,
     loading,
     reviews,
+    orders,
     user,
     isFavorite,
     toggleFavorite
@@ -112,6 +115,18 @@ export default function SellerProfilePage({ onOpenChat, onNotify }) {
       }));
   }, [reviews, sellerListings]);
 
+  const sellerTrust = useMemo(() => {
+    if (!sellerProfile) return null;
+    return calculateSellerTrustFromData({
+      sellerId,
+      sellerName: sellerProfile.name,
+      verified: sellerProfile.verified,
+      listings: sellerListings,
+      reviews,
+      orders
+    });
+  }, [sellerProfile, sellerId, sellerListings, reviews, orders]);
+
   const stats = useMemo(() => {
     const totalSold = sellerListings.reduce((sum, item) => sum + (Number(item.sold) || 0), 0);
     const ratingAvg = sellerReviews.length
@@ -135,6 +150,18 @@ export default function SellerProfilePage({ onOpenChat, onNotify }) {
 
   async function handleShareShop() {
     const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: sellerProfile?.name ? `Shop ${sellerProfile.name} — UniCo` : 'Shop UniCo',
+          text: 'Xem các tin đăng uy tín trên UniCo',
+          url
+        });
+        return;
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(url);
@@ -295,6 +322,8 @@ export default function SellerProfilePage({ onOpenChat, onNotify }) {
           </div>
         </div>
       </section>
+
+      <TrustScoreCard trust={sellerTrust} />
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

@@ -570,15 +570,39 @@ export async function updateUserVerificationRelational(userId, { verified, revie
     })
     .eq('id', uUuid);
   if (error) throw createSupabaseError('users', error);
-  await supabase
+  const verQuery = supabase
     .from('student_verifications')
     .update({
       status: verified ? 'approved' : 'rejected',
       reviewer_note: reviewerNote || (verified ? 'Admin duyệt xác thực HSSV' : 'Admin thu hồi xác thực'),
       reviewed_at: now
     })
-    .eq('user_id', uUuid)
-    .eq('status', 'pending');
+    .eq('user_id', uUuid);
+  if (verified) {
+    await verQuery.eq('status', 'pending');
+  } else {
+    await verQuery.in('status', ['pending', 'approved']);
+  }
+}
+
+export async function updateUserProfileRelational(userId, { name, school }) {
+  const uUuid = toUuid('user', userId);
+  const now = new Date().toISOString();
+  const patch = { updated_at: now };
+  if (name !== undefined) patch.full_name = String(name).trim();
+  if (school !== undefined) patch.school_name = String(school).trim() || null;
+  const { error } = await supabase.from('users').update(patch).eq('id', uUuid);
+  if (error) throw createSupabaseError('users', error);
+}
+
+export async function updateUserPasswordRelational(userId, passwordHash) {
+  const uUuid = toUuid('user', userId);
+  const now = new Date().toISOString();
+  const { error } = await supabase
+    .from('users')
+    .update({ password_hash: passwordHash, updated_at: now })
+    .eq('id', uUuid);
+  if (error) throw createSupabaseError('users', error);
 }
 
 export async function recordStudentVerification({ userId, name, role, school, contact, cardPath, verified, verifiedMethod, faceSimilarity = null }) {

@@ -16,6 +16,8 @@ import {
 } from'lucide-react';
 import { useStore } from'../context/StoreContext';
 import ProductCard from'../components/ProductCard';
+import TrustScoreCard from'../components/TrustScoreCard';
+import { calculateSellerTrustFromData } from'../utils/trustAndPricing';
 
 const TYPE_LABELS = {
   '2hand' : 'Đồ 2hand',
@@ -98,8 +100,10 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
     listings,
     loading,
     reviews,
+    orders,
     isFavorite,
-    toggleFavorite
+    toggleFavorite,
+    trackRecentlyViewed
   } = useStore();
 
   const pool = allListings.length ? allListings : listings;
@@ -115,7 +119,10 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
 
   useEffect(() => {
     setActiveImageIdx(0);
-  }, [id]);
+    if (item?.id) {
+      trackRecentlyViewed(item.id);
+    }
+  }, [id, item?.id, trackRecentlyViewed]);
 
   const activeImageSrc = galleryImages[activeImageIdx] || item?.image || '';
 
@@ -123,6 +130,18 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
     () => (item ? reviews.filter((r) => r.listingId === item.id) : []),
     [reviews, item]
   );
+
+  const sellerTrust = useMemo(() => {
+    if (!item) return null;
+    return calculateSellerTrustFromData({
+      sellerId: item.sellerId || 'u-local',
+      sellerName: item.sellerName,
+      verified: Boolean(item.verifiedSeller),
+      listings: pool,
+      reviews,
+      orders
+    });
+  }, [item, pool, reviews, orders]);
 
   const sellerListings = useMemo(() => {
     if (!item) return [];
@@ -147,6 +166,18 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
 
   async function handleShareLink() {
     const shareUrl = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({
+          title: item?.title ? `${item.title} — UniCo` : 'UniCo',
+          text: item?.price ? `${item.title} · ${Number(item.price).toLocaleString('vi-VN')}₫ trên UniCo` : 'Xem tin đăng trên UniCo',
+          url: shareUrl
+        });
+        return;
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+    }
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(shareUrl);
@@ -352,6 +383,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
               <span>Xem shop</span>
             </span>
           </Link>
+          <TrustScoreCard trust={sellerTrust} compact />
         </div>
 
         <div className="lg:col-span-6 rounded-2xl bg-surface p-4 sm:p-6 space-y-4 shadow-[var(--shadow-sm)]">

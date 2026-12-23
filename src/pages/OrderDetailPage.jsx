@@ -792,20 +792,38 @@ export default function OrderDetailPage({ onNotify }) {
                 variant="banner"
                 onExpired={() => refreshAll().catch(() => {})}
               />
-              {(ord.paymentPayload.qrUrl || ord.paymentPayload.provider === 'VietQR') && (() => {
-                const transferContent = ord.paymentPayload.transferContent || `KNOSPAY ${ord.orderCode}`;
+              {(ord.paymentPayload.qrUrl || ['VietQR', 'MoMo', 'ZaloPay'].includes(ord.paymentPayload.provider)) && (() => {
+                const provider = ord.paymentPayload.provider || ord.paymentMethod || 'VietQR';
+                const isEscrowOrder = ord.paymentMode === 'knospay_escrow';
+                const transferContent = ord.paymentPayload.transferContent || `${isEscrowOrder ? 'KNOSPAY' : 'UNICO'} ${ord.orderCode}`;
                 const amt = Math.max(1000, Math.round(Number(ord.totalAmount) || 0));
                 const qrSrc =
                   ord.paymentPayload.qrUrl ||
-                  `https://img.vietqr.io/image/MB-0123456789-compact2.png?amount=${amt}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent('KNOSPAY ESCROW UNICO')}`;
-                const isDemoQr = Boolean(ord.paymentPayload.isDemo || ord.paymentPayload.unconfigured || !ord.paymentPayload.qrUrl);
+                  `https://img.vietqr.io/image/MB-0123456789-compact2.png?amount=${amt}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(isEscrowOrder ? 'KNOSPAY ESCROW UNICO' : 'UNICO MARKETPLACE')}`;
+                const providerMeta = {
+                  VietQR: { logo: './partners/vietqr.svg', cls: 'h-4', hint: 'Mở app ngân hàng → Quét mã VietQR' },
+                  MoMo: { logo: './partners/momo.svg', cls: 'h-5 w-5 rounded-[4px]', hint: 'Mở MoMo → Quét mã đa năng' },
+                  ZaloPay: { logo: './partners/zalopay.svg', cls: 'h-4', hint: 'Mở ZaloPay → Quét mã đa năng' }
+                }[provider] || { logo: './partners/vietqr.svg', cls: 'h-4', hint: 'Quét mã VietQR đa năng' };
                 return (
-                  <div className="mx-auto flex w-fit flex-col items-center gap-2 rounded-xl bg-white p-3">
+                  <div className="mx-auto flex w-fit flex-col items-center gap-2 rounded-xl bg-white p-3 text-[#14141A]">
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#4A4A5A]">
+                      <img src={providerMeta.logo} alt={provider} className={`${providerMeta.cls} object-contain`} />
+                      <span>{providerMeta.hint}</span>
+                    </div>
                     <img
                       src={qrSrc}
-                      alt={`QR ${ord.orderCode}`}
+                      alt={`QR ${provider} ${ord.orderCode}`}
                       className="h-44 w-44 object-contain"
                     />
+                    {ord.paymentPayload.deeplinkHint && (
+                      <a
+                        href={ord.paymentPayload.deeplinkHint}
+                        className="inline-flex items-center rounded-md bg-[#F2F2F7] px-3 py-1 text-[11px] font-medium text-[#14141A] hover:bg-[#E5E5EE] transition-colors"
+                      >
+                        Mở ứng dụng {provider}
+                      </a>
+                    )}
                   </div>
                 );
               })()}

@@ -1,5 +1,5 @@
-import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Navigate, Route, Routes, matchPath, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import { X } from 'lucide-react';
 import { StoreProvider, useStore } from './context/StoreContext';
@@ -9,22 +9,36 @@ import Footer from './components/Footer';
 import MobileBottomNav from './components/MobileBottomNav';
 import ScrollToTopButton from './components/ScrollToTopButton';
 import AppPreloader from './components/AppPreloader';
+import ServerStatusBanner from './components/ServerStatusBanner';
 import { EASE_CRAFT } from './components/MotionPrimitives';
 import RouteErrorBoundary from './components/RouteErrorBoundary';
 import HomePage from './pages/HomePage';
 import ListingDetailPage from './pages/ListingDetailPage';
-import SchoolsPage from './pages/SchoolsPage';
-import KnosPayPage from './pages/KnosPayPage';
-import HelpPage from './pages/HelpPage';
-import SellerProfilePage from './pages/SellerProfilePage';
-import SellerDashboard from './pages/SellerDashboard';
-import MessagesPage from './pages/MessagesPage';
 import AuthPage from './pages/AuthPage';
-import ProfilePage from './pages/ProfilePage';
-import OrdersPage from './pages/OrdersPage';
-import OrderDetailPage from './pages/OrderDetailPage';
-import SellFormPage from './pages/SellFormPage';
-import AdminModerationPage from './pages/AdminModerationPage';
+
+function lazyWithRetry(importer) {
+  return lazy(async () => {
+    try {
+      return await importer();
+    } catch (err) {
+      await new Promise((r) => setTimeout(r, 350));
+      return importer();
+    }
+  });
+}
+
+const SchoolsPage = lazyWithRetry(() => import('./pages/SchoolsPage'));
+const KnosPayPage = lazyWithRetry(() => import('./pages/KnosPayPage'));
+const HelpPage = lazyWithRetry(() => import('./pages/HelpPage'));
+const SellerProfilePage = lazyWithRetry(() => import('./pages/SellerProfilePage'));
+const SellerDashboard = lazyWithRetry(() => import('./pages/SellerDashboard'));
+const MessagesPage = lazyWithRetry(() => import('./pages/MessagesPage'));
+const ProfilePage = lazyWithRetry(() => import('./pages/ProfilePage'));
+const OrdersPage = lazyWithRetry(() => import('./pages/OrdersPage'));
+const OrderDetailPage = lazyWithRetry(() => import('./pages/OrderDetailPage'));
+const SellFormPage = lazyWithRetry(() => import('./pages/SellFormPage'));
+const AdminModerationPage = lazyWithRetry(() => import('./pages/AdminModerationPage'));
+const NotFoundPage = lazyWithRetry(() => import('./pages/NotFoundPage'));
 import {
   FavoritesModal,
   DirectCheckoutModal
@@ -153,6 +167,8 @@ function UniCoShell() {
       pageTitle = 'Quy định & Hỏi đáp';
     } else if (location.pathname === '/admin') {
       pageTitle = 'Kiểm duyệt & Trọng tài KnosPay';
+    } else if (location.pathname !== '/') {
+      pageTitle = 'Không tìm thấy trang';
     }
 
     if (checkoutItem) pageTitle = 'Đặt mua';
@@ -210,7 +226,104 @@ function UniCoShell() {
     navigate(`/sell/edit/${encodeURIComponent(item.id)}`);
   }
 
-  const isStandaloneAuth = location.pathname === '/auth';
+  const KNOWN_ROUTE_PATTERNS = [
+    '/',
+    '/seller-center',
+    '/listing/:id',
+    '/seller/:sellerId',
+    '/messages',
+    '/auth',
+    '/profile',
+    '/orders',
+    '/orders/:orderId',
+    '/sell/new',
+    '/sell/edit/:id',
+    '/knospay',
+    '/schools',
+    '/campus/:school',
+    '/help',
+    '/admin'
+  ];
+  const isNotFoundRoute = !KNOWN_ROUTE_PATTERNS.some((pattern) =>
+    Boolean(matchPath({ path: pattern, end: true }, location.pathname))
+  );
+  const isChromeHidden = location.pathname === '/auth' || isNotFoundRoute;
+  const isFocusedRoute =
+    location.pathname === '/messages' ||
+    location.pathname.startsWith('/sell/') ||
+    location.pathname.startsWith('/listing/');
+
+  const [sidebarPrefOpen, setSidebarPrefOpen] = useState(() => {
+    try {
+      const saved = localStorage.getItem('unico_sidebar_open_v1');
+      return saved === null ? true : saved === '1';
+    } catch {
+      return true;
+    }
+  });
+  const [focusedDrawerOpen, setFocusedDrawerOpen] = useState(false);
+  const [navbarHidden, setNavbarHidden] = useState(false);
+  const lastScrollYRef = useRef(0);
+
+  useEffect(() => {
+    setFocusedDrawerOpen(false);
+    setNavbarHidden(false);
+    lastScrollYRef.current = 0;
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (isChromeHidden) {
+      setNavbarHidden(false);
+      return;
+    }
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const y = window.scrollY || 0;
+        const prev = lastScrollYRef.current;
+        const delta = y - prev;
+        if (y < 48 || focusedDrawerOpen) {
+          setNavbarHidden(false);
+        } else if (delta > 12 && y > 72) {
+          setNavbarHidden(true);
+        } else if (delta < -6) {
+          setNavbarHidden(false);
+        }
+        lastScrollYRef.current = y;
+        ticking = false;
+      });
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [isChromeHidden, focusedDrawerOpen]);
+
+  useEffect(() => {
+    if (!focusedDrawerOpen) return;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setFocusedDrawerOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [focusedDrawerOpen]);
+
+  const sidebarOpen = isFocusedRoute ? focusedDrawerOpen : sidebarPrefOpen;
+  const handleToggleSidebar = useCallback(() => {
+    if (isFocusedRoute) {
+      setFocusedDrawerOpen((o) => !o);
+    } else {
+      setSidebarPrefOpen((prev) => {
+        const next = !prev;
+        try {
+          localStorage.setItem('unico_sidebar_open_v1', next ? '1' : '0');
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+    }
+  }, [isFocusedRoute]);
   const openQuickChat = useCallback(
     (item) =>
       requireAuthAction(() => {
@@ -241,17 +354,27 @@ function UniCoShell() {
 
   return (
     <div className="min-h-[100svh] overflow-x-clip text-ink flex flex-col">
-      {!isStandaloneAuth && (
+      {!isChromeHidden && (
         <Navbar
+          sidebarOpen={sidebarOpen}
+          onToggleSidebar={handleToggleSidebar}
+          navbarHidden={navbarHidden}
           onOpenFavorites={() =>
             requireAuthAction(() => setFavoritesOpen(true), 'Vui lòng đăng nhập để xem danh sách đã tim.')
           }
         />
       )}
 
-      <div className={isStandaloneAuth ? 'flex-1' : 'mx-auto flex w-full max-w-[1560px] flex-1 items-start gap-5 xl:gap-6 px-3 sm:px-5 lg:px-6 pt-3 sm:pt-4'}>
-        {!isStandaloneAuth && <LeftSidebar onOpenSell={openCreateSell} />}
+      <div className={isChromeHidden ? 'flex-1' : 'mx-auto flex w-full max-w-[1560px] flex-1 items-start gap-5 xl:gap-6 px-3 sm:px-5 lg:px-6 pt-3 sm:pt-4'}>
+        {!isChromeHidden && !isFocusedRoute && sidebarPrefOpen && (
+          <LeftSidebar onOpenSell={openCreateSell} navbarHidden={navbarHidden} />
+        )}
         <main className="min-w-0 flex-1">
+        {!isNotFoundRoute && (
+          <div className={isChromeHidden ? 'mx-auto max-w-[1440px] px-4 pt-3' : ''}>
+            <ServerStatusBanner />
+          </div>
+        )}
         <RouteErrorBoundary
           resetKey={`${location.pathname}${location.search}`}
           onGoHome={() => navigate('/')}
@@ -361,16 +484,44 @@ function UniCoShell() {
                 </RequireAuth>
               }
             />
-            <Route path="*" element={<Navigate to="/" replace />} />
+            <Route path="*" element={<NotFoundPage />} />
           </Routes>
         </Suspense>
         </RouteErrorBoundary>
         </main>
       </div>
 
-      {!isStandaloneAuth && <Footer isMobile={isMobile} isAuthenticated={isAuthenticated} isAdmin={isAdminAccount} />}
+      {!isChromeHidden && <Footer isMobile={isMobile} isAuthenticated={isAuthenticated} isAdmin={isAdminAccount} />}
 
-      {!isStandaloneAuth && <MobileBottomNav onOpenSell={openCreateSell} />}
+      {!isChromeHidden && <MobileBottomNav onOpenSell={openCreateSell} />}
+
+      <AnimatePresence>
+        {!isChromeHidden && isFocusedRoute && focusedDrawerOpen && (
+          <div className="fixed inset-0 z-50 hidden lg:flex">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              onClick={() => setFocusedDrawerOpen(false)}
+              className="fixed inset-0 bg-black/40 backdrop-blur-[2px]"
+            />
+            <motion.div
+              initial={{ x: -280 }}
+              animate={{ x: 0 }}
+              exit={{ x: -280 }}
+              transition={{ duration: 0.22, ease: EASE_CRAFT }}
+              className="relative z-10 h-full"
+            >
+              <LeftSidebar
+                variant="drawer"
+                onOpenSell={openCreateSell}
+                onCloseDrawer={() => setFocusedDrawerOpen(false)}
+              />
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
 
       <FavoritesModal
@@ -431,7 +582,7 @@ function UniCoShell() {
           </motion.div>
         )}
       </AnimatePresence>
-      {!isStandaloneAuth && <ScrollToTopButton />}
+      {!isChromeHidden && <ScrollToTopButton />}
     </div>
   );
 }

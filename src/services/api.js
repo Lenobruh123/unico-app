@@ -446,6 +446,34 @@ export async function fetchCurrentUser() {
   return data.user || null;
 }
 
+export async function updateMyProfile({ name, role, school }) {
+  try {
+    const data = await requestJson('/api/auth/me', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, role, school })
+    });
+    if (data.token) setAuthToken(data.token);
+    return data;
+  } catch (err) {
+    rethrowWriteError(err);
+  }
+}
+
+export async function changeMyPassword({ currentPassword, newPassword }) {
+  try {
+    const data = await requestJson('/api/auth/change-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, newPassword })
+    });
+    if (data.token) setAuthToken(data.token);
+    return data;
+  } catch (err) {
+    rethrowWriteError(err);
+  }
+}
+
 export async function fetchAdminUsers() {
   try {
     const data = await requestJson('/api/admin/users', {}, { maxAttempts: 2 });
@@ -535,7 +563,11 @@ export async function createListing(payload) {
   const formData = new FormData();
   Object.entries(payload || {}).forEach(([key, value]) => {
     if (value === undefined || value === null || value === '') return;
-    if (key === 'details' && typeof value === 'object') {
+    if (key === 'imageFiles' && Array.isArray(value)) {
+      value.slice(0, 4).forEach((file) => {
+        if (file) formData.append('imageFiles', file);
+      });
+    } else if (key === 'details' && typeof value === 'object') {
       formData.append('details', JSON.stringify(value));
     } else {
       formData.append(key, value);
@@ -554,11 +586,18 @@ export async function createListing(payload) {
 
 export async function updateListing(id, payload) {
   try {
-    if (payload?.imageFile) {
+    const hasFiles = Boolean(payload?.imageFile) || (Array.isArray(payload?.imageFiles) && payload.imageFiles.length > 0);
+    if (hasFiles) {
       const formData = new FormData();
       Object.entries(payload).forEach(([key, value]) => {
         if (value === undefined || value === null || (value === '' && key !== 'oldPrice')) return;
-        if (key === 'details' && typeof value === 'object') {
+        if (key === 'imageFiles' && Array.isArray(value)) {
+          value.slice(0, 4).forEach((file) => {
+            if (file) formData.append('imageFiles', file);
+          });
+        } else if (key === 'existingImages' && Array.isArray(value)) {
+          formData.append('existingImages', JSON.stringify(value));
+        } else if (key === 'details' && typeof value === 'object') {
           formData.append('details', JSON.stringify(value));
         } else {
           formData.append(key, value);
@@ -570,7 +609,7 @@ export async function updateListing(id, payload) {
       });
       return normalizeListing(data.item);
     }
-    const { imageFile: _ignored, ...jsonPayload } = payload || {};
+    const { imageFile: _ignored, imageFiles: _ignoredFiles, ...jsonPayload } = payload || {};
     const data = await requestJson(`/api/listings/${encodeURIComponent(id)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },

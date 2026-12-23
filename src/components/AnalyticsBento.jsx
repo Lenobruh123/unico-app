@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ShieldCheck, TrendingUp, Wallet, ShoppingBag } from 'lucide-react';
+import { ShieldCheck, TrendingUp, Wallet, ShoppingBag, Leaf, Truck, Recycle } from 'lucide-react';
+import { calculateCampusEsgImpact } from '../utils/trustAndPricing';
 
 const COLOR_POSITIVE = '#34C759';
 const COLOR_WARNING = '#FBB040';
@@ -320,6 +321,11 @@ export default function AnalyticsBento({
     hoveredPointIdx !== null && chartGeometry.pts[hoveredPointIdx]
       ? chartGeometry.pts[hoveredPointIdx]
       : null;
+
+  const esg = useMemo(
+    () => calculateCampusEsgImpact({ orders, listings, useCatalogStats }),
+    [orders, listings, useCatalogStats]
+  );
 
   const gradId = `unicoAreaGrad-${mode}`;
 
@@ -650,6 +656,69 @@ export default function AnalyticsBento({
                 </div>
               </div>
             )}
+          </div>
+        </div>
+      </div>
+
+      {/* Tier 3: Campus ESG Impact & Student Savings */}
+      <div className="rounded-xl bg-surface p-4 sm:p-5 shadow-[var(--shadow-sm)] space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-positiveSoft text-positive">
+              <Leaf className="h-3.5 w-3.5" strokeWidth={1.9} />
+            </div>
+            <div>
+              <h3 className="text-sm font-medium text-ink">
+                Tác động Xanh &amp; Tiết kiệm HSSV (Campus ESG)
+              </h3>
+              <p className="text-[11px] text-muted">
+                Ước tính mô phỏng: đồ 2hand ≈ 55% giá mới · 20.000₫ phí ship/đơn nội khu
+              </p>
+            </div>
+          </div>
+          <span className="rounded-md bg-surfaceAlt px-2 py-0.5 text-[11px] font-medium text-secondary">
+            {esg.dataSourceLabel}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
+          <div className="rounded-xl bg-surfaceAlt/60 p-3.5 space-y-1">
+            <div className="flex items-center justify-between text-[11px] text-muted">
+              <span>Tiền HSSV tiết kiệm (2hand)</span>
+              <Wallet className="h-3.5 w-3.5 text-positive" strokeWidth={1.8} />
+            </div>
+            <div className="font-mono text-lg sm:text-xl font-semibold tabular-nums text-positive">
+              {esg.studentMoneySaved.toLocaleString('vi-VN')}₫
+            </div>
+            <div className="text-[11px] text-muted">
+              Từ {esg.reusedItemsCount} món 2hand đã trao đổi
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-surfaceAlt/60 p-3.5 space-y-1">
+            <div className="flex items-center justify-between text-[11px] text-muted">
+              <span>Phí ship tiết kiệm (0₫ nội khu)</span>
+              <Truck className="h-3.5 w-3.5 text-warning" strokeWidth={1.8} />
+            </div>
+            <div className="font-mono text-lg sm:text-xl font-semibold tabular-nums text-ink">
+              {esg.shippingMoneySaved.toLocaleString('vi-VN')}₫
+            </div>
+            <div className="text-[11px] text-muted">
+              {esg.completedPickupOrders} lượt giao nhận tại trường / KTX
+            </div>
+          </div>
+
+          <div className="rounded-xl bg-surfaceAlt/60 p-3.5 space-y-1">
+            <div className="flex items-center justify-between text-[11px] text-muted">
+              <span>CO₂ ước tính tránh phát thải</span>
+              <Recycle className="h-3.5 w-3.5 text-positive" strokeWidth={1.8} />
+            </div>
+            <div className="font-mono text-lg sm:text-xl font-semibold tabular-nums text-positive">
+              {esg.co2SavedKg.toLocaleString('vi-VN')} kg
+            </div>
+            <div className="text-[11px] text-muted">
+              Sách ~1,0 kg · Điện tử ~3,5 kg · Khác ~0,8 kg
+            </div>
           </div>
         </div>
       </div>

@@ -554,7 +554,8 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                 Đơn hàng đã tự động hủy do quá hạn 30 phút chưa chuyển khoản và tồn kho đã được hoàn lại.
               </div>
             )}
-            {lastOrder.status === 'awaiting_payment' && (lastOrder.paymentPayload?.qrUrl || lastOrder.paymentPayload?.provider === 'VietQR') && (() => {
+            {lastOrder.status === 'awaiting_payment' && (lastOrder.paymentPayload?.qrUrl || ['VietQR', 'MoMo', 'ZaloPay'].includes(lastOrder.paymentPayload?.provider)) && (() => {
+              const provider = lastOrder.paymentPayload?.provider || lastOrder.paymentMethod || 'VietQR';
               const isEscrowOrder = lastOrder.paymentMode === 'knospay_escrow';
               const transferContent = lastOrder.paymentPayload?.transferContent || `${isEscrowOrder ? 'KNOSPAY' : 'UNICO'} ${lastOrder.orderCode}`;
               const amt = Math.max(1000, Math.round(Number(lastOrder.totalAmount) || 0));
@@ -562,9 +563,18 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                 lastOrder.paymentPayload?.qrUrl ||
                 `https://img.vietqr.io/image/MB-0123456789-compact2.png?amount=${amt}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(isEscrowOrder ? 'KNOSPAY ESCROW UNICO' : 'UNICO MARKETPLACE')}`;
               const isDemoQr = Boolean(lastOrder.paymentPayload?.isDemo || lastOrder.paymentPayload?.unconfigured || !lastOrder.paymentPayload?.qrUrl);
+              const providerMeta = {
+                VietQR: { logo: './partners/vietqr.svg', imgClass: 'h-4', hint: 'Mở ứng dụng ngân hàng → Quét mã VietQR' },
+                MoMo: { logo: './partners/momo.svg', imgClass: 'h-5 w-5 rounded-[4px]', hint: 'Mở MoMo → Quét mã (hỗ trợ VietQR đa năng)' },
+                ZaloPay: { logo: './partners/zalopay.svg', imgClass: 'h-4', hint: 'Mở ZaloPay → Quét mã (hỗ trợ VietQR đa năng)' }
+              }[provider] || { logo: './partners/vietqr.svg', imgClass: 'h-4', hint: 'Quét bằng ứng dụng ngân hàng hoặc ví điện tử' };
               return (
                 <div className="flex flex-col items-center gap-2 rounded-xl bg-white p-3.5 text-[#14141A] shadow-sm">
-                  <img src={qrSrc} alt={`QR ${lastOrder.orderCode}`} className="h-44 w-44 object-contain" />
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#4A4A5A]">
+                    <img src={providerMeta.logo} alt={provider} className={`${providerMeta.imgClass} object-contain`} />
+                    <span>{providerMeta.hint}</span>
+                  </div>
+                  <img src={qrSrc} alt={`QR ${provider} ${lastOrder.orderCode}`} className="h-44 w-44 object-contain" />
                   <div className="text-center space-y-0.5">
                     <div className="text-xs font-medium">
                       Nội dung CK: <span className="font-mono font-semibold">{transferContent}</span>
@@ -573,7 +583,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                       <div className="text-[11px] text-[#6A6A7D]">
                         {isEscrowOrder
                           ? 'Mã minh họa luồng giữ tiền trung gian KnosPay'
-                          : 'Mã minh họa luồng chuyển khoản trực tiếp VietQR'}
+                          : `Mã minh họa luồng thanh toán ${provider}`}
                       </div>
                     )}
                   </div>
@@ -581,8 +591,16 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
               );
             })()}
             {lastOrder.paymentPayload?.deeplinkHint && (
-              <div className="rounded-lg bg-surface p-2.5 text-xs text-secondary">
-                Cổng {lastOrder.paymentPayload.provider} · Nội dung CK: <span className="font-mono font-medium text-ink">{lastOrder.paymentPayload.transferContent}</span>
+              <div className="flex items-center justify-between gap-2 rounded-lg bg-surface p-2.5 text-xs text-secondary">
+                <span>
+                  Cổng <strong className="font-medium text-ink">{lastOrder.paymentPayload.provider}</strong> · Quét mã QR phía trên hoặc mở trực tiếp ví.
+                </span>
+                <a
+                  href={lastOrder.paymentPayload.deeplinkHint}
+                  className="shrink-0 rounded-md bg-surfaceAlt px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-accentSoft transition-colors"
+                >
+                  Mở {lastOrder.paymentPayload.provider}
+                </a>
               </div>
             )}
             <div className="space-y-2 pt-1">

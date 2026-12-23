@@ -567,18 +567,28 @@ export default function OrdersPage({ onNotify }) {
 
                 {ord.status ==='awaiting_payment'&& openQrOrderId === ord.id && ord.paymentPayload && (
                   <div className="rounded-xl bg-surfaceAlt/60 p-4 flex flex-col sm:flex-row items-center gap-4">
-                    {(ord.paymentPayload.qrUrl || ord.paymentPayload.provider === 'VietQR') && (() => {
-                      const transferContent = ord.paymentPayload.transferContent || `KNOSPAY ${ord.orderCode}`;
+                    {(ord.paymentPayload.qrUrl || ['VietQR', 'MoMo', 'ZaloPay'].includes(ord.paymentPayload.provider)) && (() => {
+                      const provider = ord.paymentPayload.provider || ord.paymentMethod || 'VietQR';
+                      const isEscrowOrder = ord.paymentMode === 'knospay_escrow';
+                      const transferContent = ord.paymentPayload.transferContent || `${isEscrowOrder ? 'KNOSPAY' : 'UNICO'} ${ord.orderCode}`;
                       const amt = Math.max(1000, Math.round(Number(ord.totalAmount) || 0));
                       const qrSrc =
                         ord.paymentPayload.qrUrl ||
-                        `https://img.vietqr.io/image/MB-0123456789-compact2.png?amount=${amt}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent('KNOSPAY ESCROW UNICO')}`;
-                      const isDemoQr = Boolean(ord.paymentPayload.isDemo || ord.paymentPayload.unconfigured || !ord.paymentPayload.qrUrl);
+                        `https://img.vietqr.io/image/MB-0123456789-compact2.png?amount=${amt}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(isEscrowOrder ? 'KNOSPAY ESCROW UNICO' : 'UNICO MARKETPLACE')}`;
+                      const providerLogo = {
+                        VietQR: { src: './partners/vietqr.svg', cls: 'h-3.5' },
+                        MoMo: { src: './partners/momo.svg', cls: 'h-4 w-4 rounded-[3px]' },
+                        ZaloPay: { src: './partners/zalopay.svg', cls: 'h-3.5' }
+                      }[provider] || { src: './partners/vietqr.svg', cls: 'h-3.5' };
                       return (
-                        <div className="flex flex-col items-center gap-1.5 rounded-lg bg-white p-2.5 shrink-0">
+                        <div className="flex flex-col items-center gap-1.5 rounded-lg bg-white p-2.5 shrink-0 text-[#14141A]">
+                          <div className="flex items-center gap-1 text-[10px] font-medium text-[#4A4A5A]">
+                            <img src={providerLogo.src} alt={provider} className={`${providerLogo.cls} object-contain`} />
+                            <span>{provider}</span>
+                          </div>
                           <img
                             src={qrSrc}
-                            alt={`QR ${ord.orderCode}`}
+                            alt={`QR ${provider} ${ord.orderCode}`}
                             className="h-36 w-36 object-contain"
                           />
                         </div>

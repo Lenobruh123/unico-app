@@ -238,9 +238,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
     }
   }
 
-  const isEduEmail =
-    /\.edu(\.[a-z]{2})?$/i.test(verifyForm.contact.trim()) ||
-    verifyForm.contact.trim().toLowerCase().endsWith('.edu.vn');
+  const isEduEmail = /^[^\s@]+@[^\s@]+\.edu(\.[a-z]{2})?$/i.test(verifyForm.contact.trim());
   const hasCardAndFace = Boolean(verifyForm.studentCardFile) && Boolean(verifyForm.faceMatched);
   const readyToVerifyNow =
     Boolean(verifyForm.school.trim() && verifyForm.contact.trim()) &&
@@ -251,11 +249,11 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
   async function handleVerifySubmit(e) {
     e.preventDefault();
     if (verifyMethod ==='edu_email'&& !isEduEmail) {
-      if (onNotify) onNotify('Vui lòng nhập email có đuôi .edu hoặc .edu.vn');
+      if (onNotify) onNotify('Vui lòng nhập địa chỉ email hợp lệ có đuôi .edu hoặc .edu.vn');
       return;
     }
-    if (verifyMethod ==='student_card'&& !verifyForm.studentCardFile) {
-      if (onNotify) onNotify('Vui lòng tải lên ảnh thẻ HSSV');
+    if ((verifyMethod ==='student_card' || verifyMethod ==='card_and_face') && !verifyForm.studentCardFile) {
+      if (onNotify) onNotify('Vui lòng tải lên ảnh thẻ HSSV trước khi gửi xác thực');
       return;
     }
     setSubmitting(true);

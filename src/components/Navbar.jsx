@@ -15,14 +15,17 @@ import {
   Store,
   LayoutDashboard,
   LogOut,
-  ChevronDown
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen
 } from 'lucide-react';
 import UnicoLogo from './UnicoLogo';
 import { DissolveInput } from './MotionPrimitives';
 import SqueezePillNav from './SqueezePillNav';
+import NotificationBell from './NotificationBell';
 import { useStore } from '../context/StoreContext';
 
-export default function Navbar({ onOpenFavorites }) {
+export default function Navbar({ onOpenFavorites, sidebarOpen = true, onToggleSidebar, navbarHidden = false }) {
   const navigate = useNavigate();
   const location = useLocation();
   const {
@@ -178,10 +181,31 @@ export default function Navbar({ onOpenFavorites }) {
     accountTarget
   ]);
 
+  const shouldHideHeader = navbarHidden && !accountMenuOpen;
+
   return (
-    <header className="sticky top-0 z-30 bg-surface/95 backdrop-blur-md shadow-[var(--shadow-sm)]">
+    <header
+      className={`sticky top-0 z-30 bg-surface/95 backdrop-blur-md shadow-[var(--shadow-sm)] transition-transform duration-200 ease-out will-change-transform ${
+        shouldHideHeader ? '-translate-y-full pointer-events-none' : 'translate-y-0'
+      }`}
+    >
       <div className="mx-auto flex max-w-[1560px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-5 lg:px-6 py-2.5 sm:py-3">
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {onToggleSidebar && (
+            <button
+              type="button"
+              onClick={onToggleSidebar}
+              aria-label={sidebarOpen ? 'Thu gọn mục lục bên trái' : 'Mở mục lục bên trái'}
+              title={sidebarOpen ? 'Thu gọn mục lục' : 'Mở mục lục'}
+              className="hidden lg:inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surfaceAlt text-secondary hover:bg-accentSoft hover:text-ink transition-colors duration-150 ease-unslop"
+            >
+              {sidebarOpen ? (
+                <PanelLeftClose className="h-4 w-4" strokeWidth={1.6} />
+              ) : (
+                <PanelLeftOpen className="h-4 w-4" strokeWidth={1.6} />
+              )}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -219,6 +243,8 @@ export default function Navbar({ onOpenFavorites }) {
               />
             </div>
           )}
+
+          <NotificationBell />
 
           <button
             type="button"

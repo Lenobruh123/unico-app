@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { BadgeCheck, MapPin, Star, ShieldCheck, Clock, Store } from 'lucide-react';
 import { LikeButton } from './MotionPrimitives';
 import { useStore } from '../context/StoreContext';
+import { calculateListingTrust } from '../utils/trustAndPricing';
 
 const TYPE_LABELS = {
   '2hand': 'Đồ 2hand',
@@ -42,6 +43,7 @@ function ProductCard({ item, onSelect, onContact, isLiked = false, onToggleFavor
   const remainingStock = typeof item.stock === 'number' ? item.stock : 1;
   const isSoldOut2hand = item.type === '2hand' && remainingStock <= 0;
   const isOwnListing = Boolean(isAuthenticated && user?.id && item.sellerId === user.id);
+  const trust = calculateListingTrust(item);
   const highlightDetail =
     item.type === 'service'
       ? item.details?.turnaround || item.condition
@@ -116,6 +118,20 @@ function ProductCard({ item, onSelect, onContact, isLiked = false, onToggleFavor
                 <span className="inline-flex items-center gap-0.5 font-medium text-positive text-[11px]">
                   <BadgeCheck className="h-3.5 w-3.5" strokeWidth={1.5} />
                   {!compact && <span>HSSV</span>}
+                </span>
+              )}
+              {item.sellerName && (
+                <span
+                  title={`Điểm uy tín nội khu UniCo: ${trust.score}/100 (${trust.tier.label})`}
+                  className={`inline-flex items-center gap-0.5 rounded px-1 py-0.5 font-mono text-[10px] font-medium tabular-nums ${
+                    trust.tier.tone === 'positive'
+                      ? 'bg-positiveSoft text-positive'
+                      : trust.tier.tone === 'accent'
+                        ? 'bg-accentSoft text-ink'
+                        : 'bg-surfaceAlt text-muted'
+                  }`}
+                >
+                  {trust.score}
                 </span>
               )}
             </div>
