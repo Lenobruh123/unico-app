@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Eye, EyeOff, KeyRound, Save, UserPen } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { FieldError } from './FieldError';
 
 const ROLE_OPTIONS = [
   'Học sinh THPT',
@@ -24,6 +25,7 @@ export default function AccountSettingsPanel({ onNotify }) {
   const [showPwd, setShowPwd] = useState(false);
   const [savingPwd, setSavingPwd] = useState(false);
   const [pwdError, setPwdError] = useState('');
+  const [profileErrors, setProfileErrors] = useState({});
 
   useEffect(() => {
     setName(user?.name || '');
@@ -37,14 +39,18 @@ export default function AccountSettingsPanel({ onNotify }) {
     e.preventDefault();
     const cleanName = name.trim();
     const cleanSchool = school.trim();
+    const nextErrors = {};
     if (cleanName.length < 2) {
-      onNotify?.('Họ tên cần có ít nhất 2 ký tự.');
-      return;
+      nextErrors.name = 'Họ tên cần có ít nhất 2 ký tự.';
     }
     if (cleanSchool.length < 2) {
-      onNotify?.('Vui lòng nhập tên trường THPT / Đại học hợp lệ.');
+      nextErrors.school = 'Vui lòng nhập tên trường THPT / Đại học hợp lệ.';
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setProfileErrors(nextErrors);
       return;
     }
+    setProfileErrors({});
     setSavingProfile(true);
     try {
       await handleUpdateProfile({
@@ -98,6 +104,7 @@ export default function AccountSettingsPanel({ onNotify }) {
   return (
     <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
       <form
+        noValidate
         onSubmit={onSaveProfile}
         className="rounded-2xl bg-surface p-5 shadow-[var(--shadow-sm)] space-y-4"
       >
@@ -111,24 +118,32 @@ export default function AccountSettingsPanel({ onNotify }) {
             <label className="block font-medium text-secondary mb-1">Họ và tên hiển thị</label>
             <input
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              aria-invalid={Boolean(profileErrors.name)}
+              onChange={(e) => {
+                setName(e.target.value);
+                if (profileErrors.name) setProfileErrors((prev) => ({ ...prev, name: '' }));
+              }}
               maxLength={80}
-              required
               placeholder="VD: Nguyễn Minh Quân"
-              className="h-10 w-full rounded-xl bg-surfaceAlt px-3.5 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/30"
+              className={`h-10 w-full rounded-xl px-3.5 text-ink placeholder:text-muted focus:outline-none transition-colors ${profileErrors.name ? 'bg-[#E05252]/[0.06] ring-1 ring-[#E05252] dark:ring-[#F57B7B]' : 'bg-surfaceAlt focus:ring-2 focus:ring-accent/30'}`}
             />
+            <FieldError message={profileErrors.name} />
           </div>
 
           <div>
             <label className="block font-medium text-secondary mb-1">Trường THPT / Đại học</label>
             <input
               value={school}
-              onChange={(e) => setSchool(e.target.value)}
+              aria-invalid={Boolean(profileErrors.school)}
+              onChange={(e) => {
+                setSchool(e.target.value);
+                if (profileErrors.school) setProfileErrors((prev) => ({ ...prev, school: '' }));
+              }}
               maxLength={120}
-              required
               placeholder="VD: THPT Tùng Thiện"
-              className="h-10 w-full rounded-xl bg-surfaceAlt px-3.5 text-ink placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-accent/30"
+              className={`h-10 w-full rounded-xl px-3.5 text-ink placeholder:text-muted focus:outline-none transition-colors ${profileErrors.school ? 'bg-[#E05252]/[0.06] ring-1 ring-[#E05252] dark:ring-[#F57B7B]' : 'bg-surfaceAlt focus:ring-2 focus:ring-accent/30'}`}
             />
+            <FieldError message={profileErrors.school} />
           </div>
 
           {!user.isAdmin && (
@@ -162,6 +177,7 @@ export default function AccountSettingsPanel({ onNotify }) {
       </form>
 
       <form
+        noValidate
         onSubmit={onSavePassword}
         className="rounded-2xl bg-surface p-5 shadow-[var(--shadow-sm)] space-y-4"
       >
@@ -218,7 +234,7 @@ export default function AccountSettingsPanel({ onNotify }) {
             </div>
           </div>
 
-          {pwdError && <p className="text-xs font-medium text-danger">{pwdError}</p>}
+          <FieldError message={pwdError} />
         </div>
 
         <div className="flex justify-end pt-1">

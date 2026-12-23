@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import UnicoLogo from '../components/UnicoLogo';
+import { FieldError, FormErrorBanner } from '../components/FieldError';
 import SCHOOL_THEMES from '../data/schoolThemes';
 
 const ALL_SCHOOL_OPTIONS = Object.entries(SCHOOL_THEMES).map(([name, meta]) => ({
@@ -62,10 +63,15 @@ export default function AuthPage({ onNotify }) {
   const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loginForm, setLoginForm] = useState({
     contact: '',
     password: ''
   });
+
+  function clearFieldError(field) {
+    setFieldErrors((prev) => (prev[field] ? { ...prev, [field]: '' } : prev));
+  }
   const [registerForm, setRegisterForm] = useState({
     name: '',
     role: 'Học sinh THPT',
@@ -96,6 +102,7 @@ export default function AuthPage({ onNotify }) {
       school: item.name,
       role: item.isThpt ? 'Học sinh THPT' : 'Sinh viên ĐH-CĐ'
     }));
+    clearFieldError('school');
     setSchoolDropdownOpen(false);
     setActiveSuggestionIdx(-1);
   }
@@ -127,12 +134,14 @@ export default function AuthPage({ onNotify }) {
     if (requestedTab === 'login' || requestedTab === 'register') {
       setMode(requestedTab);
       setErrorMsg('');
+      setFieldErrors({});
     }
   }, [requestedTab, redirectPath, navigate]);
 
   function switchMode(nextMode) {
     setMode(nextMode);
     setErrorMsg('');
+    setFieldErrors({});
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set('tab', nextMode);
     setSearchParams(nextParams, { replace: true });
@@ -142,14 +151,21 @@ export default function AuthPage({ onNotify }) {
     e.preventDefault();
     if (submitting) return;
     const cleanContact = loginForm.contact.trim();
-    if (!cleanContact || !loginForm.password) {
-      const msg = 'Vui lòng nhập đầy đủ Email / SĐT và mật khẩu.';
-      setErrorMsg(msg);
-      onNotify?.(msg);
+    const nextErrors = {};
+    if (!cleanContact) {
+      nextErrors.loginContact = 'Vui lòng nhập Email hoặc số điện thoại.';
+    }
+    if (!loginForm.password) {
+      nextErrors.loginPassword = 'Vui lòng nhập mật khẩu.';
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setErrorMsg('');
       return;
     }
     setSubmitting(true);
     setErrorMsg('');
+    setFieldErrors({});
     try {
       const res = await handleLoginAccount({
         contact: cleanContact,
@@ -169,14 +185,34 @@ export default function AuthPage({ onNotify }) {
   async function handleRegisterSubmit(e) {
     e.preventDefault();
     if (submitting) return;
+    const nextErrors = {};
+    const cleanName = registerForm.name.trim();
+    const cleanSchool = registerForm.school.trim();
+    const cleanContact = registerForm.contact.trim();
+    if (cleanName.length < 2) {
+      nextErrors.name = 'Vui lòng nhập họ và tên (tối thiểu 2 ký tự).';
+    }
+    if (cleanSchool.length < 2) {
+      nextErrors.school = 'Vui lòng nhập hoặc chọn trường đang học.';
+    }
+    if (!cleanContact) {
+      nextErrors.contact = 'Vui lòng nhập Email hoặc số điện thoại.';
+    } else if (cleanContact.includes('@') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanContact)) {
+      nextErrors.contact = 'Địa chỉ email chưa đúng định dạng.';
+    } else if (!cleanContact.includes('@') && !/^[0-9+\s.-]{8,15}$/.test(cleanContact)) {
+      nextErrors.contact = 'Vui lòng nhập email hợp lệ hoặc SĐT từ 8–15 chữ số.';
+    }
     if (registerForm.password.length < 6) {
-      const msg = 'Mật khẩu phải có ít nhất 6 ký tự.';
-      setErrorMsg(msg);
-      onNotify?.(msg);
+      nextErrors.password = `Mật khẩu cần tối thiểu 6 ký tự (hiện tại: ${registerForm.password.length}/6).`;
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      setErrorMsg('');
       return;
     }
     setSubmitting(true);
     setErrorMsg('');
+    setFieldErrors({});
     try {
       const res = await handleRegisterAccount({
         name: registerForm.name,
@@ -283,27 +319,27 @@ export default function AuthPage({ onNotify }) {
               </div>
             )}
 
-            {errorMsg && (
-              <div className="rounded-xl bg-[#E05252]/10 border border-[#E05252]/25 px-3.5 py-2.5 text-xs text-[#C63838] dark:text-[#FF9A9A]">
-                {errorMsg}
-              </div>
-            )}
+            <FormErrorBanner message={errorMsg} />
 
             {!isRegister ? (
-              <form onSubmit={handleLoginSubmit} className="space-y-4">
+              <form noValidate onSubmit={handleLoginSubmit} className="space-y-4">
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">
                     Email hoặc số điện thoại
                   </label>
                   <input
-                    required
                     type="text"
                     autoComplete="username"
+                    aria-invalid={Boolean(fieldErrors.loginContact)}
                     value={loginForm.contact}
-                    onChange={(e) => setLoginForm({ ...loginForm, contact: e.target.value })}
+                    onChange={(e) => {
+                      setLoginForm({ ...loginForm, contact: e.target.value });
+                      clearFieldError('loginContact');
+                    }}
                     placeholder="tenban@school.edu.vn hoặc 09xx..."
-                    className="h-11 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] px-3.5 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none transition-colors"
+                    className={`h-11 w-full rounded-xl border px-3.5 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.loginContact ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.04]' : 'border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
                   />
+                  <FieldError message={fieldErrors.loginContact} />
                 </div>
 
                 <div className="space-y-1.5">
@@ -312,13 +348,16 @@ export default function AuthPage({ onNotify }) {
                   </label>
                   <div className="relative">
                     <input
-                      required
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="current-password"
+                      aria-invalid={Boolean(fieldErrors.loginPassword)}
                       value={loginForm.password}
-                      onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
+                      onChange={(e) => {
+                        setLoginForm({ ...loginForm, password: e.target.value });
+                        clearFieldError('loginPassword');
+                      }}
                       placeholder="••••••••"
-                      className="h-11 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] pl-3.5 pr-10 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none transition-colors"
+                      className={`h-11 w-full rounded-xl border pl-3.5 pr-10 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.loginPassword ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.04]' : 'border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
                     />
                     <button
                       type="button"
@@ -329,6 +368,7 @@ export default function AuthPage({ onNotify }) {
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
                   </div>
+                  <FieldError message={fieldErrors.loginPassword} />
                 </div>
 
                 <button
@@ -340,18 +380,22 @@ export default function AuthPage({ onNotify }) {
                 </button>
               </form>
             ) : (
-              <form onSubmit={handleRegisterSubmit} className="space-y-3.5">
+              <form noValidate onSubmit={handleRegisterSubmit} className="space-y-3.5">
                 <div className="grid grid-cols-2 gap-2.5">
                   <div className="space-y-1">
                     <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">Họ và tên</label>
                     <input
-                      required
                       type="text"
+                      aria-invalid={Boolean(fieldErrors.name)}
                       value={registerForm.name}
-                      onChange={(e) => setRegisterForm({ ...registerForm, name: e.target.value })}
+                      onChange={(e) => {
+                        setRegisterForm({ ...registerForm, name: e.target.value });
+                        clearFieldError('name');
+                      }}
                       placeholder="Nguyễn Minh Khang"
-                      className="h-10 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] px-3 text-xs placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                      className={`h-10 w-full rounded-xl border px-3 text-xs placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.name ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.04]' : 'border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
                     />
+                    <FieldError message={fieldErrors.name} />
                   </div>
                   <div className="space-y-1">
                     <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">Vai trò</label>
@@ -369,9 +413,9 @@ export default function AuthPage({ onNotify }) {
                 <div className="relative space-y-1">
                   <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">Trường đang học</label>
                   <input
-                    required
                     type="text"
                     autoComplete="off"
+                    aria-invalid={Boolean(fieldErrors.school)}
                     value={registerForm.school}
                     onFocus={() => setSchoolDropdownOpen(true)}
                     onBlur={() => setTimeout(() => setSchoolDropdownOpen(false), 120)}
@@ -380,10 +424,12 @@ export default function AuthPage({ onNotify }) {
                       setRegisterForm({ ...registerForm, school: e.target.value });
                       setSchoolDropdownOpen(true);
                       setActiveSuggestionIdx(-1);
+                      clearFieldError('school');
                     }}
                     placeholder="VD: THPT Tùng Thiện / ĐH Bách Khoa Hà Nội"
-                    className="h-10 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] px-3 text-xs placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                    className={`h-10 w-full rounded-xl border px-3 text-xs placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.school ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.04]' : 'border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
                   />
+                  <FieldError message={fieldErrors.school} />
                   {schoolDropdownOpen && schoolSuggestions.length > 0 && (
                     <ul
                       role="listbox"
@@ -427,28 +473,34 @@ export default function AuthPage({ onNotify }) {
                 <div className="space-y-1">
                   <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">Email hoặc SĐT</label>
                   <input
-                    required
                     type="text"
                     autoComplete="username"
+                    aria-invalid={Boolean(fieldErrors.contact)}
                     value={registerForm.contact}
-                    onChange={(e) => setRegisterForm({ ...registerForm, contact: e.target.value })}
+                    onChange={(e) => {
+                      setRegisterForm({ ...registerForm, contact: e.target.value });
+                      clearFieldError('contact');
+                    }}
                     placeholder="tenban@school.edu.vn hoặc 09xx..."
-                    className="h-10 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] px-3 text-xs placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                    className={`h-10 w-full rounded-xl border px-3 text-xs placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.contact ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.04]' : 'border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
                   />
+                  <FieldError message={fieldErrors.contact} />
                 </div>
 
                 <div className="space-y-1">
                   <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">Mật khẩu</label>
                   <div className="relative">
                     <input
-                      required
-                      minLength={6}
                       type={showPassword ? 'text' : 'password'}
                       autoComplete="new-password"
+                      aria-invalid={Boolean(fieldErrors.password)}
                       value={registerForm.password}
-                      onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
+                      onChange={(e) => {
+                        setRegisterForm({ ...registerForm, password: e.target.value });
+                        clearFieldError('password');
+                      }}
                       placeholder="Tối thiểu 6 ký tự"
-                      className="h-10 w-full rounded-xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] pl-3 pr-9 text-xs placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                      className={`h-10 w-full rounded-xl border pl-3 pr-9 text-xs placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.password ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.04]' : 'border-black/10 dark:border-white/10 bg-white dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
                     />
                     <button
                       type="button"
@@ -459,6 +511,7 @@ export default function AuthPage({ onNotify }) {
                       {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                     </button>
                   </div>
+                  <FieldError message={fieldErrors.password} />
                 </div>
 
                 <button
@@ -533,46 +586,54 @@ export default function AuthPage({ onNotify }) {
             </p>
           </div>
 
-          {errorMsg && (
-            <div className="rounded-2xl bg-[#E05252]/10 border border-[#E05252]/25 px-4 py-2.5 text-xs text-[#C63838] dark:text-[#FF9A9A]">
-              {errorMsg}
-            </div>
-          )}
+          <FormErrorBanner message={errorMsg} className="rounded-2xl px-4" />
 
           {!isRegister ? (
-            <form onSubmit={handleLoginSubmit} className="space-y-3.5">
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
-                <input
-                  required
-                  type="text"
-                  autoComplete="username"
-                  value={loginForm.contact}
-                  onChange={(e) => setLoginForm({ ...loginForm, contact: e.target.value })}
-                  placeholder="Email hoặc SĐT"
-                  className="h-12 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
-                />
+            <form noValidate onSubmit={handleLoginSubmit} className="space-y-3.5">
+              <div>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
+                  <input
+                    type="text"
+                    autoComplete="username"
+                    aria-invalid={Boolean(fieldErrors.loginContact)}
+                    value={loginForm.contact}
+                    onChange={(e) => {
+                      setLoginForm({ ...loginForm, contact: e.target.value });
+                      clearFieldError('loginContact');
+                    }}
+                    placeholder="Email hoặc SĐT"
+                    className={`h-12 w-full rounded-full border pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.loginContact ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
+                  />
+                </div>
+                <FieldError message={fieldErrors.loginContact} className="px-2" />
               </div>
 
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
-                <input
-                  required
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  value={loginForm.password}
-                  onChange={(e) => setLoginForm({ ...loginForm, password: e.target.value })}
-                  placeholder="Mật khẩu"
-                  className="h-12 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-11 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8A8AA0]"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+              <div>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    aria-invalid={Boolean(fieldErrors.loginPassword)}
+                    value={loginForm.password}
+                    onChange={(e) => {
+                      setLoginForm({ ...loginForm, password: e.target.value });
+                      clearFieldError('loginPassword');
+                    }}
+                    placeholder="Mật khẩu"
+                    className={`h-12 w-full rounded-full border pl-11 pr-11 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.loginPassword ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8A8AA0]"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                <FieldError message={fieldErrors.loginPassword} className="px-2" />
               </div>
 
               <div className="flex justify-end pt-2">
@@ -587,17 +648,23 @@ export default function AuthPage({ onNotify }) {
               </div>
             </form>
           ) : (
-            <form onSubmit={handleRegisterSubmit} className="space-y-3">
-              <div className="relative">
-                <User className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
-                <input
-                  required
-                  type="text"
-                  value={registerForm.name}
-                  onChange={(e) => setRegisterForm({ ...registerForm, name: e.target.value })}
-                  placeholder="Họ và tên"
-                  className="h-11 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
-                />
+            <form noValidate onSubmit={handleRegisterSubmit} className="space-y-3">
+              <div>
+                <div className="relative">
+                  <User className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
+                  <input
+                    type="text"
+                    aria-invalid={Boolean(fieldErrors.name)}
+                    value={registerForm.name}
+                    onChange={(e) => {
+                      setRegisterForm({ ...registerForm, name: e.target.value });
+                      clearFieldError('name');
+                    }}
+                    placeholder="Họ và tên"
+                    className={`h-11 w-full rounded-full border pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.name ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
+                  />
+                </div>
+                <FieldError message={fieldErrors.name} className="px-2" />
               </div>
 
               <div className="grid grid-cols-2 gap-2">
@@ -618,24 +685,26 @@ export default function AuthPage({ onNotify }) {
                 ))}
               </div>
 
-              <div className="relative">
-                <School className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
-                <input
-                  required
-                  type="text"
-                  autoComplete="off"
-                  value={registerForm.school}
-                  onFocus={() => setSchoolDropdownOpen(true)}
-                  onBlur={() => setTimeout(() => setSchoolDropdownOpen(false), 120)}
-                  onKeyDown={handleSchoolKeyDown}
-                  onChange={(e) => {
-                    setRegisterForm({ ...registerForm, school: e.target.value });
-                    setSchoolDropdownOpen(true);
-                    setActiveSuggestionIdx(-1);
-                  }}
-                  placeholder="Trường đang học"
-                  className="h-11 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
-                />
+              <div>
+                <div className="relative">
+                  <School className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
+                  <input
+                    type="text"
+                    autoComplete="off"
+                    aria-invalid={Boolean(fieldErrors.school)}
+                    value={registerForm.school}
+                    onFocus={() => setSchoolDropdownOpen(true)}
+                    onBlur={() => setTimeout(() => setSchoolDropdownOpen(false), 120)}
+                    onKeyDown={handleSchoolKeyDown}
+                    onChange={(e) => {
+                      setRegisterForm({ ...registerForm, school: e.target.value });
+                      setSchoolDropdownOpen(true);
+                      setActiveSuggestionIdx(-1);
+                      clearFieldError('school');
+                    }}
+                    placeholder="Trường đang học"
+                    className={`h-11 w-full rounded-full border pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.school ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
+                  />
                 {schoolDropdownOpen && schoolSuggestions.length > 0 && (
                   <ul
                     role="listbox"
@@ -673,41 +742,54 @@ export default function AuthPage({ onNotify }) {
                     })}
                   </ul>
                 )}
+                </div>
+                <FieldError message={fieldErrors.school} className="px-2" />
               </div>
 
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
-                <input
-                  required
-                  type="text"
-                  autoComplete="username"
-                  value={registerForm.contact}
-                  onChange={(e) => setRegisterForm({ ...registerForm, contact: e.target.value })}
-                  placeholder="Email hoặc SĐT"
-                  className="h-11 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
-                />
+              <div>
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
+                  <input
+                    type="text"
+                    autoComplete="username"
+                    aria-invalid={Boolean(fieldErrors.contact)}
+                    value={registerForm.contact}
+                    onChange={(e) => {
+                      setRegisterForm({ ...registerForm, contact: e.target.value });
+                      clearFieldError('contact');
+                    }}
+                    placeholder="Email hoặc SĐT"
+                    className={`h-11 w-full rounded-full border pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.contact ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
+                  />
+                </div>
+                <FieldError message={fieldErrors.contact} className="px-2" />
               </div>
 
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
-                <input
-                  required
-                  minLength={6}
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  value={registerForm.password}
-                  onChange={(e) => setRegisterForm({ ...registerForm, password: e.target.value })}
-                  placeholder="Mật khẩu (tối thiểu 6 ký tự)"
-                  className="h-11 w-full rounded-full border border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] pl-11 pr-11 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8A8AA0]"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+              <div>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-[#8A8AA0]" strokeWidth={1.7} />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    aria-invalid={Boolean(fieldErrors.password)}
+                    value={registerForm.password}
+                    onChange={(e) => {
+                      setRegisterForm({ ...registerForm, password: e.target.value });
+                      clearFieldError('password');
+                    }}
+                    placeholder="Mật khẩu (tối thiểu 6 ký tự)"
+                    className={`h-11 w-full rounded-full border pl-11 pr-11 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.password ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 text-[#8A8AA0]"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+                <FieldError message={fieldErrors.password} className="px-2" />
               </div>
 
               <div className="flex justify-end pt-2">

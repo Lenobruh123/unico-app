@@ -14,6 +14,7 @@ import {
   Upload
 } from'lucide-react';
 import { useStore } from'../context/StoreContext';
+import { FieldError } from'./FieldError';
 import { compareCardAndLiveFace, ensureFaceModelsLoaded } from'../utils/faceMatcher';
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg','image/png','image/webp','image/gif'];
@@ -79,6 +80,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
 
   const [cardPreviewUrl, setCardPreviewUrl] = useState('');
   const [cardFileError, setCardFileError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   const videoRef = useRef(null);
@@ -248,11 +250,25 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
 
   async function handleVerifySubmit(e) {
     e.preventDefault();
-    if (verifyMethod ==='edu_email'&& !isEduEmail) {
-      if (onNotify) onNotify('Vui lòng nhập địa chỉ email hợp lệ có đuôi .edu hoặc .edu.vn');
+    const nextErrors = {};
+    if (verifyForm.name.trim().length < 2) {
+      nextErrors.name = 'Vui lòng nhập họ và tên hiển thị (tối thiểu 2 ký tự).';
+    }
+    if (verifyForm.school.trim().length < 2) {
+      nextErrors.school = 'Vui lòng nhập tên trường THPT / Đại học.';
+    }
+    if (!verifyForm.contact.trim()) {
+      nextErrors.contact = verifyMethod === 'edu_email' ? 'Vui lòng nhập email trường (.edu / .edu.vn).' : 'Vui lòng nhập email trường hoặc SĐT/Zalo.';
+    } else if (verifyMethod === 'edu_email' && !isEduEmail) {
+      nextErrors.contact = 'Email phải hợp lệ và có đuôi .edu hoặc .edu.vn.';
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
       return;
     }
+    setFieldErrors({});
     if ((verifyMethod ==='student_card' || verifyMethod ==='card_and_face') && !verifyForm.studentCardFile) {
+      setCardFileError('Vui lòng tải lên ảnh thẻ HSSV trước khi gửi xác thực.');
       if (onNotify) onNotify('Vui lòng tải lên ảnh thẻ HSSV trước khi gửi xác thực');
       return;
     }
@@ -341,7 +357,7 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
       )}
 
       {expanded && (
-        <form onSubmit={handleVerifySubmit} className="space-y-5 pt-2 text-xs">
+        <form noValidate onSubmit={handleVerifySubmit} className="space-y-5 pt-2 text-xs">
           <div className="space-y-2">
             <div className="font-medium text-ink">Chọn phương thức xác thực nội khu HSSV</div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -386,12 +402,16 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
             <div>
               <label className="block font-medium text-secondary mb-1">Họ và tên hiển thị *</label>
               <input
-                required
+                aria-invalid={Boolean(fieldErrors.name)}
                 value={verifyForm.name}
-                onChange={(e) => setVerifyForm({ ...verifyForm, name: e.target.value })}
+                onChange={(e) => {
+                  setVerifyForm({ ...verifyForm, name: e.target.value });
+                  if (fieldErrors.name) setFieldErrors((prev) => ({ ...prev, name: '' }));
+                }}
                 placeholder="VD: Nguyễn Minh Quân"
-                className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
+                className={`h-9 w-full rounded-lg px-3 text-ink placeholder:text-muted focus:outline-none transition-colors ${fieldErrors.name ? 'bg-[#E05252]/[0.06] ring-1 ring-[#E05252] dark:ring-[#F57B7B]' : 'bg-surfaceAlt'}`}
               />
+              <FieldError message={fieldErrors.name} />
             </div>
             <div>
               <label className="block font-medium text-secondary mb-1">Bậc học</label>
@@ -410,24 +430,32 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
             <div>
               <label className="block font-medium text-secondary mb-1">Trường THPT / Đại học *</label>
               <input
-                required
+                aria-invalid={Boolean(fieldErrors.school)}
                 value={verifyForm.school}
-                onChange={(e) => setVerifyForm({ ...verifyForm, school: e.target.value })}
+                onChange={(e) => {
+                  setVerifyForm({ ...verifyForm, school: e.target.value });
+                  if (fieldErrors.school) setFieldErrors((prev) => ({ ...prev, school: '' }));
+                }}
                 placeholder="VD: THPT Tùng Thiện / ĐH Bách Khoa Hà Nội"
-                className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
+                className={`h-9 w-full rounded-lg px-3 text-ink placeholder:text-muted focus:outline-none transition-colors ${fieldErrors.school ? 'bg-[#E05252]/[0.06] ring-1 ring-[#E05252] dark:ring-[#F57B7B]' : 'bg-surfaceAlt'}`}
               />
+              <FieldError message={fieldErrors.school} />
             </div>
             <div>
               <label className="block font-medium text-secondary mb-1">
                 {verifyMethod ==='edu_email'? 'Email trường (.edu / .edu.vn) *' : 'Email trường hoặc SĐT/Zalo *'}
               </label>
               <input
-                required
+                aria-invalid={Boolean(fieldErrors.contact)}
                 value={verifyForm.contact}
-                onChange={(e) => setVerifyForm({ ...verifyForm, contact: e.target.value })}
+                onChange={(e) => {
+                  setVerifyForm({ ...verifyForm, contact: e.target.value });
+                  if (fieldErrors.contact) setFieldErrors((prev) => ({ ...prev, contact: '' }));
+                }}
                 placeholder={verifyMethod ==='edu_email'? 'VD: ten.sv@hust.edu.vn' : 'VD: ten@edu.vn hoặc SĐT/Zalo'}
-                className="h-9 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
+                className={`h-9 w-full rounded-lg px-3 text-ink placeholder:text-muted focus:outline-none transition-colors ${fieldErrors.contact ? 'bg-[#E05252]/[0.06] ring-1 ring-[#E05252] dark:ring-[#F57B7B]' : 'bg-surfaceAlt'}`}
               />
+              <FieldError message={fieldErrors.contact} />
             </div>
           </div>
 

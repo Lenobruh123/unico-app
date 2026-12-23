@@ -17,6 +17,7 @@ import {
   X
 } from'lucide-react';
 import { useStore } from'../context/StoreContext';
+import { FieldError } from'../components/FieldError';
 
 const QUICK_PROMPTS_BUYER = [
   'Món này còn không bạn ơi? ',
@@ -116,6 +117,7 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
   const [meetupSpot, setMeetupSpot] = useState(CAMPUS_MEETUP_SPOTS[0]);
   const [meetupTime, setMeetupTime] = useState('17:30 chiều nay');
   const [meetupNote, setMeetupNote] = useState('');
+  const [composerErrors, setComposerErrors] = useState({});
 
   const messagesEndRef = useRef(null);
 
@@ -302,10 +304,11 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
   async function onSubmitOfferCard(e) {
     e.preventDefault();
     const priceNum = Number(offerPrice);
-    if (!Number.isFinite(priceNum) || priceNum <= 0) {
-      if (onNotify) onNotify('Vui lòng nhập mức giá đề xuất hợp lệ');
+    if (!offerPrice || !Number.isFinite(priceNum) || priceNum < 1000) {
+      setComposerErrors({ offerPrice: 'Mức giá đề xuất tối thiểu là 1.000₫.' });
       return;
     }
+    setComposerErrors({});
     const payload =`${OFFER_PREFIX}${JSON.stringify({
       price: Math.round(priceNum),
       originalPrice: Number(activeThread?.listing?.price || 0),
@@ -320,10 +323,14 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
 
   async function onSubmitMeetupCard(e) {
     e.preventDefault();
-    if (!meetupSpot.trim() || !meetupTime.trim()) {
-      if (onNotify) onNotify('Vui lòng nhập điểm hẹn và thời gian giao dịch');
+    const nextErrors = {};
+    if (!meetupSpot.trim()) nextErrors.meetupSpot = 'Vui lòng nhập điểm hẹn cụ thể.';
+    if (!meetupTime.trim()) nextErrors.meetupTime = 'Vui lòng nhập thời gian hẹn.';
+    if (Object.keys(nextErrors).length > 0) {
+      setComposerErrors(nextErrors);
       return;
     }
+    setComposerErrors({});
     const payload =`${MEETUP_PREFIX}${JSON.stringify({
       spot: meetupSpot.trim(),
       time: meetupTime.trim(),
@@ -774,6 +781,7 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                   <div className="bg-surface p-3 sm:p-4 space-y-2.5">
                     {composerMode ==='offer'&& (
                       <form
+                        noValidate
                         onSubmit={onSubmitOfferCard}
                         className="rounded-xl bg-accentSoft/40 p-3 space-y-2.5 text-xs"
                       >
@@ -784,7 +792,10 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                           </span>
                           <button
                             type="button"
-                            onClick={() => setComposerMode('none')}
+                            onClick={() => {
+                              setComposerErrors({});
+                              setComposerMode('none');
+                            }}
                             aria-label="Đóng thẻ đề xuất giá"
                             className="text-muted hover:text-ink"
                           >
@@ -792,16 +803,21 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                           </button>
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <input
-                            required
-                            type="number"
-                            min="1000"
-                            step="1000"
-                            value={offerPrice}
-                            onChange={(e) => setOfferPrice(e.target.value)}
-                            placeholder="Mức giá đề xuất (VNĐ)"
-                            className="h-9 rounded-lg bg-surface px-3 font-mono tabular-nums text-ink"
-                          />
+                          <div>
+                            <input
+                              type="number"
+                              step="1000"
+                              aria-invalid={Boolean(composerErrors.offerPrice)}
+                              value={offerPrice}
+                              onChange={(e) => {
+                                setOfferPrice(e.target.value);
+                                if (composerErrors.offerPrice) setComposerErrors({});
+                              }}
+                              placeholder="Mức giá đề xuất (VNĐ)"
+                              className={`h-9 w-full rounded-lg bg-surface px-3 font-mono tabular-nums text-ink focus:outline-none ${composerErrors.offerPrice ? 'ring-1 ring-[#E05252] dark:ring-[#F57B7B]' : ''}`}
+                            />
+                            <FieldError message={composerErrors.offerPrice} />
+                          </div>
                           <input
                             type="text"
                             value={offerNote}
@@ -831,6 +847,7 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
 
                     {composerMode ==='meetup'&& (
                       <form
+                        noValidate
                         onSubmit={onSubmitMeetupCard}
                         className="rounded-xl bg-positiveSoft/50 p-3 space-y-2.5 text-xs"
                       >
@@ -841,7 +858,10 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                           </span>
                           <button
                             type="button"
-                            onClick={() => setComposerMode('none')}
+                            onClick={() => {
+                              setComposerErrors({});
+                              setComposerMode('none');
+                            }}
                             aria-label="Đóng thẻ hẹn điểm"
                             className="text-muted hover:text-ink"
                           >
@@ -853,7 +873,10 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                             <button
                               key={spot}
                               type="button"
-                              onClick={() => setMeetupSpot(spot)}
+                              onClick={() => {
+                                setMeetupSpot(spot);
+                                if (composerErrors.meetupSpot) setComposerErrors((prev) => ({ ...prev, meetupSpot: '' }));
+                              }}
                               className={`rounded-full px-2.5 py-0.5 text-[11px] transition-colors ${
                                 meetupSpot === spot
                                   ? 'bg-positive text-white'
@@ -865,22 +888,34 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                           ))}
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                          <input
-                            required
-                            type="text"
-                            value={meetupSpot}
-                            onChange={(e) => setMeetupSpot(e.target.value)}
-                            placeholder="Điểm hẹn cụ thể (VD: Cổng A, KTX B2)"
-                            className="h-9 rounded-lg bg-surface px-3 text-ink placeholder:text-muted"
-                          />
-                          <input
-                            required
-                            type="text"
-                            value={meetupTime}
-                            onChange={(e) => setMeetupTime(e.target.value)}
-                            placeholder="Thời gian hẹn (VD: 17h30 chiều nay)"
-                            className="h-9 rounded-lg bg-surface px-3 text-ink placeholder:text-muted"
-                          />
+                          <div>
+                            <input
+                              type="text"
+                              aria-invalid={Boolean(composerErrors.meetupSpot)}
+                              value={meetupSpot}
+                              onChange={(e) => {
+                                setMeetupSpot(e.target.value);
+                                if (composerErrors.meetupSpot) setComposerErrors((prev) => ({ ...prev, meetupSpot: '' }));
+                              }}
+                              placeholder="Điểm hẹn cụ thể (VD: Cổng A, KTX B2)"
+                              className={`h-9 w-full rounded-lg bg-surface px-3 text-ink placeholder:text-muted focus:outline-none ${composerErrors.meetupSpot ? 'ring-1 ring-[#E05252] dark:ring-[#F57B7B]' : ''}`}
+                            />
+                            <FieldError message={composerErrors.meetupSpot} />
+                          </div>
+                          <div>
+                            <input
+                              type="text"
+                              aria-invalid={Boolean(composerErrors.meetupTime)}
+                              value={meetupTime}
+                              onChange={(e) => {
+                                setMeetupTime(e.target.value);
+                                if (composerErrors.meetupTime) setComposerErrors((prev) => ({ ...prev, meetupTime: '' }));
+                              }}
+                              placeholder="Thời gian hẹn (VD: 17h30 chiều nay)"
+                              className={`h-9 w-full rounded-lg bg-surface px-3 text-ink placeholder:text-muted focus:outline-none ${composerErrors.meetupTime ? 'ring-1 ring-[#E05252] dark:ring-[#F57B7B]' : ''}`}
+                            />
+                            <FieldError message={composerErrors.meetupTime} />
+                          </div>
                         </div>
                         <input
                           type="text"

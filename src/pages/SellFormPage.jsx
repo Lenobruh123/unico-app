@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from'react-router-dom';
 import { ArrowLeft, Eye, ImagePlus, ShieldCheck, Sparkles, Star, Upload, X } from'lucide-react';
 import { useStore } from'../context/StoreContext';
 import ProductCard from'../components/ProductCard';
+import { FieldError } from'../components/FieldError';
 import { suggestPriceRange } from'../utils/trustAndPricing';
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg','image/png','image/webp','image/gif'];
@@ -65,6 +66,7 @@ export default function SellFormPage({ onNotify }) {
   const [existingImages, setExistingImages] = useState([]);
   const [newImageEntries, setNewImageEntries] = useState([]);
   const [imageFileError, setImageFileError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -220,6 +222,22 @@ export default function SellFormPage({ onNotify }) {
       navigate('/profile?section=verify');
       return;
     }
+    const nextErrors = {};
+    if (form.title.trim().length < 3) {
+      nextErrors.title = 'Vui lòng nhập tên sản phẩm hoặc dịch vụ (tối thiểu 3 ký tự).';
+    }
+    const parsedPrice = Number(form.price);
+    if (!form.price || !Number.isFinite(parsedPrice) || parsedPrice < 1000) {
+      nextErrors.price = 'Giá bán tối thiểu là 1.000₫.';
+    }
+    if (form.school.trim().length < 2) {
+      nextErrors.school = 'Vui lòng nhập tên trường HSSV.';
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+    setFieldErrors({});
     setSubmitting(true);
     try {
       const details = buildDetailsByType();
@@ -343,6 +361,7 @@ export default function SellFormPage({ onNotify }) {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         <form
+          noValidate
           onSubmit={onSubmit}
           className="lg:col-span-7 xl:col-span-8 rounded-2xl bg-surface p-5 sm:p-6 space-y-4 text-xs shadow-[var(--shadow-sm)]"
         >
@@ -351,12 +370,16 @@ export default function SellFormPage({ onNotify }) {
               Tên sản phẩm hoặc dịch vụ *
             </label>
             <input
-              required
+              aria-invalid={Boolean(fieldErrors.title)}
               placeholder="VD: Giáo trình Giải tích 1 / Làm slide thuyết trình / Hoa len"
               value={form.title}
-              onChange={(e) => setForm({ ...form, title: e.target.value })}
-              className="h-10 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
+              onChange={(e) => {
+                setForm({ ...form, title: e.target.value });
+                if (fieldErrors.title) setFieldErrors((prev) => ({ ...prev, title: '' }));
+              }}
+              className={`h-10 w-full rounded-lg px-3 text-ink placeholder:text-muted focus:outline-none transition-colors ${fieldErrors.title ? 'bg-[#E05252]/[0.06] ring-1 ring-[#E05252] dark:ring-[#F57B7B]' : 'bg-surfaceAlt'}`}
             />
+            <FieldError message={fieldErrors.title} />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -383,15 +406,18 @@ export default function SellFormPage({ onNotify }) {
             <div>
               <label className="block font-medium text-secondary mb-1">Giá bán (VNĐ) *</label>
               <input
-                required
                 type="number"
-                min="1000"
                 step="1000"
+                aria-invalid={Boolean(fieldErrors.price)}
                 placeholder="50000"
                 value={form.price}
-                onChange={(e) => setForm({ ...form, price: e.target.value })}
-                className="h-10 w-full rounded-lg bg-surfaceAlt px-3 font-mono tabular-nums text-ink placeholder:text-muted"
+                onChange={(e) => {
+                  setForm({ ...form, price: e.target.value });
+                  if (fieldErrors.price) setFieldErrors((prev) => ({ ...prev, price: '' }));
+                }}
+                className={`h-10 w-full rounded-lg px-3 font-mono tabular-nums text-ink placeholder:text-muted focus:outline-none transition-colors ${fieldErrors.price ? 'bg-[#E05252]/[0.06] ring-1 ring-[#E05252] dark:ring-[#F57B7B]' : 'bg-surfaceAlt'}`}
               />
+              <FieldError message={fieldErrors.price} />
             </div>
           </div>
 
@@ -427,12 +453,16 @@ export default function SellFormPage({ onNotify }) {
             <div>
               <label className="block font-medium text-secondary mb-1">Trường HSSV *</label>
               <input
-                required
+                aria-invalid={Boolean(fieldErrors.school)}
                 placeholder="VD: THPT Tùng Thiện / ĐH Bách Khoa"
                 value={form.school}
-                onChange={(e) => setForm({ ...form, school: e.target.value })}
-                className="h-10 w-full rounded-lg bg-surfaceAlt px-3 text-ink placeholder:text-muted"
+                onChange={(e) => {
+                  setForm({ ...form, school: e.target.value });
+                  if (fieldErrors.school) setFieldErrors((prev) => ({ ...prev, school: '' }));
+                }}
+                className={`h-10 w-full rounded-lg px-3 text-ink placeholder:text-muted focus:outline-none transition-colors ${fieldErrors.school ? 'bg-[#E05252]/[0.06] ring-1 ring-[#E05252] dark:ring-[#F57B7B]' : 'bg-surfaceAlt'}`}
               />
+              <FieldError message={fieldErrors.school} />
             </div>
             <div>
               <label className="block font-medium text-secondary mb-1">Điểm hẹn / cách bàn giao</label>
