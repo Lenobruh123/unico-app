@@ -209,7 +209,7 @@ export default function SchoolsPage({ onOpenChat, onNotify }) {
             style={{ background: activeTheme.gradient }}
           >
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.24),transparent_55%)]" />
-            <span className="relative z-10 rounded-full bg-white/90 dark:bg-slate-950/75 backdrop-blur-sm px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 shadow-sm">
+            <span className="relative z-10 rounded-full bg-white dark:bg-slate-900 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 shadow-sm">
               Giao nội khu · 0đ ship
             </span>
           </div>
@@ -429,7 +429,7 @@ export default function SchoolsPage({ onOpenChat, onNotify }) {
                     style={{ background: theme.gradient }}
                   >
                     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.24),transparent_55%)]" />
-                    <span className="relative z-10 rounded-full bg-white/90 dark:bg-slate-950/75 backdrop-blur-sm px-2.5 py-0.5 font-mono text-[11px] font-medium text-slate-900 dark:text-white shadow-sm">
+                    <span className="relative z-10 rounded-full bg-white dark:bg-slate-900 px-2.5 py-0.5 font-mono text-[11px] font-medium text-slate-900 dark:text-white shadow-sm">
                       {s.total} tin
                     </span>
                   </div>

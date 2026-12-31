@@ -84,7 +84,7 @@ function ProductCard({ item, onSelect, onContact, isLiked = false, onToggleFavor
         >
           {isSoldOut2hand ? (
             <span
-              className={`inline-flex items-center rounded-md bg-overlayBg font-medium text-overlayInk backdrop-blur-sm ${
+              className={`inline-flex items-center rounded-md bg-overlayBg font-medium text-overlayInk ${
                 compact ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-[11px]'
               }`}
             >
@@ -94,7 +94,7 @@ function ProductCard({ item, onSelect, onContact, isLiked = false, onToggleFavor
             <>
               {isNew && (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-md bg-overlayBg font-medium text-overlayInk backdrop-blur-sm ${
+                  className={`inline-flex items-center gap-1 rounded-md bg-overlayBg font-medium text-overlayInk ${
                     compact ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-[11px]'
                   }`}
                 >
@@ -104,7 +104,7 @@ function ProductCard({ item, onSelect, onContact, isLiked = false, onToggleFavor
               )}
               {Number(item.price) > 200000 && (
                 <span
-                  className={`inline-flex items-center gap-1 rounded-md bg-overlayBg font-medium text-overlayInk backdrop-blur-sm ${
+                  className={`inline-flex items-center gap-1 rounded-md bg-overlayBg font-medium text-overlayInk ${
                     compact ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-[11px]'
                   }`}
                 >

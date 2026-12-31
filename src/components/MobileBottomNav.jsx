@@ -198,7 +198,7 @@ export default function MobileBottomNav({ onOpenSell }) {
         layoutGroupId="mobile-squeeze-nav"
         size="md"
         ariaLabel="Điều hướng di động UniCo"
-        className="pointer-events-auto max-w-full backdrop-blur-md shadow-[var(--shadow-float)] ring-1 ring-ink/10"
+        className="pointer-events-auto max-w-full bg-surface shadow-[var(--shadow-float)] ring-1 ring-ink/10"
       />
     </div>
   );

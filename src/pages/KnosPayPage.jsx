@@ -12,7 +12,6 @@ import {
   Scale,
   ShieldAlert,
   ShieldCheck,
-  Sparkles,
   Wallet
 } from'lucide-react';
 import { useStore } from'../context/StoreContext';
@@ -27,25 +26,25 @@ const PRESET_AMOUNTS = [50000, 150000, 350000, 850000, 1500000];
 
 const FLOW_STEPS = [
   {
-    step: '01',
+    step: 'Bước 1',
     title: 'Đặt đơn & chọn KnosPay Escrow',
     desc: 'Người mua chọn phương thức bảo vệ KnosPay khi thanh toán qua VietQR, MoMo hoặc ZaloPay.',
     icon: QrCode
   },
   {
-    step: '02',
+    step: 'Bước 2',
     title: 'KnosPay giữ tiền trung gian an toàn',
     desc: 'Khoản tiền được đóng băng ở trạng thái tạm giữ. Người bán thấy đơn đã được bảo chứng trước khi giao hàng hoặc làm dịch vụ.',
     icon: Lock
   },
   {
-    step: '03',
+    step: 'Bước 3',
     title: 'Giao tại cổng trường / Bàn giao file',
     desc: 'Hai bên gặp mặt tại cổng trường/KTX (0đ ship) hoặc bàn giao file online theo đúng hạn cam kết.',
     icon: PackageCheck
   },
   {
-    step: '04',
+    step: 'Bước 4',
     title: 'Xác nhận hài lòng & Giải ngân',
     desc: 'Người mua bấm xác nhận đã nhận đủ hàng/dịch vụ để giải ngân 100% giá trị món cho người bán, hoặc mở khiếu nại đóng băng nếu có sai lệch.',
     icon: CheckCircle2
@@ -157,22 +156,20 @@ export default function KnosPayPage() {
 
       <section className="space-y-3">
         <div className="flex items-center gap-2">
-          <Sparkles className="h-4 w-4 text-accent" strokeWidth={1.7} />
+          <ShieldCheck className="h-4 w-4 text-accent" strokeWidth={1.7} />
           <h2 className="text-base font-medium text-ink">4 bước vận hành của KnosPay Escrow</h2>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 rounded-2xl border border-borderSubtle bg-surface divide-y sm:divide-y-0 lg:divide-x divide-borderSubtle shadow-[var(--shadow-sm)]">
           {FLOW_STEPS.map((item) => {
             const Icon = item.icon;
             return (
               <div
                 key={item.step}
-                className="rounded-2xl bg-surface p-4 sm:p-5 space-y-3 shadow-[var(--shadow-sm)]"
+                className="p-4 sm:p-5 space-y-2.5"
               >
-                <div className="flex items-center justify-between">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-surfaceAlt text-ink">
-                    <Icon className="h-4 w-4" strokeWidth={1.6} />
-                  </div>
-                  <span className="font-mono text-xs font-medium text-muted">BƯỚC {item.step}</span>
+                <div className="flex items-center gap-2">
+                  <Icon className="h-4 w-4 text-accent shrink-0" strokeWidth={1.7} />
+                  <span className="text-xs font-medium text-muted">{item.step}</span>
                 </div>
                 <div className="space-y-1">
                   <h3 className="text-sm font-medium text-ink">{item.title}</h3>
@@ -277,8 +274,8 @@ export default function KnosPayPage() {
               swapKey={calc.requiresVerify ? 'verify-req' : 'verify-ok'}
               text={
                 calc.requiresVerify
-                  ?`Đơn vượt hạn mức ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫ — yêu cầu tài khoản đã xác thực HSSV để đặt mua.`
-                  :`Đơn nằm trong hạn mức ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫ — cả tài khoản cơ bản lẫn HSSV xác thực đều có thể đặt mua.`
+                  ?`Đơn vượt hạn mức ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫, cần tài khoản đã xác thực HSSV để đặt mua.`
+                  :`Đơn nằm trong hạn mức ${unverifiedOrderLimit.toLocaleString('vi-VN')}₫, cả tài khoản cơ bản lẫn HSSV xác thực đều đặt mua được.`
               }
               className="leading-relaxed"
             />

@@ -776,3 +776,25 @@ export async function createReview(payload) {
     rethrowWriteError(err);
   }
 }
+
+export async function sendPasswordResetOtp(contact) {
+  try {
+    return await requestJson('/api/auth/forgot-password/send', {
+      method: 'POST',
+      body: JSON.stringify({ contact })
+    });
+  } catch (err) {
+    rethrowWriteError(err);
+  }
+}
+
+export async function resetPasswordWithOtp({ contact, code, newPassword }) {
+  try {
+    return await requestJson('/api/auth/forgot-password/reset', {
+      method: 'POST',
+      body: JSON.stringify({ contact, code, newPassword })
+    });
+  } catch (err) {
+    rethrowWriteError(err);
+  }
+}

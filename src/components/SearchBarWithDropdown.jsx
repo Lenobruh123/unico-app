@@ -494,7 +494,7 @@ export default function SearchBarWithDropdown({
 
                 {!hasMatches && (
                   <div className="px-3.5 py-4 text-center text-xs text-muted">
-                    Không có gợi ý khớp — nhấn Enter để tìm toàn bộ tin đăng.
+                    Không có gợi ý khớp. Nhấn Enter để tìm toàn bộ tin đăng.
                   </div>
                 )}
               </div>

@@ -462,6 +462,81 @@ async function run() {
     assert.equal(selfRevoke.status, 400);
   });
 
+  await test('Listings pagination returns paged slice and metadata', async () => {
+    const p1 = await req('/api/listings?page=1&limit=3');
+    assert.equal(p1.status, 200);
+    assert.ok(Array.isArray(p1.data.items) && p1.data.items.length <= 3);
+    assert.equal(p1.data.page, 1);
+    assert.equal(p1.data.limit, 3);
+    assert.ok(p1.data.total >= p1.data.items.length);
+    assert.ok(p1.data.totalPages >= 1);
+    if (p1.data.totalPages > 1) {
+      const p2 = await req('/api/listings?page=2&limit=3');
+      assert.equal(p2.status, 200);
+      assert.equal(p2.data.page, 2);
+      assert.notEqual(p1.data.items[0]?.id, p2.data.items[0]?.id);
+    }
+  });
+
+  await test('Review without completed purchase is blocked (403)', async () => {
+    const outsider = await req('/api/auth/register', {
+      method: 'POST',
+      body: {
+        name: 'Người Lạ Test',
+        role: 'Sinh viên',
+        school: 'ĐH FPT',
+        contact: `outsider_${Date.now()}@gmail.com`,
+        password: 'pass1234'
+      }
+    });
+    assert.equal(outsider.status, 201);
+    const blockedRev = await req('/api/reviews', {
+      method: 'POST',
+      token: outsider.data.token,
+      body: { listingId: createdListingId, rating: 5, comment: 'Chưa mua nhưng vẫn đánh giá' }
+    });
+    assert.equal(blockedRev.status, 403);
+  });
+
+  await test('Forgot password OTP flow resets password and allows new login', async () => {
+    const resetEmail = `reset_${Date.now()}@gmail.com`;
+    const reg = await req('/api/auth/register', {
+      method: 'POST',
+      body: {
+        name: 'Reset User',
+        role: 'Sinh viên',
+        school: 'THPT Sơn Tây',
+        contact: resetEmail,
+        password: 'oldpass123'
+      }
+    });
+    assert.equal(reg.status, 201);
+    const sent = await req('/api/auth/forgot-password/send', {
+      method: 'POST',
+      body: { contact: resetEmail }
+    });
+    assert.equal(sent.status, 200);
+    assert.ok(sent.data.demoCode && sent.data.demoCode.length === 6);
+
+    const badReset = await req('/api/auth/forgot-password/reset', {
+      method: 'POST',
+      body: { contact: resetEmail, code: '000000', newPassword: 'newpass456' }
+    });
+    assert.equal(badReset.status, 400);
+
+    const okReset = await req('/api/auth/forgot-password/reset', {
+      method: 'POST',
+      body: { contact: resetEmail, code: sent.data.demoCode, newPassword: 'newpass456' }
+    });
+    assert.equal(okReset.status, 200);
+
+    const loginNew = await req('/api/auth/login', {
+      method: 'POST',
+      body: { contact: resetEmail, password: 'newpass456' }
+    });
+    assert.equal(loginNew.status, 200);
+  });
+
   await test('Admin revokes user verification', async () => {
     const rev = await req(`/api/admin/users/${encodeURIComponent(userId)}/verify`, {
       method: 'PATCH',

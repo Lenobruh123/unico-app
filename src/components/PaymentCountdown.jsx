@@ -86,7 +86,7 @@ export default function PaymentCountdown({ order, variant = 'banner', onExpired 
         <Clock className="h-3.5 w-3.5 shrink-0" strokeWidth={1.75} />
         <span>
           {isExpired
-            ? 'Đã quá hạn 30 phút chưa chuyển khoản — hệ thống đang tự động hủy đơn'
+            ? 'Đã quá hạn 30 phút chưa chuyển khoản, hệ thống đang tự động hủy đơn'
             : 'Tự động hủy nếu chưa chuyển khoản sau'}
         </span>
       </span>

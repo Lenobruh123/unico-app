@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from'react';
 import { Link, useNavigate, useParams } from'react-router-dom';
-import { ArrowLeft, Eye, ImagePlus, ShieldCheck, Sparkles, Star, Upload, X } from'lucide-react';
+import { ArrowLeft, Eye, ImagePlus, ShieldCheck, Star, Tag, Upload, X } from'lucide-react';
 import { useStore } from'../context/StoreContext';
 import ProductCard from'../components/ProductCard';
 import { FieldError } from'../components/FieldError';
@@ -429,7 +429,7 @@ export default function SellFormPage({ onNotify }) {
           {priceSuggestion ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-positiveSoft/70 px-3.5 py-2.5 text-[11px]">
               <div className="flex items-center gap-2 min-w-0 text-ink">
-                <Sparkles className="h-3.5 w-3.5 shrink-0 text-positive" strokeWidth={1.8} />
+                <Tag className="h-3.5 w-3.5 shrink-0 text-positive" strokeWidth={1.8} />
                 <span className="leading-snug">
                   Gợi ý giá tham chiếu:{' '}
                   <span className="font-mono font-semibold tabular-nums">
@@ -786,9 +786,8 @@ export default function SellFormPage({ onNotify }) {
                 <Eye className="h-4 w-4 text-accent" strokeWidth={1.6} />
                 <span>Xem trước thẻ sản phẩm (Live)</span>
               </div>
-              <span className="inline-flex items-center gap-1 rounded-full bg-accentSoft px-2 py-0.5 text-[10px] font-medium text-accent">
-                <Sparkles className="h-3 w-3" strokeWidth={1.7} />
-                Thời gian thực
+              <span className="inline-flex items-center rounded-full bg-accentSoft px-2 py-0.5 text-[10px] font-medium text-accent">
+                Cập nhật trực tiếp
               </span>
             </div>
 

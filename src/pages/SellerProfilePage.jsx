@@ -157,7 +157,7 @@ export default function SellerProfilePage({ onOpenChat, onNotify }) {
     try {
       if (navigator.share) {
         await navigator.share({
-          title: sellerProfile?.name ? `Shop ${sellerProfile.name} — UniCo` : 'Shop UniCo',
+          title: sellerProfile?.name ? `Shop ${sellerProfile.name} · UniCo` : 'Shop UniCo',
           text: 'Xem các tin đăng uy tín trên UniCo',
           url
         });

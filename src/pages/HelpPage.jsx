@@ -197,11 +197,11 @@ export default function HelpPage() {
         </div>
       </section>
 
-      <section className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <section className="rounded-2xl border border-borderSubtle bg-surface shadow-[var(--shadow-sm)] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-borderSubtle">
         {CHECKLISTS.map((box) => (
           <div
             key={box.title}
-            className="rounded-2xl bg-surface p-5 space-y-3 shadow-[var(--shadow-sm)]"
+            className="p-5 space-y-3"
           >
             <h2 className="text-sm font-medium text-ink leading-snug">{box.title}</h2>
             <ul className="space-y-2 text-xs text-secondary leading-relaxed">

@@ -50,7 +50,7 @@ export default function ServerStatusBanner() {
         <span className="leading-snug">
           {isWaking
             ? 'Đang đánh thức máy chủ giao dịch... Bạn vẫn có thể xem trước danh mục mẫu và bộ lọc.'
-            : 'Chưa kết nối được máy chủ lúc này — đang hiển thị bản xem trước danh mục (chỉ xem).'}
+            : 'Chưa kết nối được máy chủ lúc này, đang hiển thị bản xem trước danh mục (chỉ xem).'}
         </span>
       </div>
 

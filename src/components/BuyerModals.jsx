@@ -522,7 +522,7 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
 
             {overLimit && (
               <p className="text-xs font-medium text-danger">
-                Không thể đặt hàng — Đơn vượt hạn mức <span className="font-mono tabular-nums">{unverifiedOrderLimit.toLocaleString('vi-VN')}₫</span> của tài khoản chưa xác thực. Cần xác thực HSSV để tiếp tục.
+                Không thể đặt hàng: đơn vượt hạn mức <span className="font-mono tabular-nums">{unverifiedOrderLimit.toLocaleString('vi-VN')}₫</span> của tài khoản chưa xác thực. Cần xác thực HSSV để tiếp tục.
               </p>
             )}
 
@@ -609,8 +609,8 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                         <div className="font-semibold">Chế độ QR Demo · Không chuyển tiền thật</div>
                         <div className="text-[10.5px] text-amber-800">
                           {isEscrowOrder
-                            ? 'Mã minh họa luồng giữ tiền trung gian KnosPay — bấm nút xác nhận bên dưới để tiếp tục trải nghiệm.'
-                            : `Mã minh họa luồng thanh toán ${provider} — bấm nút xác nhận bên dưới để tiếp tục trải nghiệm.`}
+                            ? 'Mã minh họa luồng giữ tiền trung gian KnosPay. Bấm nút xác nhận bên dưới để tiếp tục trải nghiệm.'
+                            : `Mã minh họa luồng thanh toán ${provider}. Bấm nút xác nhận bên dưới để tiếp tục trải nghiệm.`}
                         </div>
                       </div>
                     )}

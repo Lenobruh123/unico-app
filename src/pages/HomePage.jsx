@@ -229,7 +229,7 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
   return (
     <div className="w-full py-1 sm:py-2 space-y-5 sm:space-y-6">
       <section className="space-y-3 sm:space-y-4">
-        <div className="relative z-20 rounded-xl bg-surface/95 backdrop-blur-sm p-2.5 sm:p-3 space-y-2.5 sm:space-y-3 shadow-[var(--shadow-sm)]">
+        <div className="relative z-20 rounded-xl bg-surface border border-borderSubtle p-2.5 sm:p-3 space-y-2.5 sm:space-y-3 shadow-[var(--shadow-sm)]">
           {isMobile && (
             <div className="flex items-center gap-2">
               <SearchBarWithDropdown

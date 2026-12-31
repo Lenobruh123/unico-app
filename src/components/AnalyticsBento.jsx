@@ -682,8 +682,8 @@ export default function AnalyticsBento({
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-3">
-          <div className="rounded-xl bg-surfaceAlt/60 p-3.5 space-y-1">
+        <div className="grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-borderSubtle border-t border-borderSubtle pt-3">
+          <div className="py-2 sm:py-0 sm:pr-4 space-y-1">
             <div className="flex items-center justify-between text-[11px] text-muted">
               <span>Tiền HSSV tiết kiệm (2hand)</span>
               <Wallet className="h-3.5 w-3.5 text-positive" strokeWidth={1.8} />
@@ -696,7 +696,7 @@ export default function AnalyticsBento({
             </div>
           </div>
 
-          <div className="rounded-xl bg-surfaceAlt/60 p-3.5 space-y-1">
+          <div className="py-2 sm:py-0 sm:px-4 space-y-1">
             <div className="flex items-center justify-between text-[11px] text-muted">
               <span>Phí ship tiết kiệm (0₫ nội khu)</span>
               <Truck className="h-3.5 w-3.5 text-warning" strokeWidth={1.8} />
@@ -709,7 +709,7 @@ export default function AnalyticsBento({
             </div>
           </div>
 
-          <div className="rounded-xl bg-surfaceAlt/60 p-3.5 space-y-1">
+          <div className="py-2 sm:py-0 sm:pl-4 space-y-1">
             <div className="flex items-center justify-between text-[11px] text-muted">
               <span>CO₂ ước tính tránh phát thải</span>
               <Recycle className="h-3.5 w-3.5 text-positive" strokeWidth={1.8} />

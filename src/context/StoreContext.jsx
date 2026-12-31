@@ -966,9 +966,9 @@ export function StoreProvider({ children }) {
         ord.status === 'awaiting_payment'
           ? isSeller ? 'Khách đang chờ thanh toán' : 'Cần thanh toán đơn hàng trong 30 phút'
           : ord.status === 'escrow_holding'
-            ? isSeller ? 'KnosPay đang giữ tiền — chuẩn bị giao hàng' : 'KnosPay đang giữ tiền an toàn'
+            ? isSeller ? 'KnosPay đang giữ tiền, chuẩn bị giao hàng' : 'KnosPay đang giữ tiền an toàn'
             : ord.status === 'delivered'
-              ? isSeller ? 'Đã giao — chờ người mua xác nhận' : 'Người bán đã giao — kiểm tra & xác nhận'
+              ? isSeller ? 'Đã giao, chờ người mua xác nhận' : 'Người bán đã giao, kiểm tra & xác nhận'
               : 'Đơn đang có khiếu nại cần trọng tài hỗ trợ';
       const id = `ord-${ord.id}-${ord.status}`;
       list.push({

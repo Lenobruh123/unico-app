@@ -169,7 +169,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
     try {
       if (navigator.share) {
         await navigator.share({
-          title: item?.title ? `${item.title} — UniCo` : 'UniCo',
+          title: item?.title ? `${item.title} · UniCo` : 'UniCo',
           text: item?.price ? `${item.title} · ${Number(item.price).toLocaleString('vi-VN')}₫ trên UniCo` : 'Xem tin đăng trên UniCo',
           url: shareUrl
         });
@@ -274,7 +274,7 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
                   type="button"
                   aria-label="Ảnh trước"
                   onClick={() => setActiveImageIdx((prev) => (prev - 1 + galleryImages.length) % galleryImages.length)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-lg bg-overlayBg text-overlayInk backdrop-blur-sm transition-opacity hover:opacity-90"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-lg bg-overlayBg text-overlayInk transition-opacity hover:opacity-90"
                 >
                   <ChevronLeft className="h-4 w-4" strokeWidth={2} />
                 </button>
@@ -282,22 +282,22 @@ export default function ListingDetailPage({ onOpenChat, onQuickOrder, onNotify }
                   type="button"
                   aria-label="Ảnh tiếp theo"
                   onClick={() => setActiveImageIdx((prev) => (prev + 1) % galleryImages.length)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-lg bg-overlayBg text-overlayInk backdrop-blur-sm transition-opacity hover:opacity-90"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-lg bg-overlayBg text-overlayInk transition-opacity hover:opacity-90"
                 >
                   <ChevronRight className="h-4 w-4" strokeWidth={2} />
                 </button>
-                <span className="absolute bottom-3 right-3 rounded-md bg-overlayBg px-2 py-0.5 text-[11px] font-medium text-overlayInk backdrop-blur-sm">
+                <span className="absolute bottom-3 right-3 rounded-md bg-overlayBg px-2 py-0.5 text-[11px] font-medium text-overlayInk">
                   {activeImageIdx + 1} / {galleryImages.length}
                 </span>
               </>
             )}
             {isSoldOut2hand ? (
-              <span className="absolute left-3 top-3 inline-flex items-center rounded-md bg-overlayBg px-2.5 py-1 text-xs font-medium text-overlayInk backdrop-blur-sm">
+              <span className="absolute left-3 top-3 inline-flex items-center rounded-md bg-overlayBg px-2.5 py-1 text-xs font-medium text-overlayInk">
                 Đã có người đặt
               </span>
             ) : (
               Number(item.price) > 200000 && (
-                <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-md bg-overlayBg px-2.5 py-1 text-xs font-medium text-overlayInk backdrop-blur-sm">
+                <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-md bg-overlayBg px-2.5 py-1 text-xs font-medium text-overlayInk">
                   <ShieldCheck className="h-3.5 w-3.5 text-brandGreen shrink-0" strokeWidth={1.75} />
                   Hỗ trợ KnosPay Escrow
                 </span>

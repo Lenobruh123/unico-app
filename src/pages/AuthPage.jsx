@@ -13,12 +13,14 @@ import {
   Moon,
   School,
   Sun,
-  User
+  User,
+  X
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import UnicoLogo from '../components/UnicoLogo';
 import { FieldError, FormErrorBanner } from '../components/FieldError';
 import SCHOOL_THEMES from '../data/schoolThemes';
+import { sendPasswordResetOtp, resetPasswordWithOtp } from '../services/api';
 
 const ALL_SCHOOL_OPTIONS = Object.entries(SCHOOL_THEMES).map(([name, meta]) => ({
   name,
@@ -100,6 +102,100 @@ export default function AuthPage({ onNotify }) {
     }, 1000);
     return () => clearInterval(timer);
   }, [otpCooldown]);
+
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotStep, setForgotStep] = useState('request');
+  const [forgotContact, setForgotContact] = useState('');
+  const [forgotCode, setForgotCode] = useState('');
+  const [forgotNewPassword, setForgotNewPassword] = useState('');
+  const [forgotConfirmPassword, setForgotConfirmPassword] = useState('');
+  const [forgotShowPassword, setForgotShowPassword] = useState(false);
+  const [forgotDemoCode, setForgotDemoCode] = useState('');
+  const [forgotNotice, setForgotNotice] = useState('');
+  const [forgotError, setForgotError] = useState('');
+  const [forgotLoading, setForgotLoading] = useState(false);
+  const [forgotCooldown, setForgotCooldown] = useState(0);
+
+  useEffect(() => {
+    if (forgotCooldown <= 0) return undefined;
+    const timer = setInterval(() => {
+      setForgotCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [forgotCooldown]);
+
+  function openForgotModal() {
+    setForgotContact(loginForm.contact.trim());
+    setForgotStep('request');
+    setForgotCode('');
+    setForgotNewPassword('');
+    setForgotConfirmPassword('');
+    setForgotDemoCode('');
+    setForgotNotice('');
+    setForgotError('');
+    setForgotOpen(true);
+  }
+
+  function closeForgotModal() {
+    if (forgotLoading) return;
+    setForgotOpen(false);
+  }
+
+  async function handleSendForgotOtp(e) {
+    e?.preventDefault?.();
+    const clean = forgotContact.trim();
+    if (!clean) {
+      setForgotError('Vui lòng nhập Email hoặc SĐT đã đăng ký.');
+      return;
+    }
+    if (forgotLoading) return;
+    setForgotLoading(true);
+    setForgotError('');
+    try {
+      const res = await sendPasswordResetOtp(clean);
+      setForgotDemoCode(res?.demoMode && res?.demoCode ? String(res.demoCode) : '');
+      setForgotNotice(res?.message || 'Đã gửi mã OTP 6 chữ số.');
+      setForgotCooldown(30);
+      setForgotStep('reset');
+    } catch (err) {
+      setForgotError(err.message || 'Không thể gửi mã OTP lúc này.');
+    } finally {
+      setForgotLoading(false);
+    }
+  }
+
+  async function handleConfirmForgotReset(e) {
+    e.preventDefault();
+    if (forgotLoading) return;
+    if (!/^\d{6}$/.test(forgotCode.trim())) {
+      setForgotError('Vui lòng nhập đủ mã OTP gồm 6 chữ số.');
+      return;
+    }
+    if (forgotNewPassword.length < 6) {
+      setForgotError('Mật khẩu mới phải có ít nhất 6 ký tự.');
+      return;
+    }
+    if (forgotNewPassword !== forgotConfirmPassword) {
+      setForgotError('Mật khẩu nhập lại chưa khớp.');
+      return;
+    }
+    setForgotLoading(true);
+    setForgotError('');
+    try {
+      const res = await resetPasswordWithOtp({
+        contact: forgotContact.trim(),
+        code: forgotCode.trim(),
+        newPassword: forgotNewPassword
+      });
+      setLoginForm({ contact: forgotContact.trim(), password: '' });
+      setForgotOpen(false);
+      onNotify?.(res?.message || 'Đã đặt lại mật khẩu thành công! Bạn có thể đăng nhập bằng mật khẩu mới.');
+    } catch (err) {
+      setForgotError(err.message || 'Không thể đặt lại mật khẩu. Vui lòng kiểm tra lại mã OTP.');
+    } finally {
+      setForgotLoading(false);
+    }
+  }
 
   async function handleResendRegisterOtp() {
     if (!pendingEduOtp?.email || otpSending || otpCooldown > 0) return;
@@ -335,7 +431,7 @@ export default function AuthPage({ onNotify }) {
             <Link
               to="/"
               aria-label="Về trang chủ UniCo"
-              className="inline-flex items-center rounded-xl bg-white/85 dark:bg-[#14141C]/80 backdrop-blur-md px-3.5 py-2 shadow-sm"
+              className="inline-flex items-center rounded-xl bg-white dark:bg-[#14141C] px-3.5 py-2 shadow-sm"
             >
               <UnicoLogo className="h-6" />
             </Link>
@@ -431,9 +527,18 @@ export default function AuthPage({ onNotify }) {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">
-                    Mật khẩu
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C5C5D6]">
+                      Mật khẩu
+                    </label>
+                    <button
+                      type="button"
+                      onClick={openForgotModal}
+                      className="text-xs font-medium text-[#D94848] dark:text-[#FF8282] hover:underline"
+                    >
+                      Quên mật khẩu?
+                    </button>
+                  </div>
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
@@ -642,7 +747,7 @@ export default function AuthPage({ onNotify }) {
             type="button"
             onClick={() => navigate('/')}
             aria-label="Về trang chủ"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/70 dark:bg-[#1B1C26]/70 backdrop-blur-md text-[#14141A] dark:text-white shadow-sm"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-[#1B1C26] text-[#14141A] dark:text-white shadow-sm"
           >
             <ChevronLeft className="h-5 w-5" strokeWidth={2} />
           </button>
@@ -650,7 +755,7 @@ export default function AuthPage({ onNotify }) {
             type="button"
             onClick={toggleTheme}
             aria-label="Đổi giao diện sáng tối"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/70 dark:bg-[#1B1C26]/70 backdrop-blur-md text-[#4A4A5A] dark:text-[#C5C5D6] shadow-sm"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-white dark:bg-[#1B1C26] text-[#4A4A5A] dark:text-[#C5C5D6] shadow-sm"
           >
             {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
           </button>
@@ -724,7 +829,14 @@ export default function AuthPage({ onNotify }) {
                 <FieldError message={fieldErrors.loginPassword} className="px-2" />
               </div>
 
-              <div className="flex justify-end pt-2">
+              <div className="flex items-center justify-between gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={openForgotModal}
+                  className="text-xs font-medium text-[#D94848] dark:text-[#FF8282] hover:underline"
+                >
+                  Quên mật khẩu?
+                </button>
                 <button
                   type="submit"
                   disabled={submitting}
@@ -898,6 +1010,181 @@ export default function AuthPage({ onNotify }) {
           UniCo · Chợ nội khu HSSV &amp; KnosPay Escrow
         </div>
       </div>
+
+      {forgotOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#171722] p-6 shadow-2xl space-y-4 border border-black/10 dark:border-white/10">
+            <div className="flex items-start justify-between gap-3">
+              <div className="space-y-1">
+                <h3 className="text-lg font-semibold text-[#14141A] dark:text-[#F8F8FC]">
+                  {forgotStep === 'request' ? 'Quên mật khẩu' : 'Đặt mật khẩu mới'}
+                </h3>
+                <p className="text-xs text-[#6A6A7D] dark:text-[#A4A4B8] leading-relaxed">
+                  {forgotStep === 'request'
+                    ? 'Nhập Email hoặc số điện thoại bạn đã đăng ký để nhận mã OTP 6 chữ số.'
+                    : `Nhập mã OTP 6 chữ số đã gửi cho ${forgotContact.trim()} và chọn mật khẩu mới.`}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeForgotModal}
+                aria-label="Đóng"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#6A6A7D] hover:bg-black/5 dark:hover:bg-white/10 hover:text-[#14141A] dark:hover:text-white transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {forgotStep === 'request' ? (
+              <form noValidate onSubmit={handleSendForgotOtp} className="space-y-3.5">
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C4C4D4]">
+                    Email hoặc số điện thoại
+                  </label>
+                  <input
+                    type="text"
+                    autoFocus
+                    aria-invalid={Boolean(forgotError)}
+                    value={forgotContact}
+                    onChange={(e) => {
+                      setForgotContact(e.target.value);
+                      if (forgotError) setForgotError('');
+                    }}
+                    placeholder="tenban@school.edu.vn hoặc 09xx..."
+                    className={`h-11 w-full rounded-xl border px-3.5 text-sm placeholder:text-[#9A9AB0] focus:outline-none ${forgotError ? 'border-[#E05252] bg-[#E05252]/[0.04]' : 'border-black/10 dark:border-white/15 bg-[#F7F7FA] dark:bg-[#101016] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
+                  />
+                  <FieldError message={forgotError} />
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={forgotLoading}
+                  className="h-11 w-full rounded-xl bg-[#E05252] dark:bg-[#F57B7B] text-sm font-medium text-white dark:text-[#14141A] hover:opacity-95 disabled:opacity-60 transition-opacity"
+                >
+                  {forgotLoading ? 'Đang gửi mã...' : 'Gửi mã OTP'}
+                </button>
+              </form>
+            ) : (
+              <form noValidate onSubmit={handleConfirmForgotReset} className="space-y-3">
+                {forgotNotice && (
+                  <p className="text-xs text-[#4A4A5A] dark:text-[#C4C4D4]">{forgotNotice}</p>
+                )}
+
+                {forgotDemoCode && (
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-300">
+                    <span>
+                      <strong>Chế độ Demo OTP:</strong> Mã của bạn là{' '}
+                      <span className="font-mono font-bold tracking-widest text-[#14141A] dark:text-white">{forgotDemoCode}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotCode(forgotDemoCode);
+                        setForgotError('');
+                      }}
+                      className="rounded-lg bg-white dark:bg-[#232334] px-2.5 py-1 text-[11px] font-medium text-[#14141A] dark:text-white shadow-sm"
+                    >
+                      Điền nhanh mã
+                    </button>
+                  </div>
+                )}
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C4C4D4]">
+                    Mã OTP 6 chữ số
+                  </label>
+                  <input
+                    inputMode="numeric"
+                    maxLength={6}
+                    value={forgotCode}
+                    onChange={(e) => {
+                      setForgotCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                      if (forgotError) setForgotError('');
+                    }}
+                    placeholder="Nhập 6 chữ số"
+                    className="h-11 w-full rounded-xl border border-black/10 dark:border-white/15 bg-[#F7F7FA] dark:bg-[#101016] px-3.5 font-mono text-base tracking-[0.28em] placeholder:tracking-normal placeholder:font-sans placeholder:text-sm focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C4C4D4]">
+                    Mật khẩu mới
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={forgotShowPassword ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={forgotNewPassword}
+                      onChange={(e) => {
+                        setForgotNewPassword(e.target.value);
+                        if (forgotError) setForgotError('');
+                      }}
+                      placeholder="Tối thiểu 6 ký tự"
+                      className="h-11 w-full rounded-xl border border-black/10 dark:border-white/15 bg-[#F7F7FA] dark:bg-[#101016] pl-3.5 pr-10 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setForgotShowPassword((v) => !v)}
+                      aria-label={forgotShowPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6A6A7D] hover:text-[#14141A] dark:hover:text-white"
+                    >
+                      {forgotShowPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C4C4D4]">
+                    Nhập lại mật khẩu mới
+                  </label>
+                  <input
+                    type={forgotShowPassword ? 'text' : 'password'}
+                    autoComplete="new-password"
+                    value={forgotConfirmPassword}
+                    onChange={(e) => {
+                      setForgotConfirmPassword(e.target.value);
+                      if (forgotError) setForgotError('');
+                    }}
+                    placeholder="Nhập lại mật khẩu mới"
+                    className="h-11 w-full rounded-xl border border-black/10 dark:border-white/15 bg-[#F7F7FA] dark:bg-[#101016] px-3.5 text-sm placeholder:text-[#9A9AB0] focus:border-[#E05252] dark:focus:border-[#F57B7B] focus:outline-none"
+                  />
+                </div>
+
+                <FieldError message={forgotError} />
+
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <button
+                    type="button"
+                    onClick={handleSendForgotOtp}
+                    disabled={forgotLoading || forgotCooldown > 0}
+                    className="font-medium text-[#E05252] dark:text-[#F57B7B] hover:underline disabled:opacity-50"
+                  >
+                    {forgotCooldown > 0 ? `Gửi lại mã (${forgotCooldown}s)` : 'Gửi lại mã OTP'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForgotStep('request');
+                      setForgotError('');
+                    }}
+                    className="text-[#6A6A7D] dark:text-[#A4A4B8] hover:underline"
+                  >
+                    Đổi Email / SĐT
+                  </button>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={forgotLoading}
+                  className="h-11 w-full rounded-xl bg-[#E05252] dark:bg-[#F57B7B] text-sm font-medium text-white dark:text-[#14141A] hover:opacity-95 disabled:opacity-60 transition-opacity"
+                >
+                  {forgotLoading ? 'Đang lưu mật khẩu...' : 'Đặt lại mật khẩu'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
 
       {pendingEduOtp && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">

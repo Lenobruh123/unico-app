@@ -180,7 +180,7 @@ function UniCoShell() {
 
     if (checkoutItem) pageTitle = 'Đặt mua';
     else if (favoritesOpen) pageTitle = 'Sản phẩm đã tim';
-    document.title = `${pageTitle} — UniCo`;
+    document.title = `${pageTitle} · UniCo`;
   }, [
     location.pathname,
     location.search,

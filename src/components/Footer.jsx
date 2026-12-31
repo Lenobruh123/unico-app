@@ -79,7 +79,7 @@ function PartnerLogoTile({ name, src, imgClass }) {
 
 export default function Footer({ isMobile = false, isAuthenticated = false, isAdmin = false }) {
   return (
-    <footer className="mt-12 border-t border-borderSubtle bg-surface/95 text-secondary backdrop-blur-sm antialiased">
+    <footer className="mt-12 border-t border-borderSubtle bg-surface text-secondary antialiased">
       {/* Upper 5-column directory */}
       <div className="mx-auto max-w-[1560px] px-4 sm:px-6 pt-10 pb-8">
         <div className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 lg:grid-cols-5">
@@ -304,7 +304,7 @@ export default function Footer({ isMobile = false, isAuthenticated = false, isAd
               <UnicoLogo variant="full" className="h-6" />
             </div>
             <p className="text-[13.5px] font-semibold text-ink">
-              UniCo — Nền tảng Chợ nội khu 2hand, Dịch vụ HSSV &amp; DIY
+              UniCo: Nền tảng Chợ nội khu 2hand, Dịch vụ HSSV &amp; DIY
             </p>
             <p>
               Địa chỉ: Số 20 phố Tùng Thiện, phường Tùng Thiện, Thành phố Hà Nội

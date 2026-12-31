@@ -11,7 +11,6 @@ import {
   Search,
   Send,
   ShoppingBag,
-  Sparkles,
   Store,
   Tag,
   X
@@ -420,7 +419,7 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
       price: priceNum,
       originalPrice: Number(parsedOffer?.originalPrice || activeItem?.price || 0),
       sourceOfferId: offerMsg.id,
-      note: 'Người bán đã đồng ý chốt mức giá này — bạn có thể bấm tạo đơn ngay!'
+      note: 'Người bán đã đồng ý chốt mức giá này, bạn có thể bấm tạo đơn ngay!'
     })}`;
     await sendPayloadText(payload, `Đã chốt mức giá ${priceNum.toLocaleString('vi-VN')}₫ cho khách`);
   }
@@ -1127,7 +1126,7 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                         <MapPin className="h-3 w-3" strokeWidth={1.7} />
                         <span>Hẹn điểm trường/KTX</span>
                       </button>
-                      <Sparkles className="h-3.5 w-3.5 shrink-0 text-muted ml-1" strokeWidth={1.6} />
+                      <span className="text-[11px] text-muted shrink-0 ml-1">Gợi ý:</span>
                       {quickPrompts.map((prompt) => (
                         <button
                           key={prompt}

@@ -349,6 +349,15 @@ const eduOtpCleanup = setInterval(() => {
 }, 60 * 1000);
 eduOtpCleanup.unref?.();
 
+const passwordResetOtpStore = new Map();
+const passwordResetCleanup = setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of passwordResetOtpStore.entries()) {
+    if (v.expiresAt <= now) passwordResetOtpStore.delete(k);
+  }
+}, 60 * 1000);
+passwordResetCleanup.unref?.();
+
 function hashOtpCode(code, salt) {
   return crypto.createHmac('sha256', salt).update(String(code)).digest('hex');
 }
@@ -393,6 +402,35 @@ async function deliverEduOtpEmail({ toEmail, code, userName }) {
     return { delivered: true, demoMode: false, provider: 'resend' };
   } catch (err) {
     console.warn('[UniCo OTP] Không gọi được Resend API, fallback Demo OTP:', err.message);
+    return { delivered: false, demoMode: true, provider: 'demo-fallback' };
+  }
+}
+
+async function deliverPasswordResetOtpEmail({ toEmail, code, userName }) {
+  const resendKey = String(process.env.RESEND_API_KEY || '').trim();
+  const fromEmail = String(process.env.OTP_FROM_EMAIL || 'UniCo <onboarding@resend.dev>').trim();
+  if (!resendKey || !String(toEmail || '').includes('@')) {
+    return { delivered: false, demoMode: true, provider: 'demo' };
+  }
+  try {
+    const resp = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [toEmail],
+        subject: `[UniCo] Mã đặt lại mật khẩu của bạn là ${code}`,
+        html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #eee;border-radius:12px"><h2 style="margin:0 0 12px;color:#14141A">Đặt lại mật khẩu UniCo</h2><p style="color:#4A4A5A;font-size:14px;line-height:1.6">Xin chào <strong>${escapeHtml(userName || 'bạn')}</strong>,</p><p style="color:#4A4A5A;font-size:14px;line-height:1.6">Mã OTP 6 chữ số để đặt lại mật khẩu cho tài khoản <strong>${escapeHtml(toEmail)}</strong> của bạn là:</p><div style="font-size:28px;font-weight:700;letter-spacing:6px;text-align:center;padding:16px;background:#F7F7FA;border-radius:10px;color:#E05252;margin:16px 0">${escapeHtml(code)}</div><p style="color:#6A6A7D;font-size:12px">Mã có hiệu lực trong 5 phút. Nếu không phải bạn yêu cầu, hãy bỏ qua email này.</p></div>`
+      })
+    });
+    if (!resp.ok) {
+      return { delivered: false, demoMode: true, provider: 'demo-fallback' };
+    }
+    return { delivered: true, demoMode: false, provider: 'resend' };
+  } catch {
     return { delivered: false, demoMode: true, provider: 'demo-fallback' };
   }
 }
@@ -860,6 +898,113 @@ app.post('/api/auth/change-password', requireAuth, authRateLimiter, async (req, 
   }
 });
 
+app.post('/api/auth/forgot-password/send', authRateLimiter, async (req, res, next) => {
+  try {
+    const cleanContact = String(req.body?.contact || '').trim();
+    if (!cleanContact) {
+      return res.status(400).json({ error: 'Vui lòng nhập Email hoặc SĐT đã đăng ký.' });
+    }
+    const db = await loadState();
+    const needle = cleanContact.toLowerCase();
+    const found = (db.users || []).find(
+      (u) => String(u.contact || '').trim().toLowerCase() === needle
+    );
+    if (!found) {
+      return res.status(404).json({ error: 'Không tìm thấy tài khoản với Email hoặc SĐT này.' });
+    }
+    if (isAdminUser(found)) {
+      return res.status(403).json({ error: 'Tài khoản quản trị viên không hỗ trợ đặt lại mật khẩu qua OTP công khai.' });
+    }
+    const now = Date.now();
+    const existing = passwordResetOtpStore.get(found.id);
+    if (existing && now - existing.sentAt < EDU_OTP_COOLDOWN_MS) {
+      const waitSec = Math.ceil((EDU_OTP_COOLDOWN_MS - (now - existing.sentAt)) / 1000);
+      return res.status(429).json({ error: `Vui lòng đợi ${waitSec} giây trước khi gửi lại mã OTP.` });
+    }
+    const code = String(crypto.randomInt(100000, 1000000));
+    const salt = crypto.randomBytes(16).toString('hex');
+    passwordResetOtpStore.set(found.id, {
+      contact: found.contact,
+      salt,
+      codeHash: hashOtpCode(code, salt),
+      sentAt: now,
+      expiresAt: now + EDU_OTP_TTL_MS,
+      attempts: 0
+    });
+    const delivery = await deliverPasswordResetOtpEmail({
+      toEmail: found.contact,
+      code,
+      userName: found.name
+    });
+    return res.json({
+      ok: true,
+      contact: found.contact,
+      expiresInSec: Math.round(EDU_OTP_TTL_MS / 1000),
+      demoMode: Boolean(delivery.demoMode),
+      ...(delivery.demoMode ? { demoCode: code } : {}),
+      message: delivery.demoMode
+        ? 'Đã tạo mã OTP đặt lại mật khẩu (chế độ thử nghiệm). Mã có hiệu lực trong 5 phút.'
+        : `Đã gửi mã OTP 6 chữ số tới ${found.contact}. Mã có hiệu lực trong 5 phút.`
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post('/api/auth/forgot-password/reset', authRateLimiter, async (req, res, next) => {
+  try {
+    const cleanContact = String(req.body?.contact || '').trim();
+    const inputCode = String(req.body?.code || '').trim();
+    const nextPwd = String(req.body?.newPassword || '');
+    if (!cleanContact || !inputCode || !nextPwd) {
+      return res.status(400).json({ error: 'Vui lòng nhập đầy đủ Email/SĐT, mã OTP và mật khẩu mới.' });
+    }
+    if (nextPwd.length < 6 || nextPwd.length > 128) {
+      return res.status(400).json({ error: 'Mật khẩu mới phải từ 6 đến 128 ký tự.' });
+    }
+    const db = await loadState();
+    const needle = cleanContact.toLowerCase();
+    const idx = (db.users || []).findIndex(
+      (u) => String(u.contact || '').trim().toLowerCase() === needle
+    );
+    if (idx === -1) {
+      return res.status(404).json({ error: 'Không tìm thấy tài khoản với Email hoặc SĐT này.' });
+    }
+    const targetUser = db.users[idx];
+    const record = passwordResetOtpStore.get(targetUser.id);
+    if (!record) {
+      return res.status(400).json({ error: 'Chưa có mã OTP đặt lại mật khẩu hoặc mã đã hết hạn. Vui lòng gửi lại mã mới.' });
+    }
+    if (Date.now() > record.expiresAt) {
+      passwordResetOtpStore.delete(targetUser.id);
+      return res.status(400).json({ error: 'Mã OTP đã hết hạn. Vui lòng yêu cầu mã mới.' });
+    }
+    record.attempts += 1;
+    if (record.attempts > EDU_OTP_MAX_ATTEMPTS) {
+      passwordResetOtpStore.delete(targetUser.id);
+      return res.status(429).json({ error: 'Bạn đã nhập sai mã OTP quá nhiều lần. Vui lòng yêu cầu mã mới.' });
+    }
+    if (!verifyOtpCode(inputCode, record)) {
+      return res.status(400).json({ error: 'Mã OTP không đúng. Vui lòng kiểm tra lại.' });
+    }
+    const nextHash = hashPassword(nextPwd);
+    if (isSupabaseEnabled()) {
+      await updateUserPasswordRelational(targetUser.id, nextHash);
+      invalidateStateCache();
+    } else {
+      db.users[idx] = { ...targetUser, _passwordHash: nextHash };
+      writeLocalFallbackDb(db);
+    }
+    passwordResetOtpStore.delete(targetUser.id);
+    return res.json({
+      ok: true,
+      message: 'Đã đặt lại mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.'
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.get('/api/admin/users', requireAuth, requireAdmin, async (_req, res, next) => {
   try {
     const db = await loadState();
@@ -1014,7 +1159,31 @@ app.get('/api/listings', async (req, res, next) => {
     else if (sort === 'popular') items.sort((a, b) => (b.sold || 0) - (a.sold || 0));
     else items.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-    res.json({ items, total: items.length });
+    const total = items.length;
+    if (req.query.page !== undefined || req.query.limit !== undefined) {
+      const parsedLimit = Math.min(100, Math.max(1, Number.parseInt(req.query.limit, 10) || 24));
+      const totalPages = Math.max(1, Math.ceil(total / parsedLimit));
+      const parsedPage = Math.min(totalPages, Math.max(1, Number.parseInt(req.query.page, 10) || 1));
+      const start = (parsedPage - 1) * parsedLimit;
+      const pagedItems = items.slice(start, start + parsedLimit);
+      return res.json({
+        items: pagedItems,
+        total,
+        page: parsedPage,
+        limit: parsedLimit,
+        totalPages,
+        hasMore: parsedPage < totalPages
+      });
+    }
+
+    return res.json({
+      items,
+      total,
+      page: 1,
+      limit: total,
+      totalPages: 1,
+      hasMore: false
+    });
   } catch (err) {
     next(err);
   }
@@ -2144,48 +2313,49 @@ app.post('/api/reviews', requireAuth, writeRateLimiter, async (req, res, next) =
     const safeRating = Math.min(5, Math.max(1, Number(rating) || 5));
     const db = await loadState();
     const listing = db.listings.find((l) => l.id === listingId || l._uuid === listingId);
-    const orderIdx = orderId ? db.orders.findIndex((o) => o.id === orderId || o._uuid === orderId) : -1;
+    if (!listing && !orderId) {
+      return res.status(404).json({ error: 'Không tìm thấy tin đăng để đánh giá.' });
+    }
+    if (listing && listing.sellerId && isSameUserId(listing.sellerId, authUser.id)) {
+      return res.status(403).json({ error: 'Bạn không thể tự đánh giá tin đăng của chính mình.' });
+    }
+
+    const resolvedListingId = listing?.id || listingId;
+    let orderIdx = orderId ? db.orders.findIndex((o) => o.id === orderId || o._uuid === orderId) : -1;
+    if (!orderId) {
+      orderIdx = (db.orders || []).findIndex((o) => {
+        if (!o || o.status !== 'completed') return false;
+        if (!o.buyerId || !isSameUserId(authUser.id, o.buyerId)) return false;
+        const itemIds = (o.items || []).map((i) => i.id);
+        if (!itemIds.includes(resolvedListingId)) return false;
+        const reviewedIds = Array.isArray(o.reviewedItemIds) ? o.reviewedItemIds : [];
+        return !reviewedIds.includes(resolvedListingId);
+      });
+    }
     const order = orderIdx !== -1 ? { ...db.orders[orderIdx] } : null;
 
     if (orderId && !order) {
       return res.status(404).json({ error: 'Không tìm thấy đơn hàng để đánh giá.' });
     }
-    if (order) {
-      if (!order.buyerId || !isSameUserId(authUser.id, order.buyerId)) {
-        return res.status(403).json({ error: 'Chỉ người mua của đơn hàng này mới có thể đánh giá.' });
-      }
-      if (order.status !== 'completed') {
-        return res.status(400).json({ error: 'Chỉ có thể đánh giá sau khi đơn hàng đã hoàn tất.' });
-      }
-      const resolvedListingId = listing?.id || listingId;
-      const orderItemIds = (order.items || []).map((i) => i.id);
-      if (!orderItemIds.includes(resolvedListingId)) {
-        return res.status(400).json({ error: 'Sản phẩm/dịch vụ không thuộc đơn hàng này.' });
-      }
-      const reviewedIds = Array.isArray(order.reviewedItemIds) ? order.reviewedItemIds : [];
-      if (reviewedIds.includes(resolvedListingId)) {
-        return res.status(400).json({ error: 'Bạn đã đánh giá sản phẩm/dịch vụ này trong đơn hàng.' });
-      }
-      order.reviewedItemIds = [...reviewedIds, resolvedListingId];
-      order.reviewed = orderItemIds.length > 0 && orderItemIds.every((id) => order.reviewedItemIds.includes(id));
-    } else if (!listing) {
-      return res.status(404).json({ error: 'Không tìm thấy tin đăng để đánh giá.' });
-    } else if (listing.sellerId && isSameUserId(listing.sellerId, authUser.id)) {
-      return res.status(403).json({ error: 'Bạn không thể tự đánh giá tin đăng của chính mình.' });
-    } else {
-      const targetLid = listing.id || listingId;
-      const alreadyReviewedDirect = (db.reviews || []).some(
-        (r) =>
-          r.listingId === targetLid &&
-          !r.orderId &&
-          ((r.reviewerId && isSameUserId(r.reviewerId, authUser.id)) ||
-            (!r.reviewerId &&
-              String(r.reviewerName || '').trim().toLowerCase() === String(authUser.name || '').trim().toLowerCase()))
-      );
-      if (alreadyReviewedDirect) {
-        return res.status(400).json({ error: 'Bạn đã đánh giá trực tiếp tin đăng này rồi.' });
-      }
+    if (!order) {
+      return res.status(403).json({ error: 'Chỉ người mua đã hoàn tất đơn hàng mới có thể đánh giá sản phẩm/dịch vụ này.' });
     }
+    if (!order.buyerId || !isSameUserId(authUser.id, order.buyerId)) {
+      return res.status(403).json({ error: 'Chỉ người mua của đơn hàng này mới có thể đánh giá.' });
+    }
+    if (order.status !== 'completed') {
+      return res.status(400).json({ error: 'Chỉ có thể đánh giá sau khi đơn hàng đã hoàn tất.' });
+    }
+    const orderItemIds = (order.items || []).map((i) => i.id);
+    if (!orderItemIds.includes(resolvedListingId)) {
+      return res.status(400).json({ error: 'Sản phẩm/dịch vụ không thuộc đơn hàng này.' });
+    }
+    const reviewedIds = Array.isArray(order.reviewedItemIds) ? order.reviewedItemIds : [];
+    if (reviewedIds.includes(resolvedListingId)) {
+      return res.status(400).json({ error: 'Bạn đã đánh giá sản phẩm/dịch vụ này trong đơn hàng.' });
+    }
+    order.reviewedItemIds = [...reviewedIds, resolvedListingId];
+    order.reviewed = orderItemIds.length > 0 && orderItemIds.every((id) => order.reviewedItemIds.includes(id));
 
     const cleanName = String(authUser.name || 'Thành viên UniCo').trim();
     const cleanSchool = String(authUser.school || 'Thành viên UniCo').trim();

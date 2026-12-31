@@ -180,7 +180,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
           <p className="text-xs sm:text-sm text-secondary mt-1">
             {user
               ?`${user.name} (${user.role}) · ${user.school} · ${user.verified ? 'Đã xác thực HSSV' : 'Chưa xác thực (khóa Kênh bán)'}`
-              : 'Đang ở chế độ Khách chưa xác thực — hãy xác thực HSSV để mở Kênh bán'}
+              : 'Đang ở chế độ Khách chưa xác thực. Hãy xác thực HSSV để mở Kênh bán'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2 w-full sm:w-auto">
@@ -343,7 +343,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
 
                         {confirmDeleteId === item.id && (
                           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-dangerSoft px-3 py-2 text-xs">
-                            <span className="font-medium text-danger">Không thể hoàn tác — Xác nhận xóa vĩnh viễn tin này?</span>
+                            <span className="font-medium text-danger">Không thể hoàn tác. Xác nhận xóa vĩnh viễn tin này?</span>
                             <div className="flex gap-2">
                               <button
                                 type="button"
