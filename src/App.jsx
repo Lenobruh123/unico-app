@@ -130,11 +130,18 @@ function UniCoShell() {
   }, [location.pathname, setWorkspaceMode]);
 
   useEffect(() => {
+    const safeDecode = (raw) => {
+      try {
+        return decodeURIComponent(raw);
+      } catch {
+        return raw;
+      }
+    };
     let pageTitle = 'Trang chủ';
     if (location.pathname === '/seller-center') {
       pageTitle = 'Kênh người bán';
     } else if (location.pathname.startsWith('/listing/')) {
-      const listingId = decodeURIComponent(location.pathname.slice('/listing/'.length));
+      const listingId = safeDecode(location.pathname.slice('/listing/'.length));
       const matched = allListings.find((x) => x.id === listingId);
       pageTitle = matched?.title || 'Chi tiết sản phẩm';
     } else if (location.pathname.startsWith('/seller/')) {
@@ -149,7 +156,7 @@ function UniCoShell() {
     } else if (location.pathname === '/orders') {
       pageTitle = 'Đơn hàng & KnosPay';
     } else if (location.pathname.startsWith('/orders/')) {
-      const oid = decodeURIComponent(location.pathname.slice('/orders/'.length));
+      const oid = safeDecode(location.pathname.slice('/orders/'.length));
       const matchedOrd = orders.find((o) => o.id === oid || o.orderCode === oid);
       pageTitle = matchedOrd ? `Đơn #${matchedOrd.orderCode}` : 'Chi tiết đơn hàng';
     } else if (location.pathname === '/sell/new') {
@@ -161,7 +168,7 @@ function UniCoShell() {
     } else if (location.pathname === '/schools') {
       pageTitle = 'Khám phá theo Trường';
     } else if (location.pathname.startsWith('/campus/')) {
-      const schoolName = decodeURIComponent(location.pathname.slice('/campus/'.length));
+      const schoolName = safeDecode(location.pathname.slice('/campus/'.length));
       pageTitle = `Chợ nội khu ${schoolName}`;
     } else if (location.pathname === '/help') {
       pageTitle = 'Quy định & Hỏi đáp';

@@ -52,6 +52,8 @@ export default function AuthPage({ onNotify }) {
     toggleTheme,
     handleLoginAccount,
     handleRegisterAccount,
+    handleSendEduOtp,
+    handleVerifyEduOtp,
     logoutUser
   } = useStore();
 
@@ -81,6 +83,68 @@ export default function AuthPage({ onNotify }) {
   });
   const [schoolDropdownOpen, setSchoolDropdownOpen] = useState(false);
   const [activeSuggestionIdx, setActiveSuggestionIdx] = useState(-1);
+  const [pendingEduOtp, setPendingEduOtp] = useState(null);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpDemoMode, setOtpDemoMode] = useState(false);
+  const [otpDemoCode, setOtpDemoCode] = useState('');
+  const [otpNotice, setOtpNotice] = useState('');
+  const [otpError, setOtpError] = useState('');
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpVerifying, setOtpVerifying] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return undefined;
+    const timer = setInterval(() => {
+      setOtpCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [otpCooldown]);
+
+  async function handleResendRegisterOtp() {
+    if (!pendingEduOtp?.email || otpSending || otpCooldown > 0) return;
+    setOtpSending(true);
+    setOtpError('');
+    try {
+      const otpRes = await handleSendEduOtp({ email: pendingEduOtp.email });
+      setOtpDemoMode(Boolean(otpRes?.demoMode));
+      setOtpDemoCode(otpRes?.demoOtp || '');
+      setOtpCooldown(Number.isFinite(Number(otpRes?.cooldownSeconds)) ? Math.max(0, Number(otpRes.cooldownSeconds)) : 30);
+      setOtpNotice(otpRes?.message || `Đã gửi lại mã OTP tới ${pendingEduOtp.email}.`);
+      onNotify?.(otpRes?.message || 'Đã gửi lại mã OTP');
+    } catch (err) {
+      setOtpError(err.message || 'Không thể gửi lại mã OTP.');
+    } finally {
+      setOtpSending(false);
+    }
+  }
+
+  async function handleConfirmRegisterOtp(e) {
+    e.preventDefault();
+    if (!pendingEduOtp?.email || otpVerifying) return;
+    if (!/^\d{6}$/.test(otpCode.trim())) {
+      setOtpError('Vui lòng nhập đủ mã OTP gồm 6 chữ số.');
+      return;
+    }
+    setOtpVerifying(true);
+    setOtpError('');
+    try {
+      const res = await handleVerifyEduOtp({
+        email: pendingEduOtp.email,
+        code: otpCode.trim(),
+        name: pendingEduOtp.name,
+        role: pendingEduOtp.role,
+        school: pendingEduOtp.school
+      });
+      onNotify?.(res.message || 'Xác thực OTP email .edu thành công!');
+      setPendingEduOtp(null);
+      navigate(redirectPath || '/profile');
+    } catch (err) {
+      setOtpError(err.message || 'Mã OTP không đúng hoặc đã hết hạn.');
+    } finally {
+      setOtpVerifying(false);
+    }
+  }
 
   const schoolSuggestions = useMemo(() => {
     const isThptRole = registerForm.role === 'Học sinh THPT';
@@ -222,6 +286,30 @@ export default function AuthPage({ onNotify }) {
         password: registerForm.password
       });
       onNotify?.(res.message || 'Đã tạo tài khoản thành công.');
+      if (res?.requiresEduOtp) {
+        const cleanEmail = registerForm.contact.trim().toLowerCase();
+        setPendingEduOtp({
+          email: cleanEmail,
+          name: registerForm.name.trim(),
+          role: registerForm.role,
+          school: registerForm.school.trim()
+        });
+        setOtpCode('');
+        setOtpError('');
+        setOtpSending(true);
+        try {
+          const otpRes = await handleSendEduOtp({ email: cleanEmail });
+          setOtpDemoMode(Boolean(otpRes?.demoMode));
+          setOtpDemoCode(otpRes?.demoOtp || '');
+          setOtpCooldown(Number.isFinite(Number(otpRes?.cooldownSeconds)) ? Math.max(0, Number(otpRes.cooldownSeconds)) : 30);
+          setOtpNotice(otpRes?.message || `Đã gửi mã OTP 6 số tới ${cleanEmail}.`);
+        } catch (otpErr) {
+          setOtpError(otpErr.message || 'Chưa gửi được mã OTP, hãy bấm Gửi lại mã.');
+        } finally {
+          setOtpSending(false);
+        }
+        return;
+      }
       navigate(redirectPath || '/profile');
     } catch (err) {
       const msg = err.message || 'Không thể tạo tài khoản.';
@@ -433,7 +521,7 @@ export default function AuthPage({ onNotify }) {
                   {schoolDropdownOpen && schoolSuggestions.length > 0 && (
                     <ul
                       role="listbox"
-                      className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-52 overflow-y-auto rounded-xl border border-black/10 dark:border-white/12 bg-white dark:bg-[#1A1A26] py-1 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.35)]"
+                      className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-52 overflow-y-auto rounded-xl border border-black/10 dark:border-white/[0.12] bg-white dark:bg-[#1A1A26] py-1 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.35)]"
                     >
                       {schoolSuggestions.map((item, idx) => {
                         const isSelected = registerForm.school.trim() === item.name;
@@ -603,7 +691,7 @@ export default function AuthPage({ onNotify }) {
                       clearFieldError('loginContact');
                     }}
                     placeholder="Email hoặc SĐT"
-                    className={`h-12 w-full rounded-full border pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.loginContact ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
+                    className={`h-12 w-full rounded-full border pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.loginContact ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/[0.12] dark:border-white/[0.12] bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
                   />
                 </div>
                 <FieldError message={fieldErrors.loginContact} className="px-2" />
@@ -622,7 +710,7 @@ export default function AuthPage({ onNotify }) {
                       clearFieldError('loginPassword');
                     }}
                     placeholder="Mật khẩu"
-                    className={`h-12 w-full rounded-full border pl-11 pr-11 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.loginPassword ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
+                    className={`h-12 w-full rounded-full border pl-11 pr-11 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.loginPassword ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/[0.12] dark:border-white/[0.12] bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
                   />
                   <button
                     type="button"
@@ -661,7 +749,7 @@ export default function AuthPage({ onNotify }) {
                       clearFieldError('name');
                     }}
                     placeholder="Họ và tên"
-                    className={`h-11 w-full rounded-full border pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.name ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
+                    className={`h-11 w-full rounded-full border pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.name ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/[0.12] dark:border-white/[0.12] bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
                   />
                 </div>
                 <FieldError message={fieldErrors.name} className="px-2" />
@@ -703,12 +791,12 @@ export default function AuthPage({ onNotify }) {
                       clearFieldError('school');
                     }}
                     placeholder="Trường đang học"
-                    className={`h-11 w-full rounded-full border pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.school ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
+                    className={`h-11 w-full rounded-full border pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.school ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/[0.12] dark:border-white/[0.12] bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
                   />
                 {schoolDropdownOpen && schoolSuggestions.length > 0 && (
                   <ul
                     role="listbox"
-                    className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-52 overflow-y-auto rounded-2xl border border-black/10 dark:border-white/12 bg-white dark:bg-[#1A1A26] py-1 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.38)]"
+                    className="absolute left-0 right-0 top-full z-30 mt-1.5 max-h-52 overflow-y-auto rounded-2xl border border-black/10 dark:border-white/[0.12] bg-white dark:bg-[#1A1A26] py-1 shadow-[0_14px_34px_-10px_rgba(0,0,0,0.38)]"
                   >
                     {schoolSuggestions.map((item, idx) => {
                       const isSelected = registerForm.school.trim() === item.name;
@@ -759,7 +847,7 @@ export default function AuthPage({ onNotify }) {
                       clearFieldError('contact');
                     }}
                     placeholder="Email hoặc SĐT"
-                    className={`h-11 w-full rounded-full border pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.contact ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
+                    className={`h-11 w-full rounded-full border pl-11 pr-4 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.contact ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/[0.12] dark:border-white/[0.12] bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
                   />
                 </div>
                 <FieldError message={fieldErrors.contact} className="px-2" />
@@ -778,7 +866,7 @@ export default function AuthPage({ onNotify }) {
                       clearFieldError('password');
                     }}
                     placeholder="Mật khẩu (tối thiểu 6 ký tự)"
-                    className={`h-11 w-full rounded-full border pl-11 pr-11 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.password ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/12 dark:border-white/12 bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
+                    className={`h-11 w-full rounded-full border pl-11 pr-11 text-sm placeholder:text-[#9A9AB0] focus:outline-none transition-colors ${fieldErrors.password ? 'border-[#E05252] dark:border-[#F57B7B] bg-[#E05252]/[0.06]' : 'border-black/[0.12] dark:border-white/[0.12] bg-white/95 dark:bg-[#171722] focus:border-[#E05252] dark:focus:border-[#F57B7B]'}`}
                   />
                   <button
                     type="button"
@@ -810,6 +898,99 @@ export default function AuthPage({ onNotify }) {
           UniCo · Chợ nội khu HSSV &amp; KnosPay Escrow
         </div>
       </div>
+
+      {pendingEduOtp && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white dark:bg-[#171722] p-6 shadow-2xl space-y-4 border border-black/10 dark:border-white/10">
+            <div className="space-y-1">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                Bước 2 / 2 · eKYC Email Trường
+              </div>
+              <h3 className="text-lg font-semibold text-[#14141A] dark:text-[#F8F8FC]">
+                Xác thực OTP email .edu.vn
+              </h3>
+              <p className="text-xs text-[#6A6A7D] dark:text-[#A4A4B8] leading-relaxed">
+                Tài khoản đã được tạo! Nhập mã OTP 6 chữ số gửi tới{' '}
+                <strong className="text-[#14141A] dark:text-white">{pendingEduOtp.email}</strong>{' '}
+                để mở khóa tích xanh HSSV và quyền đăng bán ngay lập tức.
+              </p>
+            </div>
+
+            {otpNotice && (
+              <p className="text-xs text-[#4A4A5A] dark:text-[#C4C4D4]">{otpNotice}</p>
+            )}
+
+            {otpDemoMode && otpDemoCode && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-500/10 px-3.5 py-2.5 text-xs text-amber-700 dark:text-amber-300">
+                <span>
+                  <strong>Chế độ Demo OTP:</strong> Mã của bạn là{' '}
+                  <span className="font-mono font-bold tracking-widest text-[#14141A] dark:text-white">{otpDemoCode}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtpCode(otpDemoCode);
+                    setOtpError('');
+                  }}
+                  className="rounded-lg bg-white dark:bg-[#232334] px-2.5 py-1 text-[11px] font-medium text-[#14141A] dark:text-white shadow-sm"
+                >
+                  Điền nhanh mã
+                </button>
+              </div>
+            )}
+
+            <form noValidate onSubmit={handleConfirmRegisterOtp} className="space-y-3">
+              <div>
+                <label className="block text-xs font-medium text-[#4A4A5A] dark:text-[#C4C4D4] mb-1">
+                  Mã OTP 6 chữ số
+                </label>
+                <input
+                  inputMode="numeric"
+                  maxLength={6}
+                  aria-invalid={Boolean(otpError)}
+                  value={otpCode}
+                  onChange={(e) => {
+                    setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                    if (otpError) setOtpError('');
+                  }}
+                  placeholder="Nhập 6 chữ số"
+                  className={`h-11 w-full rounded-xl border px-3.5 font-mono text-base tracking-[0.28em] placeholder:tracking-normal placeholder:font-sans placeholder:text-sm focus:outline-none ${otpError ? 'border-[#E05252] bg-[#E05252]/[0.04]' : 'border-black/10 dark:border-white/15 bg-[#F7F7FA] dark:bg-[#101016]'}`}
+                />
+                <FieldError message={otpError} />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={handleResendRegisterOtp}
+                  disabled={otpSending || otpCooldown > 0}
+                  className="font-medium text-[#E05252] dark:text-[#F57B7B] hover:underline disabled:opacity-50"
+                >
+                  {otpSending ? 'Đang gửi...' : otpCooldown > 0 ? `Gửi lại mã (${otpCooldown}s)` : 'Gửi lại mã OTP'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPendingEduOtp(null);
+                    navigate(redirectPath || '/profile');
+                  }}
+                  className="text-[#6A6A7D] dark:text-[#A4A4B8] hover:underline"
+                >
+                  Để sau (chưa mở khóa đăng bán)
+                </button>
+              </div>
+
+              <button
+                type="submit"
+                disabled={otpVerifying || otpSending}
+                className="h-11 w-full rounded-xl bg-[#E05252] dark:bg-[#F57B7B] text-sm font-medium text-white dark:text-[#14141A] hover:opacity-95 disabled:opacity-60 transition-opacity"
+              >
+                {otpVerifying ? 'Đang xác nhận...' : 'Xác nhận OTP & Mở khóa tích xanh'}
+              </button>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

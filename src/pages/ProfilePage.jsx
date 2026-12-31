@@ -57,7 +57,8 @@ export default function ProfilePage({ onOpenChat, onNotify }) {
     searchParams.get('section') ==='verify'||
     location.hash ==='#verify'||
     location.hash ==='#profile-verify';
-  const redirectPath = searchParams.get('redirect') ||'';
+  const rawRedirect = searchParams.get('redirect') || '';
+  const redirectPath = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') ? rawRedirect : '';
   const [verifyFocusTick, setVerifyFocusTick] = useState(() => (requestedVerify ? 1 : 0));
 
   useEffect(() => {

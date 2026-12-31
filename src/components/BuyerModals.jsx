@@ -209,6 +209,11 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
   useEffect(() => {
     if (item) {
       setQty(1);
+      setOrderRequirement('');
+      setDesiredDeadline('');
+      setPickupNote('');
+      setPaymentMode('knospay_escrow');
+      setPaymentMethod('VietQR');
       setLastOrder(null);
       setSubmitting(false);
     } else {
@@ -231,7 +236,12 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
 
   if (!item || (!liveItem && !lastOrder)) return null;
 
-  const subtotal = liveItem ? (Number(liveItem.price) || 0) * qty : 0;
+  const negotiatedPrice = item?.offerMessageId && Number(item?.negotiatedPrice) >= 1000
+    ? Math.round(Number(item.negotiatedPrice))
+    : null;
+  const effectiveUnitPrice = negotiatedPrice ?? (Number(liveItem?.price) || 0);
+  const hasNegotiatedPrice = Boolean(negotiatedPrice && liveItem && negotiatedPrice !== Number(liveItem.price));
+  const subtotal = liveItem ? effectiveUnitPrice * qty : 0;
   const overLimit = !user?.verified && subtotal > unverifiedOrderLimit;
   const knosPayFee =
     paymentMode ==='knospay_escrow'&& subtotal > 0
@@ -245,7 +255,12 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
     setSubmitting(true);
     try {
       const ord = await handleCheckoutOrder({
-        items: [{ ...liveItem, qty }],
+        items: [{
+          ...liveItem,
+          price: effectiveUnitPrice,
+          qty,
+          ...(item?.offerMessageId ? { offerMessageId: item.offerMessageId } : {})
+        }],
         paymentMode,
         paymentMethod,
         pickupNote,
@@ -341,8 +356,18 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
             <div className="rounded-xl bg-surfaceAlt/60 p-3 flex items-center justify-between gap-2 text-xs">
               <div className="min-w-0 flex-1 space-y-0.5">
                 <div className="font-medium text-ink truncate">{liveItem.title}</div>
-                <div className="text-secondary flex items-center gap-1.5">
-                  <span className="font-mono tabular-nums">{Number(liveItem.price).toLocaleString('vi-VN')}₫</span>
+                <div className="text-secondary flex flex-wrap items-center gap-1.5">
+                  <span className="font-mono font-medium tabular-nums text-ink">{effectiveUnitPrice.toLocaleString('vi-VN')}₫</span>
+                  {hasNegotiatedPrice && (
+                    <>
+                      <span className="font-mono text-[11px] tabular-nums line-through text-muted">
+                        {Number(liveItem.price).toLocaleString('vi-VN')}₫
+                      </span>
+                      <span className="rounded bg-positiveSoft px-1.5 py-0.5 text-[10px] font-medium text-positive">
+                        Giá thương lượng
+                      </span>
+                    </>
+                  )}
                   <span>·</span>
                   <span>{liveItem.school}</span>
                   {maxStock !== null && (
@@ -580,10 +605,13 @@ export function DirectCheckoutModal({ item, onClose, onOpenAuth, onOpenOrders, o
                       Nội dung CK: <span className="font-mono font-semibold">{transferContent}</span>
                     </div>
                     {isDemoQr && (
-                      <div className="text-[11px] text-[#6A6A7D]">
-                        {isEscrowOrder
-                          ? 'Mã minh họa luồng giữ tiền trung gian KnosPay'
-                          : `Mã minh họa luồng thanh toán ${provider}`}
+                      <div className="mt-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-[11px] text-amber-900">
+                        <div className="font-semibold">Chế độ QR Demo · Không chuyển tiền thật</div>
+                        <div className="text-[10.5px] text-amber-800">
+                          {isEscrowOrder
+                            ? 'Mã minh họa luồng giữ tiền trung gian KnosPay — bấm nút xác nhận bên dưới để tiếp tục trải nghiệm.'
+                            : `Mã minh họa luồng thanh toán ${provider} — bấm nút xác nhận bên dưới để tiếp tục trải nghiệm.`}
+                        </div>
                       </div>
                     )}
                   </div>

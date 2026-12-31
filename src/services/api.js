@@ -293,6 +293,7 @@ async function requestJson(url, options = {}, config = {}) {
   let lastJson = null;
 
   for (let attempt = 0; attempt < maxAttempts; attempt += 1) {
+    lastJson = null;
     try {
       const timeoutMs = usingLocal ? 2500 : COLD_START_TIMEOUTS[attempt] || 18000;
       res = await fetchWithTimeout(targetUrl, fetchOptions, timeoutMs);
@@ -647,6 +648,32 @@ export async function verifyStudentAccount({ name, role, school, contact, faceMa
       method: 'POST',
       body: formData
     });
+  } catch (err) {
+    rethrowWriteError(err);
+  }
+}
+
+export async function sendEduOtp({ email }) {
+  try {
+    return await requestJson('/api/auth/edu-otp/send', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email })
+    });
+  } catch (err) {
+    rethrowWriteError(err);
+  }
+}
+
+export async function verifyEduOtp({ email, code, name, role, school }) {
+  try {
+    const data = await requestJson('/api/auth/edu-otp/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, code, name, role, school })
+    });
+    if (data?.token) setAuthToken(data.token);
+    return data;
   } catch (err) {
     rethrowWriteError(err);
   }

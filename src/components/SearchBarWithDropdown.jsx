@@ -291,10 +291,10 @@ export default function SearchBarWithDropdown({
             exit={{ opacity: 0, y: -4, scale: 0.99 }}
             transition={{ duration: 0.16, ease: EASE_CRAFT }}
             onMouseDown={(e) => e.preventDefault()}
-            className="absolute left-0 right-0 top-full mt-1.5 z-50 overflow-hidden rounded-2xl bg-surface shadow-[0_14px_38px_-10px_rgba(15,23,42,0.28)] ring-1 ring-black/8 dark:ring-white/10 max-h-[72vh] overflow-y-auto"
+            className="absolute left-0 right-0 top-full mt-1.5 z-50 overflow-hidden rounded-2xl bg-surface shadow-[0_14px_38px_-10px_rgba(15,23,42,0.28)] ring-1 ring-black/[0.08] dark:ring-white/10 max-h-[72vh] overflow-y-auto"
           >
             {!trimmedQuery ? (
-              <div className="divide-y divide-black/5 dark:divide-white/8">
+              <div className="divide-y divide-black/5 dark:divide-white/[0.08]">
                 {history.length > 0 && (
                   <div className="p-3 space-y-1.5">
                     <div className="flex items-center justify-between px-1">
@@ -386,7 +386,7 @@ export default function SearchBarWithDropdown({
                 )}
               </div>
             ) : (
-              <div className="divide-y divide-black/5 dark:divide-white/8">
+              <div className="divide-y divide-black/5 dark:divide-white/[0.08]">
                 <button
                   type="button"
                   onClick={() => applySearch(trimmedQuery)}

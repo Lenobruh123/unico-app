@@ -28,8 +28,8 @@ function loadEnvFile(filePath) {
   }
 }
 
-loadEnvFile(path.join(ROOT_DIR, '.env'));
 loadEnvFile(path.join(ROOT_DIR, '.env.local'));
+loadEnvFile(path.join(ROOT_DIR, '.env'));
 
 const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim();
 const SUPABASE_SERVICE_ROLE_KEY = String(

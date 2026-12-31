@@ -90,7 +90,8 @@ export function verifySessionToken(token) {
     const decoded = JSON.parse(base64UrlDecode(payload));
     if (!decoded || !decoded.sub) return null;
     const now = Math.floor(Date.now() / 1000);
-    if (decoded.exp && now > Number(decoded.exp)) return null;
+    const exp = Number(decoded.exp);
+    if (!Number.isFinite(exp) || now > exp) return null;
     return decoded;
   } catch {
     return null;

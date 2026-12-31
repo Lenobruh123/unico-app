@@ -106,7 +106,14 @@ export default function OrderDetailPage({ onNotify }) {
     refreshAll
   } = useStore();
 
-  const decodedId = orderId ? decodeURIComponent(orderId) : '';
+  const decodedId = useMemo(() => {
+    if (!orderId) return '';
+    try {
+      return decodeURIComponent(orderId);
+    } catch {
+      return orderId;
+    }
+  }, [orderId]);
   const ord = useMemo(
     () =>
       orders.find(
@@ -169,7 +176,7 @@ export default function OrderDetailPage({ onNotify }) {
   const isEscrow = ord.paymentMode ==='knospay_escrow';
   const isBuyer = (ord.buyerId ||'guest') === currentUserId;
   const isSeller = Boolean(
-    user?.verified &&
+    user?.id &&
       ((Array.isArray(ord.sellerIds) && ord.sellerIds.includes(user.id)) ||
         (ord.items || []).some((it) => it.sellerId === user.id || myListingIds.has(it.id)))
   );
@@ -269,7 +276,7 @@ export default function OrderDetailPage({ onNotify }) {
   }
 
   async function onChangeStatus(nextStatus, label, opts = {}, originEl = null) {
-    if (busy) return;
+    if (busy) return false;
     setBusy(true);
     try {
       await handleUpdateOrderStatus(ord.id, nextStatus, opts);
@@ -277,8 +284,10 @@ export default function OrderDetailPage({ onNotify }) {
         triggerConfettiBurst(originEl);
       }
       if (onNotify) onNotify(label);
+      return true;
     } catch (err) {
       if (onNotify) onNotify(err.message ||'Lỗi cập nhật trạng thái đơn');
+      return false;
     } finally {
       setBusy(false);
     }
@@ -292,13 +301,15 @@ export default function OrderDetailPage({ onNotify }) {
       if (onNotify) onNotify('Vui lòng nhập lý do khiếu nại để KnosPay đối chiếu');
       return;
     }
-    await onChangeStatus(
+    const ok = await onChangeStatus(
       'disputed',
       `KnosPay đã đóng băng tiền và tiếp nhận khiếu nại đơn #${ord.orderCode}`,
       { actorRole: 'buyer', disputeReason: reason }
     );
-    setDisputeReason('');
-    setShowDisputeForm(false);
+    if (ok) {
+      setDisputeReason('');
+      setShowDisputeForm(false);
+    }
   }
 
   async function onSubmitReview(e) {
@@ -562,7 +573,7 @@ export default function OrderDetailPage({ onNotify }) {
 
           {firstItem?.id && (
             <Link
-              to={`/messages?listingId=${encodeURIComponent(firstItem.id)}`}
+              to={`/messages?listingId=${encodeURIComponent(firstItem.id)}${isSeller && !isBuyer && ord.buyerId ? `&buyerId=${encodeURIComponent(ord.buyerId)}` : ''}`}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-surfaceAlt px-3.5 text-xs font-medium text-ink"
             >
               <MessageSquare className="h-3.5 w-3.5 text-secondary" strokeWidth={1.6} />
@@ -635,13 +646,20 @@ export default function OrderDetailPage({ onNotify }) {
                         {item.title}
                       </Link>
                       <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
-                        <Link
-                          to={`/seller/${encodeURIComponent(item.sellerId ||'')}?seller=${encodeURIComponent(item.sellerName ||'')}`}
-                          className="inline-flex items-center gap-1 hover:text-ink"
-                        >
-                          <Store className="h-3 w-3" strokeWidth={1.6} />
-                          <span>{item.sellerName}</span>
-                        </Link>
+                        {item.sellerId ? (
+                          <Link
+                            to={`/seller/${encodeURIComponent(item.sellerId)}?seller=${encodeURIComponent(item.sellerName || '')}`}
+                            className="inline-flex items-center gap-1 hover:text-ink"
+                          >
+                            <Store className="h-3 w-3" strokeWidth={1.6} />
+                            <span>{item.sellerName}</span>
+                          </Link>
+                        ) : (
+                          <span className="inline-flex items-center gap-1">
+                            <Store className="h-3 w-3" strokeWidth={1.6} />
+                            <span>{item.sellerName}</span>
+                          </span>
+                        )}
                         <span>· SL: x{item.qty || 1}</span>
                       </div>
                     </div>
@@ -800,13 +818,14 @@ export default function OrderDetailPage({ onNotify }) {
                 const qrSrc =
                   ord.paymentPayload.qrUrl ||
                   `https://img.vietqr.io/image/MB-0123456789-compact2.png?amount=${amt}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(isEscrowOrder ? 'KNOSPAY ESCROW UNICO' : 'UNICO MARKETPLACE')}`;
+                const isDemoQr = Boolean(ord.paymentPayload.isDemo || ord.paymentPayload.unconfigured || !ord.paymentPayload.qrUrl);
                 const providerMeta = {
                   VietQR: { logo: './partners/vietqr.svg', cls: 'h-4', hint: 'Mở app ngân hàng → Quét mã VietQR' },
                   MoMo: { logo: './partners/momo.svg', cls: 'h-5 w-5 rounded-[4px]', hint: 'Mở MoMo → Quét mã đa năng' },
                   ZaloPay: { logo: './partners/zalopay.svg', cls: 'h-4', hint: 'Mở ZaloPay → Quét mã đa năng' }
                 }[provider] || { logo: './partners/vietqr.svg', cls: 'h-4', hint: 'Quét mã VietQR đa năng' };
                 return (
-                  <div className="mx-auto flex w-fit flex-col items-center gap-2 rounded-xl bg-white p-3 text-[#14141A]">
+                  <div className="mx-auto flex w-fit max-w-full flex-col items-center gap-2 rounded-xl bg-white p-3 text-[#14141A]">
                     <div className="flex items-center gap-1.5 text-[11px] font-medium text-[#4A4A5A]">
                       <img src={providerMeta.logo} alt={provider} className={`${providerMeta.cls} object-contain`} />
                       <span>{providerMeta.hint}</span>
@@ -816,6 +835,11 @@ export default function OrderDetailPage({ onNotify }) {
                       alt={`QR ${provider} ${ord.orderCode}`}
                       className="h-44 w-44 object-contain"
                     />
+                    {isDemoQr && (
+                      <div className="rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-center text-[11px] text-amber-900 max-w-[260px]">
+                        <div className="font-semibold">Chế độ QR Demo · Không chuyển tiền thật</div>
+                      </div>
+                    )}
                     {ord.paymentPayload.deeplinkHint && (
                       <a
                         href={ord.paymentPayload.deeplinkHint}

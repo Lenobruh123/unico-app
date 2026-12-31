@@ -16,7 +16,7 @@ import {
   Tag,
   X
 } from'lucide-react';
-import { useStore } from'../context/StoreContext';
+import { makeMessageThreadKey, useStore } from'../context/StoreContext';
 import { FieldError } from'../components/FieldError';
 
 const QUICK_PROMPTS_BUYER = [
@@ -38,11 +38,21 @@ const CAMPUS_MEETUP_SPOTS = [
   'Gửi file online (Drive/Zalo)'
 ];
 
-const OFFER_PREFIX ='__UNICO_OFFER__|';
-const MEETUP_PREFIX ='__UNICO_MEETUP__|';
+const OFFER_PREFIX = '__UNICO_OFFER__|';
+const OFFER_ACCEPTED_PREFIX = '__UNICO_OFFER_ACCEPTED__|';
+const MEETUP_PREFIX = '__UNICO_MEETUP__|';
 
 function parseStructuredMessage(text) {
-  if (typeof text !=='string') return { kind: 'text', text: ''};
+  if (typeof text !== 'string') return { kind: 'text', text: '' };
+  if (text.startsWith(OFFER_ACCEPTED_PREFIX)) {
+    const raw = text.slice(OFFER_ACCEPTED_PREFIX.length);
+    try {
+      const data = JSON.parse(raw);
+      return { kind: 'offer_accepted', ...data };
+    } catch {
+      return { kind: 'text', text };
+    }
+  }
   if (text.startsWith(OFFER_PREFIX)) {
     const raw = text.slice(OFFER_PREFIX.length);
     try {
@@ -65,16 +75,19 @@ function parseStructuredMessage(text) {
 }
 
 function getMessagePreviewText(msg) {
-  if (!msg) return'Bắt đầu cuộc trò chuyện mới...';
+  if (!msg) return 'Bắt đầu cuộc trò chuyện mới...';
   const parsed = parseStructuredMessage(msg.text);
-  const prefix = msg.senderRole ==='seller'? 'Người bán: ' : '';
-  if (parsed.kind ==='offer') {
-    return`${prefix}[Đề xuất giá ${Number(parsed.price || 0).toLocaleString('vi-VN')}₫]`;
+  const prefix = msg.senderRole === 'seller' ? 'Người bán: ' : '';
+  if (parsed.kind === 'offer_accepted') {
+    return `${prefix}[Đã chốt giá ${Number(parsed.price || 0).toLocaleString('vi-VN')}₫]`;
   }
-  if (parsed.kind ==='meetup') {
-    return`${prefix}[Hẹn giao dịch: ${parsed.spot ||'Tại trường'}]`;
+  if (parsed.kind === 'offer') {
+    return `${prefix}[Đề xuất giá ${Number(parsed.price || 0).toLocaleString('vi-VN')}₫]`;
   }
-  return`${prefix}${parsed.text}`; 
+  if (parsed.kind === 'meetup') {
+    return `${prefix}[Hẹn giao dịch: ${parsed.spot || 'Tại trường'}]`;
+  }
+  return `${prefix}${parsed.text}`;
 }
 
 function formatMessageTime(iso) {
@@ -97,7 +110,7 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
     allListings,
     listings,
     messages,
-    unreadByListing,
+    unreadByThread,
     unreadMessagesCount,
     markThreadAsRead,
     markAllThreadsAsRead,
@@ -122,42 +135,61 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
   const messagesEndRef = useRef(null);
 
   const pool = allListings.length ? allListings : listings;
-  const requestedListingId = searchParams.get('listingId') ||'';
+  const requestedListingId = searchParams.get('listingId') || '';
+  const requestedBuyerId = searchParams.get('buyerId') || '';
 
   const allThreads = useMemo(() => {
     const listingMap = new Map(pool.map((item) => [item.id, item]));
     const grouped = new Map();
 
     for (const msg of messages) {
-      const lid = msg.listingId ||'general';
-      if (!grouped.has(lid)) {
-        const listingObj = listingMap.get(lid) || null;
-        grouped.set(lid, {
+      const lid = msg.listingId || 'general';
+      const listingObj = listingMap.get(lid) || null;
+      const buyerKey =
+        msg.buyerId ||
+        (msg.senderRole === 'buyer' && msg.senderId ? msg.senderId : '') ||
+        (msg.senderId && listingObj?.sellerId && msg.senderId !== listingObj.sellerId ? msg.senderId : '');
+      const threadKey = makeMessageThreadKey(lid, buyerKey);
+      if (!grouped.has(threadKey)) {
+        grouped.set(threadKey, {
+          threadKey,
           listingId: lid,
-          listingTitle: listingObj?.title || msg.listingTitle ||'Trao đổi sản phẩm UniCo',
+          buyerId: buyerKey,
+          listingTitle: listingObj?.title || msg.listingTitle || 'Trao đổi sản phẩm UniCo',
           listing: listingObj,
           messages: []
         });
       }
-      grouped.get(lid).messages.push(msg);
+      grouped.get(threadKey).messages.push(msg);
     }
 
-    if (requestedListingId && !grouped.has(requestedListingId)) {
+    if (requestedListingId) {
       const requestedListing = listingMap.get(requestedListingId) || null;
-      grouped.set(requestedListingId, {
-        listingId: requestedListingId,
-        listingTitle: requestedListing?.title ||'Cuộc trò chuyện mới',
-        listing: requestedListing,
-        messages: []
-      });
+      const isSellerOfRequested = Boolean(user?.id && requestedListing?.sellerId === user.id);
+      const targetBuyerId = requestedBuyerId || (isSellerOfRequested ? '' : user?.id || '');
+      const requestedKey = makeMessageThreadKey(requestedListingId, targetBuyerId);
+      const hasAnyForListing = Array.from(grouped.values()).some((t) => t.listingId === requestedListingId);
+      if (!grouped.has(requestedKey) && (!isSellerOfRequested || requestedBuyerId || !hasAnyForListing)) {
+        grouped.set(requestedKey, {
+          threadKey: requestedKey,
+          listingId: requestedListingId,
+          buyerId: targetBuyerId,
+          listingTitle: requestedListing?.title || 'Cuộc trò chuyện mới',
+          listing: requestedListing,
+          messages: []
+        });
+      }
     }
 
     const currentUserNameLower = String(user?.name || '').trim().toLowerCase();
     const result = Array.from(grouped.values())
       .filter((thread) => {
-        if (requestedListingId && thread.listingId === requestedListingId) return true;
+        if (requestedListingId && thread.listingId === requestedListingId) {
+          if (!requestedBuyerId || thread.buyerId === requestedBuyerId) return true;
+        }
         if (!user) return false;
         if (user.id && thread.listing?.sellerId && thread.listing.sellerId === user.id) return true;
+        if (user.id && thread.buyerId && thread.buyerId === user.id) return true;
         if (user.id && thread.messages.some((m) => m.senderId === user.id || m.buyerId === user.id || m.sellerId === user.id)) {
           return true;
         }
@@ -171,31 +203,31 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
         return false;
       })
       .map((thread) => {
-      const sortedMsgs = [...thread.messages].sort((a, b) => {
-        const ta = new Date(a.createdAt || 0).getTime();
-        const tb = new Date(b.createdAt || 0).getTime();
-        return ta - tb;
-      });
-      const lastMessage = sortedMsgs[sortedMsgs.length - 1] || null;
-      const isMyShopListing = Boolean(
-        user?.id && thread.listing?.sellerId && thread.listing.sellerId === user.id
-      );
+        const sortedMsgs = [...thread.messages].sort((a, b) => {
+          const ta = new Date(a.createdAt || 0).getTime();
+          const tb = new Date(b.createdAt || 0).getTime();
+          return ta - tb;
+        });
+        const lastMessage = sortedMsgs[sortedMsgs.length - 1] || null;
+        const isMyShopListing = Boolean(
+          user?.id && thread.listing?.sellerId && thread.listing.sellerId === user.id
+        );
 
-      return {
-        ...thread,
-        messages: sortedMsgs,
-        lastMessage,
-        lastTimestamp: lastMessage?.createdAt
-          ? new Date(lastMessage.createdAt).getTime()
-          : Number.MAX_SAFE_INTEGER,
-        isMyShopListing,
-        unreadCount: unreadByListing[thread.listingId] || 0
-      };
-    });
+        return {
+          ...thread,
+          messages: sortedMsgs,
+          lastMessage,
+          lastTimestamp: lastMessage?.createdAt
+            ? new Date(lastMessage.createdAt).getTime()
+            : Number.MAX_SAFE_INTEGER,
+          isMyShopListing,
+          unreadCount: unreadByThread[thread.threadKey] || 0
+        };
+      });
 
     result.sort((a, b) => b.lastTimestamp - a.lastTimestamp);
     return result;
-  }, [pool, messages, requestedListingId, user, unreadByListing]);
+  }, [pool, messages, requestedListingId, requestedBuyerId, user, unreadByThread]);
 
   const filteredThreads = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -216,16 +248,23 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
     });
   }, [allThreads, filterScope, searchQuery]);
 
-  const activeListingId = useMemo(() => {
-    if (requestedListingId && allThreads.some((t) => t.listingId === requestedListingId)) {
-      return requestedListingId;
+  const activeThreadKey = useMemo(() => {
+    if (requestedListingId) {
+      if (requestedBuyerId) {
+        const exact = allThreads.find(
+          (t) => t.listingId === requestedListingId && t.buyerId === requestedBuyerId
+        );
+        if (exact) return exact.threadKey;
+      }
+      const byListing = allThreads.find((t) => t.listingId === requestedListingId);
+      if (byListing) return byListing.threadKey;
     }
-    return filteredThreads[0]?.listingId || allThreads[0]?.listingId ||'';
-  }, [requestedListingId, allThreads, filteredThreads]);
+    return filteredThreads[0]?.threadKey || allThreads[0]?.threadKey || '';
+  }, [requestedListingId, requestedBuyerId, allThreads, filteredThreads]);
 
   const activeThread = useMemo(
-    () => allThreads.find((t) => t.listingId === activeListingId) || null,
-    [allThreads, activeListingId]
+    () => allThreads.find((t) => t.threadKey === activeThreadKey) || null,
+    [allThreads, activeThreadKey]
   );
 
   useEffect(() => {
@@ -250,38 +289,42 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
     setOfferNote('');
     setMeetupSpot(activeThread.listing?.location || CAMPUS_MEETUP_SPOTS[0]);
     setMeetupNote('');
-  }, [activeThread?.listingId, activeThread?.listing?.sellerId, activeThread?.listing?.price, activeThread?.listing?.location, user?.id]);
+  }, [activeThread?.threadKey, activeThread?.listing?.sellerId, activeThread?.listing?.price, activeThread?.listing?.location, user?.id]);
 
   useEffect(() => {
-    if (!activeThread?.listingId) return;
+    if (!activeThread?.threadKey) return;
     if (isMobile && !mobileShowChat) return;
     const latestTs = activeThread.lastMessage?.createdAt
       ? new Date(activeThread.lastMessage.createdAt).getTime()
       : Date.now();
-    markThreadAsRead(activeThread.listingId, Math.max(Date.now(), Number.isFinite(latestTs) ? latestTs : Date.now()));
-  }, [activeThread?.listingId, activeThread?.messages?.length, activeThread?.lastMessage?.createdAt, isMobile, mobileShowChat, markThreadAsRead]);
+    markThreadAsRead(activeThread.threadKey, Math.max(Date.now(), Number.isFinite(latestTs) ? latestTs : Date.now()));
+  }, [activeThread?.threadKey, activeThread?.messages?.length, activeThread?.lastMessage?.createdAt, isMobile, mobileShowChat, markThreadAsRead]);
 
   useEffect(() => {
     if (messagesEndRef.current) {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest'});
+      messagesEndRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-  }, [activeThread?.listingId, activeThread?.messages?.length]);
+  }, [activeThread?.threadKey, activeThread?.messages?.length]);
 
-  function selectThread(listingId) {
-    setSearchParams({ listingId });
-    markThreadAsRead(listingId, Date.now());
+  function selectThread(thread) {
+    if (!thread) return;
+    const nextParams = { listingId: thread.listingId };
+    if (thread.buyerId) nextParams.buyerId = thread.buyerId;
+    setSearchParams(nextParams);
+    markThreadAsRead(thread.threadKey, Date.now());
     if (isMobile) {
       setMobileShowChat(true);
     }
   }
 
-  async function sendPayloadText(payloadText, successMsg ='Đã gửi tin nhắn') {
+  async function sendPayloadText(payloadText, successMsg = 'Đã gửi tin nhắn') {
     if (!activeThread || !payloadText.trim() || sending) return;
     setSending(true);
     try {
       await handleSendMessage({
         listingId: activeThread.listingId,
         listingTitle: activeThread.listingTitle,
+        buyerId: activeThread.buyerId || undefined,
         senderRole,
         text: payloadText.trim()
       });
@@ -306,6 +349,10 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
     const priceNum = Number(offerPrice);
     if (!offerPrice || !Number.isFinite(priceNum) || priceNum < 1000) {
       setComposerErrors({ offerPrice: 'Mức giá đề xuất tối thiểu là 1.000₫.' });
+      return;
+    }
+    if (priceNum > 100000000) {
+      setComposerErrors({ offerPrice: 'Mức giá đề xuất tối đa là 100.000.000₫.' });
       return;
     }
     setComposerErrors({});
@@ -350,10 +397,33 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
   );
 
   const activeItem = activeThread?.listing || null;
-  const activeStock = typeof activeItem?.stock ==='number'? activeItem.stock : 1;
-  const isSoldOut2hand = activeItem?.type ==='2hand'&& activeStock <= 0;
+  const activeStock = typeof activeItem?.stock === 'number' ? activeItem.stock : 1;
+  const isSoldOut2hand = activeItem?.type === '2hand' && activeStock <= 0;
   const quickPrompts =
-    senderRole ==='seller'? QUICK_PROMPTS_SELLER : QUICK_PROMPTS_BUYER;
+    senderRole === 'seller' ? QUICK_PROMPTS_SELLER : QUICK_PROMPTS_BUYER;
+
+  const acceptedOfferIds = useMemo(() => {    const set = new Set();
+    for (const msg of activeThread?.messages || []) {
+      const p = parseStructuredMessage(msg.text);
+      if (p.kind === 'offer_accepted' && p.sourceOfferId) {
+        set.add(p.sourceOfferId);
+      }
+    }
+    return set;
+  }, [activeThread?.messages]);
+
+  async function handleAcceptBuyerOffer(offerMsg, parsedOffer) {
+    if (senderRole !== 'seller' || sending) return;
+    const priceNum = Math.round(Number(parsedOffer?.price || 0));
+    if (!Number.isFinite(priceNum) || priceNum < 1000) return;
+    const payload = `${OFFER_ACCEPTED_PREFIX}${JSON.stringify({
+      price: priceNum,
+      originalPrice: Number(parsedOffer?.originalPrice || activeItem?.price || 0),
+      sourceOfferId: offerMsg.id,
+      note: 'Người bán đã đồng ý chốt mức giá này — bạn có thể bấm tạo đơn ngay!'
+    })}`;
+    await sendPayloadText(payload, `Đã chốt mức giá ${priceNum.toLocaleString('vi-VN')}₫ cho khách`);
+  }
 
   const showSidebar = !isMobile || !mobileShowChat;
   const showChatPane = !isMobile || mobileShowChat;
@@ -493,14 +563,14 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                   </div>
                 ) : (
                   filteredThreads.map((thread) => {
-                    const isSelected = thread.listingId === activeThread?.listingId;
+                    const isSelected = thread.threadKey === activeThread?.threadKey;
                     const lastMsg = thread.lastMessage;
                     const hasUnread = thread.unreadCount > 0;
                     return (
                       <button
-                        key={thread.listingId}
+                        key={thread.threadKey}
                         type="button"
-                        onClick={() => selectThread(thread.listingId)}
+                        onClick={() => selectThread(thread)}
                         className={`w-full text-left p-3 flex items-start gap-3 transition-colors duration-150 ${
                           isSelected ? 'bg-accentSoft/70' : 'hover:bg-surfaceAlt/70'
                         }`}
@@ -542,7 +612,7 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
 
                           <div className="flex items-center gap-1.5">
                             {thread.isMyShopListing && (
-                              <span className="shrink-0 rounded bg-positiveSoft px-1.5 py-0.2 text-[10px] font-medium text-positive">
+                              <span className="shrink-0 rounded bg-positiveSoft px-1.5 py-0.5 text-[10px] font-medium text-positive">
                                 Shop
                               </span>
                             )}
@@ -644,7 +714,9 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                               </span>
                               <span>·</span>
                               <span>
-                                {isSoldOut2hand ? 'Đã có người đặt' :`Còn ${activeStock} sản phẩm`}
+                                {activeItem.type === '2hand'
+                                  ? (isSoldOut2hand ? 'Đã có người đặt' : `Còn ${activeStock} sản phẩm`)
+                                  : (activeItem.type === 'service' ? 'Dịch vụ HSSV' : 'Đồ DIY thủ công')}
                               </span>
                             </div>
                           )}
@@ -696,7 +768,46 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                               </span>
                             </div>
 
-                            {parsed.kind ==='offer'? (
+                            {parsed.kind === 'offer_accepted' ? (
+                              <div className="rounded-xl border border-positive/25 bg-positiveSoft/50 shadow-[var(--shadow-sm)] p-3 space-y-2">
+                                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-positive">
+                                  <CheckCheck className="h-3.5 w-3.5" strokeWidth={1.9} />
+                                  <span>Đã chốt giá thương lượng</span>
+                                </div>
+                                <div className="flex items-baseline gap-2">
+                                  <span className="font-mono text-base font-semibold tabular-nums text-ink">
+                                    {Number(parsed.price || 0).toLocaleString('vi-VN')}₫
+                                  </span>
+                                  {Number(parsed.originalPrice) > 0 && Number(parsed.originalPrice) !== Number(parsed.price) && (
+                                    <span className="font-mono text-[11px] tabular-nums line-through text-muted">
+                                      {Number(parsed.originalPrice).toLocaleString('vi-VN')}₫
+                                    </span>
+                                  )}
+                                </div>
+                                {parsed.note && (
+                                  <p className="text-xs text-secondary leading-relaxed">{parsed.note}</p>
+                                )}
+                                {!activeThread.isMyShopListing && activeItem && onQuickOrder && (
+                                  <div className="pt-0.5">
+                                    <button
+                                      type="button"
+                                      disabled={isSoldOut2hand}
+                                      onClick={() =>
+                                        onQuickOrder({
+                                          ...activeItem,
+                                          negotiatedPrice: Number(parsed.price),
+                                          offerMessageId: m.id
+                                        })
+                                      }
+                                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-positive px-3 text-xs font-semibold text-white shadow-[var(--shadow-positive)] hover:opacity-95 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity"
+                                    >
+                                      <ShoppingBag className="h-3.5 w-3.5" strokeWidth={1.7} />
+                                      <span>{isSoldOut2hand ? 'Sản phẩm đã đặt' : 'Tạo đơn với giá đã chốt'}</span>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            ) : parsed.kind === 'offer' ? (
                               <div className="rounded-xl bg-surface/95 shadow-[var(--shadow-sm)] p-3 space-y-1.5">
                                 <div className="flex items-center gap-1.5 text-[11px] font-medium text-accent">
                                   <Tag className="h-3.5 w-3.5" strokeWidth={1.7} />
@@ -716,7 +827,43 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                                   <p className="text-xs text-secondary leading-relaxed">{parsed.note}</p>
                                 )}
                                 {!isMyMsg && (
-                                  <div className="pt-1">
+                                  <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                    {senderRole === 'seller' ? (
+                                      acceptedOfferIds.has(m.id) ? (
+                                        <span className="inline-flex h-7 items-center gap-1 rounded-md bg-positiveSoft px-2.5 text-[11px] font-medium text-positive">
+                                          <CheckCheck className="h-3.5 w-3.5" strokeWidth={1.8} />
+                                          Đã chốt giá này
+                                        </span>
+                                      ) : (
+                                        <button
+                                          type="button"
+                                          disabled={sending}
+                                          onClick={() => handleAcceptBuyerOffer(m, parsed)}
+                                          className="inline-flex h-7 items-center gap-1 rounded-md bg-positive px-2.5 text-[11px] font-semibold text-white hover:opacity-95 disabled:opacity-50 transition-opacity"
+                                        >
+                                          <CheckCheck className="h-3.5 w-3.5" strokeWidth={1.8} />
+                                          Chốt giá này
+                                        </button>
+                                      )
+                                    ) : (
+                                      activeItem && onQuickOrder && (
+                                        <button
+                                          type="button"
+                                          disabled={isSoldOut2hand}
+                                          onClick={() =>
+                                            onQuickOrder({
+                                              ...activeItem,
+                                              negotiatedPrice: Number(parsed.price),
+                                              offerMessageId: m.id
+                                            })
+                                          }
+                                          className="inline-flex h-7 items-center gap-1 rounded-md bg-accent px-2.5 text-[11px] font-semibold text-white hover:bg-accentHover dark:bg-ink dark:text-canvas disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                                        >
+                                          <ShoppingBag className="h-3 w-3" strokeWidth={1.7} />
+                                          <span>{isSoldOut2hand ? 'Đã đặt' : 'Chốt giá & tạo đơn'}</span>
+                                        </button>
+                                      )
+                                    )}
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -726,12 +873,12 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                                       }
                                       className="inline-flex h-7 items-center rounded-md bg-surfaceAlt px-2.5 text-[11px] font-medium text-ink"
                                     >
-                                      Phản hồi đồng ý giá này
+                                      Nhắn phản hồi
                                     </button>
                                   </div>
                                 )}
                               </div>
-                            ) : parsed.kind ==='meetup'? (
+                            ) : parsed.kind === 'meetup' ? (
                               <div className="rounded-xl bg-surface/95 shadow-[var(--shadow-sm)] p-3 space-y-1.5">
                                 <div className="flex items-center gap-1.5 text-[11px] font-medium text-positive">
                                   <MapPin className="h-3.5 w-3.5" strokeWidth={1.7} />
@@ -829,7 +976,10 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
-                            onClick={() => setComposerMode('none')}
+                            onClick={() => {
+                              setComposerMode('none');
+                              setComposerErrors({});
+                            }}
                             className="h-8 rounded-lg px-3 text-secondary hover:text-ink"
                           >
                             Hủy
@@ -927,7 +1077,10 @@ export default function MessagesPage({ onQuickOrder, onNotify }) {
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
-                            onClick={() => setComposerMode('none')}
+                            onClick={() => {
+                              setComposerMode('none');
+                              setComposerErrors({});
+                            }}
                             className="h-8 rounded-lg px-3 text-secondary hover:text-ink"
                           >
                             Hủy

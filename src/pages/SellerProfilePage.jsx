@@ -1,4 +1,4 @@
-import { useMemo, useState } from'react';
+import { useEffect, useMemo, useState } from'react';
 import { Link, useNavigate, useParams, useSearchParams } from'react-router-dom';
 import {
   ArrowLeft,
@@ -46,6 +46,10 @@ export default function SellerProfilePage({ onOpenChat, onNotify }) {
   } = useStore();
 
   const [activeType, setActiveType] = useState('all');
+
+  useEffect(() => {
+    setActiveType('all');
+  }, [sellerId]);
 
   const pool = allListings.length ? allListings : listings;
   const sellerNameParam = searchParams.get('seller') ||'';

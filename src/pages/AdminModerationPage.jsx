@@ -521,6 +521,11 @@ export default function AdminModerationPage({ onNotify }) {
           </div>
 
           <div className="space-y-2.5">
+            {filteredOrders.length === 0 && (
+              <div className="rounded-xl bg-surfaceAlt/50 px-4 py-8 text-center text-xs text-muted">
+                Không có đơn hàng nào khớp bộ lọc hiện tại.
+              </div>
+            )}
             {filteredOrders.map((ord) => {
               const firstItem = (ord.items || [])[0];
               const canIntervene = !['completed', 'cancelled'].includes(ord.status);
@@ -660,7 +665,7 @@ export default function AdminModerationPage({ onNotify }) {
               <div key={entry.id} className="rounded-xl bg-surfaceAlt/50 p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
                   {entry.cardImageUrl && (
-                    <a href={normalizeAssetUrl(entry.cardImageUrl)} target="_blank" rel="noreferrer" className="shrink-0">
+                    <a href={normalizeAssetUrl(entry.cardImageUrl)} target="_blank" rel="noopener noreferrer" className="shrink-0">
                       <img
                         src={normalizeAssetUrl(entry.cardImageUrl)}
                         alt={`Thẻ HSSV ${entry.name}`}
@@ -720,6 +725,11 @@ export default function AdminModerationPage({ onNotify }) {
             />
           </div>
           <div className="space-y-2">
+            {filteredListings.length === 0 && (
+              <div className="rounded-xl bg-surfaceAlt/50 px-4 py-8 text-center text-xs text-muted">
+                Không tìm thấy tin đăng nào khớp từ khóa tìm kiếm.
+              </div>
+            )}
             {filteredListings.map((item) => (
               <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-surfaceAlt/50 p-2.5">
                 <div className="flex items-center gap-3 min-w-0">

@@ -19,16 +19,33 @@ import {
   loginAccount,
   readInstantSnapshot,
   registerAccount,
+  sendEduOtp,
   sendMessage,
   updateListing,
   updateMyProfile,
   updateOrderStatus,
+  verifyEduOtp,
   verifyStudentAccount
 } from '../services/api';
 
 const StoreContext = createContext(null);
 
 const READ_THREADS_KEY = 'unico_read_threads_v1';
+
+export function makeMessageThreadKey(listingId, buyerId = '') {
+  const lid = String(listingId || 'general').trim() || 'general';
+  const bid = String(buyerId || '').trim();
+  return bid ? `${lid}::${bid}` : lid;
+}
+
+function resolveMessageBuyerKey(msg, listingSellerId = null) {
+  if (msg?.buyerId) return String(msg.buyerId).trim();
+  if (msg?.senderRole === 'buyer' && msg?.senderId) return String(msg.senderId).trim();
+  if (msg?.senderId && listingSellerId && msg.senderId !== listingSellerId) {
+    return String(msg.senderId).trim();
+  }
+  return '';
+}
 const RECENTLY_VIEWED_KEY = 'unico_recently_viewed_v1';
 const DISMISSED_NOTIFS_KEY = 'unico_dismissed_notifs_v1';
 
@@ -369,6 +386,17 @@ export function StoreProvider({ children }) {
       setUnverifiedOrderLimit(info.unverifiedOrderLimit);
       setKnosPayFeeRate(info.knosPayFeeRate);
       setBackendStatus('online');
+      if (getAuthToken()) {
+        try {
+          const serverUser = await fetchCurrentUser();
+          if (serverUser) setUser(serverUser);
+        } catch (err) {
+          if (err?.status === 401) {
+            clearAuthToken();
+            setUser(null);
+          }
+        }
+      }
       await refreshAll();
       return true;
     }
@@ -548,6 +576,22 @@ export function StoreProvider({ children }) {
     return res;
   }
 
+  async function handleSendEduOtp({ email }) {
+    if (!isAuthenticated) {
+      throw new Error('Vui lòng đăng nhập tài khoản trước khi gửi mã OTP.');
+    }
+    return await sendEduOtp({ email });
+  }
+
+  async function handleVerifyEduOtp({ email, code, name, role, school }) {
+    if (!isAuthenticated) {
+      throw new Error('Vui lòng đăng nhập tài khoản trước khi xác thực OTP.');
+    }
+    const res = await verifyEduOtp({ email, code, name, role, school });
+    if (res?.user) setUser(res.user);
+    return res;
+  }
+
   async function handleCheckoutOrder({ items = [], paymentMode, paymentMethod, pickupNote, orderRequirement, desiredDeadline }) {
     if (!isAuthenticated) {
       throw new Error('Vui lòng đăng nhập tài khoản để đặt mua sản phẩm.');
@@ -642,20 +686,19 @@ export function StoreProvider({ children }) {
     if (!isAuthenticated || !user) return [];
     const listingSellerMap = new Map(allListings.map((item) => [item.id, item.sellerId]));
     const currentUserNameLower = String(user?.name || '').trim().toLowerCase();
-    const myListingThreadIds = new Set();
+    const myThreadKeys = new Set();
 
     for (const msg of messages) {
       const lid = msg.listingId || 'general';
-      if (myListingThreadIds.has(lid)) continue;
-      if (user.id && listingSellerMap.get(lid) === user.id) {
-        myListingThreadIds.add(lid);
-        continue;
-      }
+      const sellerId = listingSellerMap.get(lid) || msg.sellerId || '';
+      const buyerKey = resolveMessageBuyerKey(msg, sellerId);
+      const threadKey = makeMessageThreadKey(lid, buyerKey);
+      if (myThreadKeys.has(threadKey)) continue;
       if (
         user.id &&
-        (msg.senderId === user.id || msg.buyerId === user.id || msg.sellerId === user.id)
+        (sellerId === user.id || msg.senderId === user.id || msg.buyerId === user.id || msg.sellerId === user.id)
       ) {
-        myListingThreadIds.add(lid);
+        myThreadKeys.add(threadKey);
         continue;
       }
       if (
@@ -664,30 +707,42 @@ export function StoreProvider({ children }) {
         currentUserNameLower &&
         String(msg.senderName || '').trim().toLowerCase().startsWith(currentUserNameLower)
       ) {
-        myListingThreadIds.add(lid);
+        myThreadKeys.add(threadKey);
       }
     }
 
-    return messages.filter((msg) => myListingThreadIds.has(msg.listingId || 'general'));
+    return messages.filter((msg) => {
+      const lid = msg.listingId || 'general';
+      const sellerId = listingSellerMap.get(lid) || msg.sellerId || '';
+      const buyerKey = resolveMessageBuyerKey(msg, sellerId);
+      return myThreadKeys.has(makeMessageThreadKey(lid, buyerKey));
+    });
   }, [messages, allListings, user, isAuthenticated]);
 
   const markAllThreadsAsRead = useCallback(() => {
     const now = Date.now();
-    const listingIds = Array.from(new Set(myMessages.map((m) => m.listingId || 'general')));
-    if (listingIds.length === 0) return;
+    const listingSellerMap = new Map(allListings.map((item) => [item.id, item.sellerId]));
+    const keys = new Set();
+    for (const m of myMessages) {
+      const lid = m.listingId || 'general';
+      keys.add(lid);
+      const buyerKey = resolveMessageBuyerKey(m, listingSellerMap.get(lid));
+      keys.add(makeMessageThreadKey(lid, buyerKey));
+    }
+    if (keys.size === 0) return;
     setReadThreadsByUser((prev) => {
       const userMap = { ...(prev[currentUserKey] || {}) };
-      for (const lid of listingIds) {
-        userMap[lid] = Math.max(Number(userMap[lid] || 0), now);
+      for (const key of keys) {
+        userMap[key] = Math.max(Number(userMap[key] || 0), now);
       }
       return {
         ...prev,
         [currentUserKey]: userMap
       };
     });
-  }, [currentUserKey, myMessages]);
+  }, [currentUserKey, myMessages, allListings]);
 
-  async function handleSendMessage({ listingId, listingTitle, text }) {
+  async function handleSendMessage({ listingId, listingTitle, text, buyerId }) {
     if (!isAuthenticated) {
       throw new Error('Vui lòng đăng nhập để nhắn tin với người bán.');
     }
@@ -699,12 +754,14 @@ export function StoreProvider({ children }) {
     const tempId = `optimistic-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     const targetListing = allListings.find((item) => item.id === listingId);
     const isListingSeller = Boolean(targetListing?.sellerId && user?.id && targetListing.sellerId === user.id);
+    const resolvedBuyerId = isListingSeller ? (buyerId || undefined) : user?.id;
+    const threadKey = makeMessageThreadKey(listingId, resolvedBuyerId);
     const optimisticMsg = {
       id: tempId,
       listingId,
       listingTitle: listingTitle || targetListing?.title || 'Tin đăng UniCo',
       senderId: user?.id,
-      buyerId: isListingSeller ? undefined : user?.id,
+      buyerId: resolvedBuyerId,
       sellerId: targetListing?.sellerId,
       senderRole: isListingSeller ? 'seller' : 'buyer',
       senderName: user?.school ? `${user.name} (${user.school})` : user?.name || 'Thành viên UniCo',
@@ -713,13 +770,14 @@ export function StoreProvider({ children }) {
       _optimistic: true
     };
     setMessages((prev) => [...prev, optimisticMsg]);
-    markThreadAsRead(listingId, Date.now());
+    markThreadAsRead(threadKey, Date.now());
 
     try {
       const msg = await sendMessage({
         listingId,
         listingTitle,
-        text: cleanText
+        text: cleanText,
+        ...(resolvedBuyerId ? { buyerId: resolvedBuyerId } : {})
       });
       if (msg?.id) {
         setMessages((prev) => {
@@ -727,7 +785,10 @@ export function StoreProvider({ children }) {
           return withoutDup.map((m) => (m.id === tempId ? msg : m));
         });
         const msgTime = msg?.createdAt ? new Date(msg.createdAt).getTime() : Date.now();
-        markThreadAsRead(listingId, Math.max(Date.now(), Number.isFinite(msgTime) ? msgTime : Date.now()));
+        const finalThreadKey = makeMessageThreadKey(listingId, msg.buyerId || resolvedBuyerId);
+        markThreadAsRead(finalThreadKey, Math.max(Date.now(), Number.isFinite(msgTime) ? msgTime : Date.now()));
+      } else {
+        setMessages((prev) => prev.map((m) => (m.id === tempId ? { ...m, _optimistic: false } : m)));
       }
       return msg;
     } catch (err) {
@@ -756,20 +817,24 @@ export function StoreProvider({ children }) {
     return rev;
   }
 
-  const unreadByListing = useMemo(() => {
-    if (!isAuthenticated || !user) return {};
+  const { unreadByThread, unreadByListing } = useMemo(() => {
+    if (!isAuthenticated || !user) return { unreadByThread: {}, unreadByListing: {} };
     const userReadMap = readThreadsByUser[currentUserKey] || {};
     const listingSellerMap = new Map(allListings.map((item) => [item.id, item.sellerId]));
     const currentUserNameLower = String(user?.name || '').trim().toLowerCase();
 
-    const counts = {};
+    const byThread = {};
+    const byListing = {};
     for (const msg of myMessages) {
       const lid = msg.listingId || 'general';
+      const sellerId = listingSellerMap.get(lid) || null;
+      const buyerKey = resolveMessageBuyerKey(msg, sellerId);
+      const threadKey = makeMessageThreadKey(lid, buyerKey);
       const msgTime = new Date(msg.createdAt || 0).getTime();
-      const lastRead = Number(userReadMap[lid] || 0);
+      const lastRead = Math.max(Number(userReadMap[threadKey] || 0), Number(userReadMap[lid] || 0));
       if (msgTime <= lastRead) continue;
 
-      const isMyShopListing = Boolean(user?.id && listingSellerMap.get(lid) === user.id);
+      const isMyShopListing = Boolean(user?.id && sellerId === user.id);
       const isSelfSent = msg.senderId
         ? msg.senderId === user.id
         : (isMyShopListing && msg.senderRole === 'seller') ||
@@ -779,15 +844,16 @@ export function StoreProvider({ children }) {
             String(msg.senderName || '').trim().toLowerCase().startsWith(currentUserNameLower));
 
       if (!isSelfSent) {
-        counts[lid] = (counts[lid] || 0) + 1;
+        byThread[threadKey] = (byThread[threadKey] || 0) + 1;
+        byListing[lid] = (byListing[lid] || 0) + 1;
       }
     }
-    return counts;
+    return { unreadByThread: byThread, unreadByListing: byListing };
   }, [myMessages, readThreadsByUser, currentUserKey, allListings, user, isAuthenticated]);
 
   const unreadMessagesCount = useMemo(
-    () => Object.values(unreadByListing).reduce((sum, n) => sum + n, 0),
-    [unreadByListing]
+    () => Object.values(unreadByThread).reduce((sum, n) => sum + n, 0),
+    [unreadByThread]
   );
 
   const [recentlyViewedIds, setRecentlyViewedIds] = useState(() => {
@@ -852,28 +918,50 @@ export function StoreProvider({ children }) {
     const dismissedSet = new Set(dismissedNotifIds);
     const list = [];
 
-    const unreadEntries = Object.entries(unreadByListing).filter(([, count]) => count > 0);
-    for (const [lid, count] of unreadEntries.slice(0, 5)) {
+    const unreadEntries = Object.entries(unreadByThread).filter(([, count]) => count > 0);
+    for (const [threadKey, count] of unreadEntries.slice(0, 5)) {
+      const [lid, bid = ''] = threadKey.split('::');
       const item = allListings.find((x) => x.id === lid);
-      const id = `msg-${lid}-${count}`;
+      const id = `msg-${threadKey}-${count}`;
+      const queryParts = [];
+      if (lid && lid !== 'general') queryParts.push(`listingId=${encodeURIComponent(lid)}`);
+      if (bid) queryParts.push(`buyerId=${encodeURIComponent(bid)}`);
+      const threadLatestMsg = myMessages
+        .filter((m) => {
+          const mLid = m.listingId || 'general';
+          const mSeller = item?.sellerId || m.sellerId || '';
+          return makeMessageThreadKey(mLid, resolveMessageBuyerKey(m, mSeller)) === threadKey;
+        })
+        .reduce((latest, m) => {
+          const t = m?.createdAt ? new Date(m.createdAt).getTime() : 0;
+          return t > latest.ts ? { ts: t, iso: m.createdAt } : latest;
+        }, { ts: 0, iso: null });
       list.push({
         id,
         type: 'message',
         title: `${count} tin nhắn mới`,
         body: item ? `Về tin ${item.title}` : 'Bạn có tin nhắn mới trong hộp thư UniCo',
-        to: lid !== 'general' ? `/messages?listingId=${encodeURIComponent(lid)}` : '/messages',
+        to: queryParts.length ? `/messages?${queryParts.join('&')}` : '/messages',
         read: dismissedSet.has(id),
-        createdAt: new Date().toISOString()
+        createdAt: threadLatestMsg.iso || new Date().toISOString()
       });
     }
 
+    const isOrderSellerForUser = (ord) =>
+      Boolean(
+        user?.id &&
+          (ord.sellerId === user.id ||
+            (Array.isArray(ord.sellerIds) && ord.sellerIds.includes(user.id)) ||
+            (Array.isArray(ord.items) && ord.items.some((it) => it.sellerId === user.id)))
+      );
+
     const activeUserOrders = orders
-      .filter((ord) => !ord._syntheticDirectReview && (ord.buyerId === user.id || ord.sellerId === user.id))
+      .filter((ord) => !ord._syntheticDirectReview && (ord.buyerId === user.id || isOrderSellerForUser(ord)))
       .filter((ord) => ['awaiting_payment', 'escrow_holding', 'delivered', 'disputed'].includes(ord.status))
       .slice(0, 6);
 
     for (const ord of activeUserOrders) {
-      const isSeller = ord.sellerId === user.id;
+      const isSeller = isOrderSellerForUser(ord);
       const statusText =
         ord.status === 'awaiting_payment'
           ? isSeller ? 'Khách đang chờ thanh toán' : 'Cần thanh toán đơn hàng trong 30 phút'
@@ -910,7 +998,7 @@ export function StoreProvider({ children }) {
     }
 
     return list;
-  }, [isAuthenticated, user, unreadByListing, allListings, orders, dismissedNotifIds]);
+  }, [isAuthenticated, user, unreadByThread, allListings, orders, dismissedNotifIds]);
 
   const unreadNotificationsCount = useMemo(
     () => notifications.filter((n) => !n.read).length,
@@ -964,6 +1052,7 @@ export function StoreProvider({ children }) {
     allListings,
     orders: isAuthenticated ? orders : [],
     messages: isAuthenticated ? myMessages : [],
+    unreadByThread,
     unreadByListing,
     unreadMessagesCount,
     markThreadAsRead,
@@ -1002,6 +1091,8 @@ export function StoreProvider({ children }) {
     handleUpdateListing,
     handleDeleteListing,
     handleVerifyStudent,
+    handleSendEduOtp,
+    handleVerifyEduOtp,
     handleCheckoutOrder,
     handleConfirmPayment,
     handleUpdateOrderStatus,

@@ -19,7 +19,6 @@ import { useStore } from'../context/StoreContext';
 import AnalyticsBento from '../components/AnalyticsBento';
 import {
   BlurTextSwap,
-  NumberPopIn,
   ShakeContainer,
   SuccessCheck,
   triggerConfettiBurst
@@ -218,17 +217,6 @@ export default function OrdersPage({ onNotify }) {
     }
   }, [highlightedOrderId, filteredOrders.length]);
 
-  const escrowHoldingTotal = useMemo(
-    () =>
-      myOrders
-        .filter(
-          (o) =>
-            o.paymentMode ==='knospay_escrow'&&
-            ['escrow_holding','delivered','disputed'].includes(o.status)
-        )
-        .reduce((sum, o) => sum + Number(o.totalAmount || 0), 0),
-    [myOrders]
-  );
 
   async function onConfirmPayment(ord, evt) {
     if (busyOrderId) return;
@@ -252,7 +240,7 @@ export default function OrdersPage({ onNotify }) {
   }
 
   async function changeStatus(orderId, nextStatus, label, opts = {}, originEl = null) {
-    if (busyOrderId) return;
+    if (busyOrderId) return false;
     setBusyOrderId(orderId);
     try {
       await handleUpdateOrderStatus(orderId, nextStatus, { actorRole: 'buyer', ...opts });
@@ -260,8 +248,10 @@ export default function OrdersPage({ onNotify }) {
         triggerConfettiBurst(originEl);
       }
       if (onNotify) onNotify(label);
+      return true;
     } catch (err) {
       if (onNotify) onNotify(err.message ||'Lỗi cập nhật đơn hàng');
+      return false;
     } finally {
       setBusyOrderId('');
     }
@@ -275,13 +265,15 @@ export default function OrdersPage({ onNotify }) {
       if (onNotify) onNotify('Vui lòng mô tả lý do để KnosPay đối chiếu');
       return;
     }
-    await changeStatus(
+    const ok = await changeStatus(
       ord.id,
       'disputed',
       `KnosPay đã đóng băng tiền và tiếp nhận khiếu nại đơn #${ord.orderCode}`,
       { disputeReason: reason }
     );
-    setDisputeForm({ orderId: '', reason: ''});
+    if (ok) {
+      setDisputeForm({ orderId: '', reason: ''});
+    }
   }
 
   async function submitReview(e) {
@@ -575,6 +567,7 @@ export default function OrdersPage({ onNotify }) {
                       const qrSrc =
                         ord.paymentPayload.qrUrl ||
                         `https://img.vietqr.io/image/MB-0123456789-compact2.png?amount=${amt}&addInfo=${encodeURIComponent(transferContent)}&accountName=${encodeURIComponent(isEscrowOrder ? 'KNOSPAY ESCROW UNICO' : 'UNICO MARKETPLACE')}`;
+                      const isDemoQr = Boolean(ord.paymentPayload.isDemo || ord.paymentPayload.unconfigured || !ord.paymentPayload.qrUrl);
                       const providerLogo = {
                         VietQR: { src: './partners/vietqr.svg', cls: 'h-3.5' },
                         MoMo: { src: './partners/momo.svg', cls: 'h-4 w-4 rounded-[3px]' },
@@ -591,6 +584,11 @@ export default function OrdersPage({ onNotify }) {
                             alt={`QR ${provider} ${ord.orderCode}`}
                             className="h-36 w-36 object-contain"
                           />
+                          {isDemoQr && (
+                            <span className="rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-900">
+                              QR Demo · Không CK thật
+                            </span>
+                          )}
                         </div>
                       );
                     })()}

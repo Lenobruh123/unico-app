@@ -25,8 +25,8 @@ function loadEnvFile(filePath) {
   }
 }
 
-loadEnvFile(path.join(ROOT_DIR, '.env'));
 loadEnvFile(path.join(ROOT_DIR, '.env.local'));
+loadEnvFile(path.join(ROOT_DIR, '.env'));
 
 function detectKeyType(key) {
   if (!key) return 'none';

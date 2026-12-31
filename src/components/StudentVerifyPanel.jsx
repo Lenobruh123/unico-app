@@ -64,7 +64,7 @@ const VERIFY_METHOD_LABELS = {
 };
 
 export default function StudentVerifyPanel({ defaultExpanded = false, onVerified, onNotify }) {
-  const { user, unverifiedOrderLimit, handleVerifyStudent } = useStore();
+  const { user, unverifiedOrderLimit, handleVerifyStudent, handleSendEduOtp, handleVerifyEduOtp } = useStore();
 
   const [expanded, setExpanded] = useState(() => defaultExpanded || !user?.verified);
   const [verifyMethod, setVerifyMethod] = useState('card_and_face');
@@ -82,10 +82,33 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
   const [cardFileError, setCardFileError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  const [otpSentEmail, setOtpSentEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [otpDemoCode, setOtpDemoCode] = useState('');
+  const [otpDemoMode, setOtpDemoMode] = useState(false);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [otpStatusText, setOtpStatusText] = useState('');
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return undefined;
+    const timer = setInterval(() => {
+      setOtpCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [otpCooldown]);
 
   const videoRef = useRef(null);
   const streamRef = useRef(null);
+  const mountedRef = useRef(true);
   const [cameraOpen, setCameraOpen] = useState(false);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
   const [matchingFace, setMatchingFace] = useState(false);
   const [faceFeedback, setFaceFeedback] = useState('');
   const [selfiePreviewUrl, setSelfiePreviewUrl] = useState('');
@@ -158,6 +181,10 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
         video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } },
         audio: false
       });
+      if (!mountedRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
       streamRef.current = stream;
       setCameraOpen(true);
       requestAnimationFrame(() => {
@@ -240,13 +267,41 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
     }
   }
 
-  const isEduEmail = /^[^\s@]+@[^\s@]+\.edu(\.[a-z]{2})?$/i.test(verifyForm.contact.trim());
+  const cleanContactEmail = verifyForm.contact.trim().toLowerCase();
+  const isEduEmail = /^[^\s@]+@[^\s@]+\.edu(\.[a-z]{2})?$/i.test(cleanContactEmail);
+  const isOtpSentForCurrentEmail = Boolean(otpSentEmail && otpSentEmail === cleanContactEmail);
+  const hasValidOtpInput = isOtpSentForCurrentEmail && /^\d{6}$/.test(otpCode.trim());
   const hasCardAndFace = Boolean(verifyForm.studentCardFile) && Boolean(verifyForm.faceMatched);
   const readyToVerifyNow =
     Boolean(verifyForm.school.trim() && verifyForm.contact.trim()) &&
-    ((verifyMethod ==='edu_email'&& isEduEmail) ||
-      (verifyMethod ==='card_and_face'&& (hasCardAndFace || isEduEmail)) ||
-      (verifyMethod ==='student_card'&& isEduEmail));
+    ((verifyMethod === 'edu_email' && isEduEmail && hasValidOtpInput) ||
+      (verifyMethod === 'card_and_face' && hasCardAndFace));
+
+  async function handleRequestOtp() {
+    if (!isEduEmail) {
+      setFieldErrors((prev) => ({ ...prev, contact: 'Email phải hợp lệ và có đuôi .edu hoặc .edu.vn.' }));
+      return;
+    }
+    if (otpSending || otpCooldown > 0) return;
+    setFieldErrors((prev) => ({ ...prev, contact: '', otp: '' }));
+    setOtpSending(true);
+    try {
+      const res = await handleSendEduOtp({ email: cleanContactEmail });
+      setOtpSentEmail(cleanContactEmail);
+      setOtpCode('');
+      setOtpDemoMode(Boolean(res?.demoMode));
+      setOtpDemoCode(res?.demoOtp || '');
+      setOtpCooldown(Number.isFinite(Number(res?.cooldownSeconds)) ? Math.max(0, Number(res.cooldownSeconds)) : 30);
+      setOtpStatusText(res?.message || `Đã gửi mã OTP 6 số tới ${cleanContactEmail}.`);
+      if (onNotify) onNotify(res?.message || 'Đã gửi mã OTP xác thực email trường');
+    } catch (err) {
+      const msg = err.message || 'Không thể gửi mã OTP.';
+      setFieldErrors((prev) => ({ ...prev, otp: msg }));
+      if (onNotify) onNotify(msg);
+    } finally {
+      setOtpSending(false);
+    }
+  }
 
   async function handleVerifySubmit(e) {
     e.preventDefault();
@@ -262,31 +317,59 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
     } else if (verifyMethod === 'edu_email' && !isEduEmail) {
       nextErrors.contact = 'Email phải hợp lệ và có đuôi .edu hoặc .edu.vn.';
     }
+    if (verifyMethod === 'edu_email' && Object.keys(nextErrors).length === 0) {
+      if (!isOtpSentForCurrentEmail) {
+        await handleRequestOtp();
+        return;
+      }
+      if (!/^\d{6}$/.test(otpCode.trim())) {
+        setFieldErrors({ otp: 'Vui lòng nhập đủ mã OTP gồm 6 chữ số.' });
+        return;
+      }
+    }
     if (Object.keys(nextErrors).length > 0) {
       setFieldErrors(nextErrors);
       return;
     }
     setFieldErrors({});
-    if ((verifyMethod ==='student_card' || verifyMethod ==='card_and_face') && !verifyForm.studentCardFile) {
+    if ((verifyMethod === 'student_card' || verifyMethod === 'card_and_face') && !verifyForm.studentCardFile) {
       setCardFileError('Vui lòng tải lên ảnh thẻ HSSV trước khi gửi xác thực.');
       if (onNotify) onNotify('Vui lòng tải lên ảnh thẻ HSSV trước khi gửi xác thực');
       return;
     }
     setSubmitting(true);
     try {
-      const res = await handleVerifyStudent({
-        ...verifyForm,
-        verifiedMethod: verifyMethod,
-        faceMatched: verifyMethod ==='card_and_face'? verifyForm.faceMatched : false,
-        studentCardFile: verifyMethod ==='edu_email'? null : verifyForm.studentCardFile
-      });
-      if (onNotify) onNotify(res.message ||'Đã cập nhật xác thực HSSV');
+      let res;
+      if (verifyMethod === 'edu_email') {
+        res = await handleVerifyEduOtp({
+          email: cleanContactEmail,
+          code: otpCode.trim(),
+          name: verifyForm.name.trim(),
+          role: verifyForm.role,
+          school: verifyForm.school.trim()
+        });
+      } else {
+        res = await handleVerifyStudent({
+          ...verifyForm,
+          verifiedMethod: verifyMethod,
+          faceMatched: verifyMethod === 'card_and_face' ? verifyForm.faceMatched : false,
+          studentCardFile: verifyForm.studentCardFile
+        });
+      }
+      if (onNotify) onNotify(res.message || 'Đã cập nhật xác thực HSSV');
       if (res.user?.verified) {
+        setOtpSentEmail('');
+        setOtpCode('');
+        setOtpDemoCode('');
         setExpanded(false);
         if (onVerified) onVerified(res.user);
       }
     } catch (err) {
-      if (onNotify) onNotify(err.message ||'Lỗi xác thực HSSV');
+      const msg = err.message || 'Lỗi xác thực HSSV';
+      if (verifyMethod === 'edu_email') {
+        setFieldErrors((prev) => ({ ...prev, otp: msg }));
+      }
+      if (onNotify) onNotify(msg);
     } finally {
       setSubmitting(false);
     }
@@ -458,6 +541,79 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
               <FieldError message={fieldErrors.contact} />
             </div>
           </div>
+
+          {verifyMethod === 'edu_email' && (
+            <div className="rounded-xl bg-surfaceAlt/60 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="space-y-0.5">
+                  <div className="font-medium text-ink">Xác thực chính chủ qua mã OTP 6 chữ số</div>
+                  <p className="text-[11px] text-muted">
+                    Hệ thống gửi mã OTP hiệu lực 5 phút tới email trường để xác nhận bạn sở hữu hộp thư .edu / .edu.vn.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleRequestOtp}
+                  disabled={!isEduEmail || otpSending || otpCooldown > 0}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-ink px-3.5 text-xs font-medium text-canvas hover:opacity-90 disabled:opacity-50 transition-opacity"
+                >
+                  <Mail className="h-3.5 w-3.5" strokeWidth={1.6} />
+                  <span>
+                    {otpSending
+                      ? 'Đang gửi...'
+                      : otpCooldown > 0
+                        ? `Gửi lại (${otpCooldown}s)`
+                        : isOtpSentForCurrentEmail
+                          ? 'Gửi lại mã OTP'
+                          : 'Gửi mã OTP'}
+                  </span>
+                </button>
+              </div>
+
+              {isOtpSentForCurrentEmail && (
+                <div className="space-y-2.5 pt-1">
+                  {otpStatusText && (
+                    <p className="text-[11px] text-secondary">{otpStatusText}</p>
+                  )}
+                  {otpDemoMode && otpDemoCode && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warningSoft px-3 py-2 text-xs text-warning">
+                      <span>
+                        <strong>Chế độ Demo OTP:</strong> Mã xác thực của bạn là{' '}
+                        <span className="font-mono font-bold tracking-widest text-ink">{otpDemoCode}</span>
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOtpCode(otpDemoCode);
+                          setFieldErrors((prev) => ({ ...prev, otp: '' }));
+                        }}
+                        className="rounded-md bg-surface px-2.5 py-1 text-[11px] font-medium text-ink hover:bg-surfaceAlt transition-colors"
+                      >
+                        Điền nhanh mã
+                      </button>
+                    </div>
+                  )}
+                  <div className="max-w-xs">
+                    <label className="block font-medium text-secondary mb-1">Nhập mã OTP 6 chữ số *</label>
+                    <input
+                      inputMode="numeric"
+                      maxLength={6}
+                      aria-invalid={Boolean(fieldErrors.otp)}
+                      value={otpCode}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, '').slice(0, 6);
+                        setOtpCode(digits);
+                        if (fieldErrors.otp) setFieldErrors((prev) => ({ ...prev, otp: '' }));
+                      }}
+                      placeholder="Nhập 6 chữ số (VD: 482910)"
+                      className={`h-10 w-full rounded-lg px-3 font-mono text-sm tracking-[0.25em] text-ink placeholder:tracking-normal placeholder:font-sans placeholder:text-xs placeholder:text-muted focus:outline-none transition-colors ${fieldErrors.otp ? 'bg-[#E05252]/[0.06] ring-1 ring-[#E05252] dark:ring-[#F57B7B]' : 'bg-surface ring-1 ring-black/10 dark:ring-white/10'}`}
+                    />
+                    <FieldError message={fieldErrors.otp} />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {verifyMethod !=='edu_email'&& (
             <div className="rounded-xl bg-surfaceAlt/60 p-4 space-y-3.5">
@@ -668,20 +824,28 @@ export default function StudentVerifyPanel({ defaultExpanded = false, onVerified
             {readyToVerifyNow && <Check className="h-4 w-4 shrink-0 mt-0.5" strokeWidth={1.6} />}
             <span className="leading-relaxed">
               {readyToVerifyNow
-                ?`Đủ điều kiện duyệt ngay (${isEduEmail ? 'Email .edu/.edu.vn hợp lệ' : 'Đã đối chiếu thẻ HSSV và khuôn mặt'}).`
-                : verifyMethod ==='student_card'
-                  ? 'Hồ sơ chỉ có ảnh thẻ sẽ ở trạng thái chờ duyệt. Chọn"Thẻ HSSV + Đối chiếu khuôn mặt"hoặc dùng email .edu/.edu.vn để mở khóa ngay.'
-                  : 'Hãy nhập email đuôi .edu / .edu.vn hoặc tải ảnh thẻ HSSV kèm đối chiếu khuôn mặt để xác thực tức thì.'}
+                ? `Đủ điều kiện mở khóa tích xanh ngay (${verifyMethod === 'edu_email' ? 'Đã nhập mã OTP 6 số cho email .edu/.edu.vn' : 'Đã đối chiếu thẻ HSSV và khuôn mặt'}).`
+                : verifyMethod === 'edu_email'
+                  ? isOtpSentForCurrentEmail
+                    ? 'Vui lòng nhập mã OTP 6 chữ số đã gửi tới email trường để hoàn tất xác thực.'
+                    : 'Bấm "Gửi mã OTP" để nhận mã xác thực 6 số gửi tới email trường (.edu / .edu.vn).'
+                  : verifyMethod === 'student_card'
+                    ? 'Hồ sơ chỉ có ảnh thẻ sẽ ở trạng thái chờ duyệt. Chọn "Thẻ HSSV + Đối chiếu khuôn mặt" hoặc xác thực OTP email .edu/.edu.vn để mở khóa ngay.'
+                    : 'Hãy tải ảnh thẻ HSSV kèm đối chiếu khuôn mặt, hoặc chuyển sang tab Email trường để xác thực bằng OTP.'}
             </span>
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || otpSending}
               className="h-10 rounded-lg bg-accent px-5 font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas disabled:opacity-60"
             >
-              {submitting ? 'Đang xác thực...' : 'Hoàn tất xác thực HSSV'}
+              {submitting
+                ? 'Đang xác thực...'
+                : verifyMethod === 'edu_email' && !isOtpSentForCurrentEmail
+                  ? 'Gửi mã OTP xác thực'
+                  : 'Hoàn tất xác thực HSSV'}
             </button>
           </div>
         </form>

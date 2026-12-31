@@ -1,10 +1,9 @@
 import SearchBarWithDropdown from '../components/SearchBarWithDropdown';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   SlidersHorizontal,
   RotateCcw,
-  Search,
   LayoutGrid,
   Rows3,
   Heart,
@@ -39,7 +38,19 @@ const SORT_OPTIONS = [
 ];
 
 const PAGE_LOAD_SHUFFLE_SEED = Math.floor(Math.random() * 2147483647) || 1337;
+const PINNED_NEW_COUNT = 8;
 const BATCH_SIZE = 24;
+
+function sortByNewest(items) {
+  return items
+    .map((item, idx) => ({
+      item,
+      idx,
+      ts: item?.createdAt ? Date.parse(item.createdAt) || 0 : 0
+    }))
+    .sort((a, b) => (b.ts !== a.ts ? b.ts - a.ts : a.idx - b.idx))
+    .map((entry) => entry.item);
+}
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -107,6 +118,25 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
     ];
   }, [baseListings]);
 
+  const campusMetrics = useMemo(() => {
+    const schools = new Set();
+    let twoHand = 0;
+    let service = 0;
+    let diy = 0;
+    for (const item of baseListings) {
+      if (item.school) schools.add(item.school);
+      if (item.type === 'service') service += 1;
+      else if (item.type === 'diy') diy += 1;
+      else twoHand += 1;
+    }
+    return {
+      schoolsCount: schools.size,
+      twoHand,
+      service,
+      diy
+    };
+  }, [baseListings]);
+
   const filteredListings = useMemo(() => {
     return listings.filter((item) => {
       const matchFavorite = filters.type !== 'favorites' || isFavorite(item.id);
@@ -133,10 +163,25 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
 
   const useRandomOrder = !hasExplicitSort && filters.sort === 'newest';
 
-  const orderedListings = useMemo(() => {
-    if (!useRandomOrder || filteredListings.length <= 1) return filteredListings;
-    return shuffleWithSeed(filteredListings, PAGE_LOAD_SHUFFLE_SEED);
-  }, [filteredListings, useRandomOrder]);
+  const { orderedListings, pinnedNewIds } = useMemo(() => {
+    if (filteredListings.length === 0) {
+      return { orderedListings: [], pinnedNewIds: new Set() };
+    }
+    if (filters.sort !== 'newest') {
+      return { orderedListings: filteredListings, pinnedNewIds: new Set() };
+    }
+    const newestSorted = sortByNewest(filteredListings);
+    const pinned = newestSorted.slice(0, PINNED_NEW_COUNT);
+    const pinnedIds = new Set(pinned.map((item) => item.id));
+    if (!useRandomOrder || newestSorted.length <= PINNED_NEW_COUNT + 1) {
+      return { orderedListings: newestSorted, pinnedNewIds: pinnedIds };
+    }
+    const restShuffled = shuffleWithSeed(newestSorted.slice(PINNED_NEW_COUNT), PAGE_LOAD_SHUFFLE_SEED);
+    return {
+      orderedListings: [...pinned, ...restShuffled],
+      pinnedNewIds: pinnedIds
+    };
+  }, [filteredListings, filters.sort, useRandomOrder]);
 
   const maxTargetCount = orderedListings.length;
   const remainingCount = Math.max(0, maxTargetCount - visibleCount);
@@ -393,6 +438,53 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
           </AnimatePresence>
         </div>
 
+        {!loading && baseListings.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-1 text-[11px] sm:text-xs text-muted">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-medium text-secondary">
+                {campusMetrics.schoolsCount} trường HSSV
+              </span>
+              <span className="text-muted/50 select-none" aria-hidden="true">·</span>
+              <button
+                type="button"
+                onClick={() => setFilters((f) => ({ ...f, type: f.type === '2hand' ? 'all' : '2hand' }))}
+                className={`inline-flex items-center gap-1.5 transition-colors hover:text-ink ${
+                  filters.type === '2hand' ? 'font-medium text-ink' : ''
+                }`}
+              >
+                <span className="h-2 w-2 rounded-full bg-brandGreen shrink-0" aria-hidden="true" />
+                <span className="font-mono tabular-nums">{campusMetrics.twoHand}</span>
+                <span>2hand tái sử dụng</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilters((f) => ({ ...f, type: f.type === 'service' ? 'all' : 'service' }))}
+                className={`inline-flex items-center gap-1.5 transition-colors hover:text-ink ${
+                  filters.type === 'service' ? 'font-medium text-ink' : ''
+                }`}
+              >
+                <span className="h-2 w-2 rounded-full bg-brandAmber shrink-0" aria-hidden="true" />
+                <span className="font-mono tabular-nums">{campusMetrics.service}</span>
+                <span>dịch vụ HSSV</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setFilters((f) => ({ ...f, type: f.type === 'diy' ? 'all' : 'diy' }))}
+                className={`inline-flex items-center gap-1.5 transition-colors hover:text-ink ${
+                  filters.type === 'diy' ? 'font-medium text-ink' : ''
+                }`}
+              >
+                <span className="h-2 w-2 rounded-full bg-brandCoral shrink-0" aria-hidden="true" />
+                <span className="font-mono tabular-nums">{campusMetrics.diy}</span>
+                <span>góc DIY</span>
+              </button>
+            </div>
+            <span className="hidden lg:inline text-[11px] text-muted">
+              Kinh tế tuần hoàn học đường · Bảo vệ KnosPay &gt;200k
+            </span>
+          </div>
+        )}
+
         {loading ? (
           <div className={`grid ${gridClass}`}>
             {skeletonItems.map((n) => (
@@ -421,6 +513,7 @@ export default function HomePage({ onSelectListing, onOpenChat, onNotify }) {
                 key={key}
                 item={item}
                 compact={isMobile && mobileGridCols === '2'}
+                isNew={pinnedNewIds.has(item.id)}
                 isLiked={isFavorite(item.id)}
                 onSelect={onSelectListing}
                 onContact={onOpenChat}

@@ -105,11 +105,26 @@ function decodeEmailToContact(email) {
   return raw;
 }
 
+const ROLE_TAG_PREFIX = 'unico-role:';
+
+function encodeRoleTag(role) {
+  const clean = String(role || '').trim().slice(0, 60);
+  return clean ? `${ROLE_TAG_PREFIX}${clean}` : null;
+}
+
+function decodeRoleTag(raw) {
+  const str = String(raw || '').trim();
+  if (!str.startsWith(ROLE_TAG_PREFIX)) return null;
+  const val = str.slice(ROLE_TAG_PREFIX.length).trim();
+  return val || null;
+}
+
 function mapUserFromRow(row, verificationRow = null, signedCardUrl = null) {
   const isAdmin = row.role === 'admin';
+  const storedDisplayRole = row.display_role || decodeRoleTag(row.avatar_url);
   const roleLabel = isAdmin
     ? 'Quản trị viên UniCo'
-    : (row.role === 'buyer' ? 'Người mua' : 'Học sinh / Sinh viên');
+    : (storedDisplayRole || (row.role === 'buyer' ? 'Người mua' : 'Học sinh / Sinh viên'));
   return {
     id: toPublicUserId(row.id),
     _uuid: row.id,
@@ -236,6 +251,9 @@ function mapOrderRow(row, listingByUuid, userByUuid) {
     paidAt: ext.paidAt || null,
     releasedAt: ext.releasedAt || null,
     disputedAt: ext.disputedAt || null,
+    paymentExpiresAt: ext.paymentExpiresAt || null,
+    autoCancelledAt: ext.autoCancelledAt || null,
+    cancelReason: ext.cancelReason || '',
     updatedAt: row.updated_at,
     createdAt: row.created_at
   };
@@ -268,7 +286,10 @@ function serializeOrderExt(order) {
     statusHistory: Array.isArray(order.statusHistory) ? order.statusHistory : [],
     paidAt: order.paidAt || null,
     releasedAt: order.releasedAt || null,
-    disputedAt: order.disputedAt || null
+    disputedAt: order.disputedAt || null,
+    paymentExpiresAt: order.paymentExpiresAt || null,
+    autoCancelledAt: order.autoCancelledAt || null,
+    cancelReason: order.cancelReason || ''
   });
 }
 
@@ -387,6 +408,9 @@ export async function readRelationalDb() {
 
   const nowTs = Date.now();
   const signedUrlCache = readRelationalDb._signedUrlCache || (readRelationalDb._signedUrlCache = new Map());
+  for (const [cacheKey, entry] of signedUrlCache.entries()) {
+    if (!entry || entry.expiresAt <= nowTs) signedUrlCache.delete(cacheKey);
+  }
 
   const users = await Promise.all(
     (userRows || []).map(async (u) => {
@@ -423,7 +447,19 @@ export async function readRelationalDb() {
     return { mapped: mapOrderRow(row, listingByUuid, userByUuid), isSynthetic };
   });
   const orderByUuid = new Map(allMappedOrders.map((entry) => [entry.mapped._uuid, entry.mapped]));
-  const orders = allMappedOrders.filter((entry) => !entry.isSynthetic).map((entry) => entry.mapped);
+  const dedupedOrders = new Map();
+  for (const entry of allMappedOrders) {
+    if (entry.isSynthetic) continue;
+    const ord = entry.mapped;
+    const existing = dedupedOrders.get(ord.id);
+    if (!existing) {
+      ord._rowUuids = [ord._uuid];
+      dedupedOrders.set(ord.id, ord);
+    } else {
+      existing._rowUuids.push(ord._uuid);
+    }
+  }
+  const orders = Array.from(dedupedOrders.values());
 
   const convById = new Map((convRows || []).map((c) => [c.id, c]));
   const messages = (msgRows || []).map((m) => {
@@ -455,6 +491,7 @@ export async function readRelationalDb() {
       id: r.id,
       listingId: lst?.id || r.listing_id,
       orderId: matchedOrder?.id || r.order_id || '',
+      reviewerId: reviewer?.id || (r.reviewer_id ? toPublicUserId(r.reviewer_id) : null),
       reviewerName: reviewer?.name || 'Học sinh / Sinh viên',
       reviewerSchool: reviewer?.school || 'Thành viên UniCo',
       rating: Number(r.rating || 5),
@@ -528,6 +565,7 @@ export async function registerUserRelational({ id, name, role, school, contact, 
     full_name: String(name || 'Thành viên UniCo').trim(),
     school_name: String(school || '').trim() || null,
     role: isAdmin ? 'admin' : 'seller',
+    avatar_url: isAdmin ? null : encodeRoleTag(role),
     verification_status: verified ? 'verified' : 'unverified',
     edu_email: isEdu ? cleanContact.toLowerCase() : null,
     created_at: now,
@@ -578,19 +616,30 @@ export async function updateUserVerificationRelational(userId, { verified, revie
       reviewed_at: now
     })
     .eq('user_id', uUuid);
-  if (verified) {
-    await verQuery.eq('status', 'pending');
-  } else {
-    await verQuery.in('status', ['pending', 'approved']);
-  }
+  const { error: verErr } = verified
+    ? await verQuery.eq('status', 'pending')
+    : await verQuery.in('status', ['pending', 'approved']);
+  if (verErr) throw createSupabaseError('student_verifications', verErr);
 }
 
-export async function updateUserProfileRelational(userId, { name, school }) {
+export async function updateUserProfileRelational(userId, { name, school, role }) {
   const uUuid = toUuid('user', userId);
   const now = new Date().toISOString();
   const patch = { updated_at: now };
   if (name !== undefined) patch.full_name = String(name).trim();
   if (school !== undefined) patch.school_name = String(school).trim() || null;
+  if (role !== undefined && String(role).trim()) {
+    const { data: existing } = await supabase
+      .from('users')
+      .select('role, avatar_url')
+      .eq('id', uUuid)
+      .maybeSingle();
+    const isAdminRow = existing?.role === 'admin';
+    const curAvatar = String(existing?.avatar_url || '').trim();
+    if (!isAdminRow && (!curAvatar || curAvatar.startsWith(ROLE_TAG_PREFIX))) {
+      patch.avatar_url = encodeRoleTag(role);
+    }
+  }
   const { error } = await supabase.from('users').update(patch).eq('id', uUuid);
   if (error) throw createSupabaseError('users', error);
 }
@@ -612,12 +661,14 @@ export async function recordStudentVerification({ userId, name, role, school, co
 
   const { data: existing } = await supabase
     .from('users')
-    .select('id, password_hash, role, email, created_at')
+    .select('id, password_hash, role, email, edu_email, avatar_url, created_at')
     .eq('id', uUuid)
     .maybeSingle();
 
   const preservedRole = existing?.role === 'admin' ? 'admin' : 'seller';
   const preservedPassword = existing?.password_hash || 'managed_by_unico_auth';
+  const resolvedEduEmail = isEdu ? String(contact).trim().toLowerCase() : (existing?.edu_email || null);
+  const roleAvatarTag = preservedRole === 'admin' ? null : (role ? encodeRoleTag(role) : null);
 
   if (existing) {
     const { error: updErr } = await supabase
@@ -627,7 +678,7 @@ export async function recordStudentVerification({ userId, name, role, school, co
         school_name: String(school || '').trim(),
         role: preservedRole,
         verification_status: verified ? 'verified' : 'pending',
-        edu_email: isEdu ? String(contact).trim().toLowerCase() : null,
+        edu_email: resolvedEduEmail,
         updated_at: new Date().toISOString()
       })
       .eq('id', uUuid);
@@ -640,8 +691,9 @@ export async function recordStudentVerification({ userId, name, role, school, co
       full_name: String(name || 'Thành viên HSSV').trim(),
       school_name: String(school || '').trim(),
       role: preservedRole,
+      avatar_url: roleAvatarTag,
       verification_status: verified ? 'verified' : 'pending',
-      edu_email: isEdu ? String(contact).trim().toLowerCase() : null,
+      edu_email: resolvedEduEmail,
       updated_at: new Date().toISOString()
     });
     if (userErr) {
@@ -653,8 +705,9 @@ export async function recordStudentVerification({ userId, name, role, school, co
           full_name: String(name || 'Thành viên HSSV').trim(),
           school_name: String(school || '').trim(),
           role: preservedRole,
+          avatar_url: roleAvatarTag,
           verification_status: verified ? 'verified' : 'pending',
-          edu_email: isEdu ? String(contact).trim().toLowerCase() : null,
+          edu_email: resolvedEduEmail,
           updated_at: new Date().toISOString()
         });
         if (retryErr) throw createSupabaseError('users', retryErr);
@@ -870,7 +923,9 @@ export async function createOrdersRelational(order, verifiedItems) {
 }
 
 export async function updateOrderRelational(order) {
-  const orderUuid = order._uuid || toUuid('order', order.id);
+  const rowUuids = Array.isArray(order._rowUuids) && order._rowUuids.length > 0
+    ? order._rowUuids
+    : [order._uuid || toUuid('order', order.id)];
   const { error } = await supabase
     .from('orders')
     .update({
@@ -880,7 +935,7 @@ export async function updateOrderRelational(order) {
       dispute_reason: serializeOrderExt(order),
       updated_at: new Date().toISOString()
     })
-    .eq('id', orderUuid);
+    .in('id', rowUuids);
   if (error) {
     throw new Error(`Lỗi cập nhật đơn hàng trên bảng orders: ${error.message}`);
   }
@@ -900,13 +955,16 @@ export async function insertMessageRelational({ listingId, listingUuid, senderId
 
   const convUuid = toUuid('conversation', `${safeListingUuid || 'general'}:${resolvedBuyerUuid}:${resolvedSellerUuid}`);
 
-  await supabase.from('conversations').upsert({
+  const { error: convErr } = await supabase.from('conversations').upsert({
     id: convUuid,
     listing_id: safeListingUuid,
     buyer_id: resolvedBuyerUuid,
     seller_id: resolvedSellerUuid,
     last_message_at: new Date().toISOString()
   }, { onConflict: 'id' });
+  if (convErr) {
+    throw new Error(`Lỗi cập nhật hội thoại trên bảng conversations: ${convErr.message}`);
+  }
 
   const msgUuid = toUuid('message', `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`);
   const now = new Date().toISOString();
@@ -946,7 +1004,7 @@ export async function insertReviewRelational({ listingUuid, orderUuid, reviewerI
   let targetOrderUuid = orderUuid;
   if (!targetOrderUuid) {
     targetOrderUuid = toUuid('order', `direct-review-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);
-    await supabase.from('orders').insert({
+    const { error: syntheticErr } = await supabase.from('orders').insert({
       id: targetOrderUuid,
       listing_id: listingUuid,
       buyer_id: reviewerUuid,
@@ -960,6 +1018,9 @@ export async function insertReviewRelational({ listingUuid, orderUuid, reviewerI
       order_status: 'completed',
       dispute_reason: JSON.stringify({ _syntheticDirectReview: true })
     });
+    if (syntheticErr) {
+      throw new Error(`Lỗi tạo bản ghi đơn hàng tham chiếu đánh giá: ${syntheticErr.message}`);
+    }
   }
 
   const revUuid = toUuid('review', `rev-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`);

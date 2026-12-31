@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from'react';
+import { useEffect, useMemo, useRef, useState } from'react';
 import { Link, useNavigate, useParams } from'react-router-dom';
 import { ArrowLeft, Eye, ImagePlus, ShieldCheck, Sparkles, Star, Upload, X } from'lucide-react';
 import { useStore } from'../context/StoreContext';
@@ -69,8 +69,10 @@ export default function SellFormPage({ onNotify }) {
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
+  const canPublish = Boolean(user?.verified || user?.isAdmin);
+
   useEffect(() => {
-    if (!user?.verified) {
+    if (!canPublish) {
       if (onNotify) {
         onNotify(
           'Tài khoản chưa xác thực HSSV chỉ được xem và mua đơn tối đa 200.000₫. Vui lòng xác thực để đăng bán.'
@@ -79,7 +81,7 @@ export default function SellFormPage({ onNotify }) {
       const target = isEditing ?`/sell/edit/${id}`: '/sell/new';
       navigate(`/profile?section=verify&redirect=${encodeURIComponent(target)}`, { replace: true });
     }
-  }, [user?.verified, isEditing, id, navigate, onNotify]);
+  }, [canPublish, isEditing, id, navigate, onNotify]);
 
   useEffect(() => {
     setImageFileError('');
@@ -123,13 +125,16 @@ export default function SellFormPage({ onNotify }) {
     }
   }, [isEditing, editingItem, user?.school]);
 
+  const newImageEntriesRef = useRef([]);
+  newImageEntriesRef.current = newImageEntries;
+
   useEffect(() => {
     return () => {
-      newImageEntries.forEach((entry) => {
+      newImageEntriesRef.current.forEach((entry) => {
         if (entry?.previewUrl) URL.revokeObjectURL(entry.previewUrl);
       });
     };
-  }, [newImageEntries]);
+  }, []);
 
   const priceSuggestion = useMemo(
     () =>
@@ -217,7 +222,7 @@ export default function SellFormPage({ onNotify }) {
 
   async function onSubmit(e) {
     e.preventDefault();
-    if (!user?.verified) {
+    if (!canPublish) {
       if (onNotify) onNotify('Vui lòng xác thực HSSV trước khi đăng bán.');
       navigate('/profile?section=verify');
       return;
@@ -288,7 +293,7 @@ export default function SellFormPage({ onNotify }) {
     }
   }
 
-  if (!user?.verified) return null;
+  if (!canPublish) return null;
 
   if (isEditing && !loading && !editingItem) {
     return (
@@ -437,7 +442,10 @@ export default function SellFormPage({ onNotify }) {
               </div>
               <button
                 type="button"
-                onClick={() => setForm((prev) => ({ ...prev, price: String(priceSuggestion.recommended) }))}
+                onClick={() => {
+                  setForm((prev) => ({ ...prev, price: String(priceSuggestion.recommended) }));
+                  setFieldErrors((prev) => (prev.price ? { ...prev, price: undefined } : prev));
+                }}
                 className="inline-flex h-7 shrink-0 items-center rounded-lg bg-surface px-2.5 font-mono text-[11px] font-medium text-positive shadow-sm hover:bg-positive hover:text-white transition-colors"
               >
                 Áp dụng {priceSuggestion.recommended.toLocaleString('vi-VN')}₫
@@ -640,7 +648,14 @@ export default function SellFormPage({ onNotify }) {
                         accepted.push({ file, previewUrl: URL.createObjectURL(file) });
                       }
                       setImageFileError('');
-                      setNewImageEntries((prev) => [...prev, ...accepted].slice(0, Math.max(0, 4 - existingImages.length)));
+                      setNewImageEntries((prev) => {
+                        const maxNew = Math.max(0, 4 - existingImages.length);
+                        const combined = [...prev, ...accepted];
+                        const kept = combined.slice(0, maxNew);
+                        const dropped = combined.slice(maxNew);
+                        dropped.forEach((d) => { if (d?.previewUrl) URL.revokeObjectURL(d.previewUrl); });
+                        return kept;
+                      });
                     }}
                     className="hidden"
                   />

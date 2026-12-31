@@ -264,6 +264,7 @@ export default function LeftSidebar({ onOpenSell, navbarHidden = false, variant 
                 onClick={() => {
                   setAdminMode('user');
                   navigate('/');
+                  if (variant === 'drawer' && onCloseDrawer) onCloseDrawer();
                 }}
                 className="flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-surfaceAlt px-3 text-xs font-medium text-ink hover:bg-accentSoft transition-colors"
               >
@@ -326,7 +327,10 @@ export default function LeftSidebar({ onOpenSell, navbarHidden = false, variant 
         {/* Compact User Card */}
         <button
           type="button"
-          onClick={() => navigate(isAuthenticated ? '/profile' : '/auth')}
+          onClick={() => {
+            navigate(isAuthenticated ? '/profile' : '/auth');
+            if (variant === 'drawer' && onCloseDrawer) onCloseDrawer();
+          }}
           className="w-full rounded-2xl bg-surface/95 p-3 text-left shadow-[var(--shadow-sm)] hover:bg-surfaceAlt/60 transition-colors"
         >
           <div className="flex items-center gap-2.5">
@@ -338,7 +342,7 @@ export default function LeftSidebar({ onOpenSell, navbarHidden = false, variant 
                   : 'bg-surfaceAlt text-secondary'
               }`}
             >
-              {user?.name ? user.name.trim().slice(-1).toUpperCase() : 'U'}
+              {user?.name ? user.name.trim().charAt(0).toUpperCase() : 'U'}
             </div>
             <div className="min-w-0 flex-1">
               <div className="truncate text-xs font-medium text-ink">

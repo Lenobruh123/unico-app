@@ -7,7 +7,6 @@ import {
   Sun,
   Moon,
   ShieldCheck,
-  Search,
   Package,
   MessageSquare,
   User,
@@ -20,7 +19,6 @@ import {
   PanelLeftOpen
 } from 'lucide-react';
 import UnicoLogo from './UnicoLogo';
-import { DissolveInput } from './MotionPrimitives';
 import SqueezePillNav from './SqueezePillNav';
 import NotificationBell from './NotificationBell';
 import { useStore } from '../context/StoreContext';
@@ -34,7 +32,6 @@ export default function Navbar({ onOpenFavorites, sidebarOpen = true, onToggleSi
     theme,
     toggleTheme,
     setWorkspaceMode,
-    filters,
     setFilters,
     favoritesCount,
     orders,

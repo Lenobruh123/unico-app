@@ -171,15 +171,17 @@ async function run() {
     buyerToken = login.data.token;
   });
 
-  await test('PATCH /api/auth/me updates profile name & school', async () => {
+  await test('PATCH /api/auth/me updates profile name & school & blocks role privilege escalation', async () => {
     const upd = await req('/api/auth/me', {
       method: 'PATCH',
       token: userToken,
-      body: { name: 'Nguyễn Văn Updated', school: 'THPT Sơn Tây' }
+      body: { name: 'Nguyễn Văn Updated', school: 'THPT Sơn Tây', role: 'Quản trị viên' }
     });
     assert.equal(upd.status, 200);
     assert.equal(upd.data.user.name, 'Nguyễn Văn Updated');
     assert.equal(upd.data.user.school, 'THPT Sơn Tây');
+    assert.equal(upd.data.user.isAdmin, false);
+    assert.ok(!/admin|quản\s*trị/i.test(upd.data.user.role || ''));
     userToken = upd.data.token;
   });
 
@@ -330,6 +332,134 @@ async function run() {
     const inbox = await req('/api/messages', { token: userToken });
     assert.equal(inbox.status, 200);
     assert.ok(inbox.data.messages.some((m) => m.listingId === createdListingId));
+  });
+
+  await test('Edu email registration requires 6-digit OTP verification before unlocking verified badge', async () => {
+    const regEdu = await req('/api/auth/register', {
+      method: 'POST',
+      body: {
+        name: 'Sinh Viên OTP',
+        role: 'Sinh viên ĐH-CĐ',
+        school: 'ĐH Bách Khoa Hà Nội',
+        contact: 'sv.otp.test@hust.edu.vn',
+        password: 'OtpPassword123!'
+      }
+    });
+    assert.equal(regEdu.status, 201);
+    assert.equal(regEdu.data.user.verified, false);
+    assert.equal(regEdu.data.requiresEduOtp, true);
+    const eduToken = regEdu.data.token;
+
+    const sendOtp = await req('/api/auth/edu-otp/send', {
+      method: 'POST',
+      token: eduToken,
+      body: { email: 'sv.otp.test@hust.edu.vn' }
+    });
+    assert.equal(sendOtp.status, 200);
+    assert.equal(sendOtp.data.ok, true);
+    assert.equal(sendOtp.data.demoMode, true);
+    assert.match(String(sendOtp.data.demoOtp || ''), /^\d{6}$/);
+
+    const wrongCode = sendOtp.data.demoOtp === '000000' ? '111111' : '000000';
+    const badVerify = await req('/api/auth/edu-otp/verify', {
+      method: 'POST',
+      token: eduToken,
+      body: { email: 'sv.otp.test@hust.edu.vn', code: wrongCode }
+    });
+    assert.equal(badVerify.status, 400);
+
+    const okVerify = await req('/api/auth/edu-otp/verify', {
+      method: 'POST',
+      token: eduToken,
+      body: { email: 'sv.otp.test@hust.edu.vn', code: sendOtp.data.demoOtp }
+    });
+    assert.equal(okVerify.status, 200);
+    assert.equal(okVerify.data.user.verified, true);
+    assert.equal(okVerify.data.user.verifiedMethod, 'edu_email');
+  });
+
+  await test('Security: sellerName spoofing & unsafe imageUrl sanitized on listing create', async () => {
+    const res = await req('/api/listings', {
+      method: 'POST',
+      token: userToken,
+      body: {
+        title: 'Sách Giải tích 1 Bách Khoa',
+        type: '2hand',
+        category: 'Sách & Đề Cương',
+        price: 45000,
+        school: 'ĐH Bách Khoa Hà Nội',
+        sellerName: 'Tên Giả Mạo Admin',
+        imageUrl: 'javascript:alert(1)'
+      }
+    });
+    assert.equal(res.status, 201);
+    assert.notEqual(res.data.item.sellerName, 'Tên Giả Mạo Admin');
+    assert.ok(!String(res.data.item.image || '').toLowerCase().startsWith('javascript:'));
+  });
+
+  await test('Security: direct order status blocks unrecognized actorRole (403)', async () => {
+    const created = await req('/api/orders', {
+      method: 'POST',
+      token: buyerToken,
+      body: {
+        items: [{ id: createdListingId, qty: 1 }],
+        paymentMode: 'direct',
+        paymentMethod: 'Campus COD'
+      }
+    });
+    assert.equal(created.status, 201);
+    const directOrdId = created.data.order.id;
+    const badRole = await req(`/api/orders/${encodeURIComponent(directOrdId)}/status`, {
+      method: 'PATCH',
+      token: buyerToken,
+      body: { status: 'completed', actorRole: 'other' }
+    });
+    assert.equal(badRole.status, 403);
+  });
+
+  await test('Verified user submitting verify-student without face match keeps verified=true', async () => {
+    const res = await req('/api/auth/verify-student', {
+      method: 'POST',
+      token: userToken,
+      body: {
+        name: 'Nguyen Van A Updated',
+        role: 'Sinh viên ĐH-CĐ',
+        school: 'ĐH Bách Khoa Hà Nội',
+        contact: 'e2e.seller@gmail.com',
+        faceMatched: false
+      }
+    });
+    assert.equal(res.status, 200);
+    assert.equal(res.data.user.verified, true);
+  });
+
+  await test('Messaging enforces 2000-character limit (400)', async () => {
+    const res = await req('/api/messages', {
+      method: 'POST',
+      token: buyerToken,
+      body: { listingId: createdListingId, text: 'a'.repeat(2005) }
+    });
+    assert.equal(res.status, 400);
+  });
+
+  await test('Malformed JSON body returns 400 instead of 500', async () => {
+    const resp = await fetch(`${BASE}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: '{invalid-json'
+    });
+    assert.equal(resp.status, 400);
+  });
+
+  await test('Admin cannot revoke own admin account verification (400)', async () => {
+    const me = await req('/api/auth/me', { token: adminToken });
+    assert.equal(me.status, 200);
+    const selfRevoke = await req(`/api/admin/users/${encodeURIComponent(me.data.user.id)}/verify`, {
+      method: 'PATCH',
+      token: adminToken,
+      body: { verified: false }
+    });
+    assert.equal(selfRevoke.status, 400);
   });
 
   await test('Admin revokes user verification', async () => {

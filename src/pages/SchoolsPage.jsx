@@ -1,4 +1,4 @@
-import { useMemo, useState } from'react';
+import { useEffect, useMemo, useState } from'react';
 import { Link, useNavigate, useParams } from'react-router-dom';
 import {
   ArrowLeft,
@@ -25,6 +25,9 @@ import { getSchoolTheme } from '../data/schoolThemes';
 
 function SchoolLogo({ name, level, theme, size = 'md' }) {
   const [imgFailed, setImgFailed] = useState(false);
+  useEffect(() => {
+    setImgFailed(false);
+  }, [theme?.logo]);
   const frameSize =
     size === 'lg'
       ? 'h-16 w-16 sm:h-20 sm:w-20 rounded-full p-2.5 ring-4 ring-surface'
@@ -65,7 +68,14 @@ export default function SchoolsPage({ onOpenChat, onNotify }) {
     setWorkspaceMode
   } = useStore();
 
-  const selectedSchool = encodedSchool ? decodeURIComponent(encodedSchool) : '';
+  const selectedSchool = useMemo(() => {
+    if (!encodedSchool) return '';
+    try {
+      return decodeURIComponent(encodedSchool);
+    } catch {
+      return encodedSchool;
+    }
+  }, [encodedSchool]);
   const [search, setSearch] = useState('');
   const [levelFilter, setLevelFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -199,7 +209,7 @@ export default function SchoolsPage({ onOpenChat, onNotify }) {
             style={{ background: activeTheme.gradient }}
           >
             <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.24),transparent_55%)]" />
-            <span className="relative z-10 rounded-full bg-white/90 dark:bg-slate-950/75 backdrop-blur-sm px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 shadow-xs">
+            <span className="relative z-10 rounded-full bg-white/90 dark:bg-slate-950/75 backdrop-blur-sm px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 shadow-sm">
               Giao nội khu · 0đ ship
             </span>
           </div>
@@ -419,7 +429,7 @@ export default function SchoolsPage({ onOpenChat, onNotify }) {
                     style={{ background: theme.gradient }}
                   >
                     <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_85%_15%,rgba(255,255,255,0.24),transparent_55%)]" />
-                    <span className="relative z-10 rounded-full bg-white/90 dark:bg-slate-950/75 backdrop-blur-sm px-2.5 py-0.5 font-mono text-[11px] font-medium text-slate-900 dark:text-white shadow-xs">
+                    <span className="relative z-10 rounded-full bg-white/90 dark:bg-slate-950/75 backdrop-blur-sm px-2.5 py-0.5 font-mono text-[11px] font-medium text-slate-900 dark:text-white shadow-sm">
                       {s.total} tin
                     </span>
                   </div>

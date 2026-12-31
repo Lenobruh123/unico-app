@@ -1,15 +1,27 @@
 import SchoolLogoBadge from './SchoolLogoBadge';
 import { memo } from 'react';
 import { Link } from 'react-router-dom';
-import { BadgeCheck, MapPin, Star, ShieldCheck, Clock, Store } from 'lucide-react';
+import { BadgeCheck, Star, ShieldCheck, Clock, Store, Recycle, Briefcase, Palette } from 'lucide-react';
 import { LikeButton } from './MotionPrimitives';
 import { useStore } from '../context/StoreContext';
 import { calculateListingTrust } from '../utils/trustAndPricing';
 
-const TYPE_LABELS = {
-  '2hand': 'Đồ 2hand',
-  service: 'Dịch vụ HSSV',
-  diy: 'Góc DIY'
+const PILLAR_META = {
+  '2hand': {
+    label: 'Đồ 2hand',
+    Icon: Recycle,
+    badgeClass: 'bg-brandGreen/20 text-[#2E6B1E] dark:bg-brandGreen/15 dark:text-brandGreen'
+  },
+  service: {
+    label: 'Dịch vụ HSSV',
+    Icon: Briefcase,
+    badgeClass: 'bg-brandAmber/20 text-[#9A5600] dark:bg-brandAmber/15 dark:text-brandAmber'
+  },
+  diy: {
+    label: 'Góc DIY',
+    Icon: Palette,
+    badgeClass: 'bg-brandCoral/20 text-[#A83232] dark:bg-brandCoral/15 dark:text-brandCoral'
+  }
 };
 
 function ContactBubbleIcon({ className = 'h-3.5 w-3.5' }) {
@@ -38,12 +50,14 @@ function ContactBubbleIcon({ className = 'h-3.5 w-3.5' }) {
   );
 }
 
-function ProductCard({ item, onSelect, onContact, isLiked = false, onToggleFavorite, compact = false }) {
+function ProductCard({ item, onSelect, onContact, isLiked = false, onToggleFavorite, compact = false, isNew = false }) {
   const { isAuthenticated, user } = useStore();
   const remainingStock = typeof item.stock === 'number' ? item.stock : 1;
   const isSoldOut2hand = item.type === '2hand' && remainingStock <= 0;
   const isOwnListing = Boolean(isAuthenticated && user?.id && item.sellerId === user.id);
   const trust = calculateListingTrust(item);
+  const pillar = PILLAR_META[item.type];
+  const PillarIcon = pillar?.Icon || null;
   const highlightDetail =
     item.type === 'service'
       ? item.details?.turnaround || item.condition
@@ -63,26 +77,44 @@ function ProductCard({ item, onSelect, onContact, isLiked = false, onToggleFavor
           className="h-full w-full object-cover"
           loading="lazy" decoding="async"
         />
-        {isSoldOut2hand ? (
-          <span
-            className={`absolute inline-flex items-center rounded-md bg-overlayBg font-medium text-overlayInk backdrop-blur-sm ${
-              compact ? 'left-2 top-2 px-1.5 py-0.5 text-[11px]' : 'left-3 top-3 px-2 py-0.5 text-[11px]'
-            }`}
-          >
-            {compact ? 'Đã đặt' : 'Đã có người đặt'}
-          </span>
-        ) : (
-          Number(item.price) > 200000 && (
+        <div
+          className={`absolute flex flex-wrap items-center gap-1 max-w-[calc(100%-3rem)] ${
+            compact ? 'left-2 top-2' : 'left-3 top-3'
+          }`}
+        >
+          {isSoldOut2hand ? (
             <span
-              className={`absolute inline-flex items-center gap-1 rounded-md bg-overlayBg font-medium text-overlayInk backdrop-blur-sm ${
-                compact ? 'left-2 top-2 px-1.5 py-0.5 text-[11px]' : 'left-3 top-3 px-2 py-0.5 text-[11px]'
+              className={`inline-flex items-center rounded-md bg-overlayBg font-medium text-overlayInk backdrop-blur-sm ${
+                compact ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-[11px]'
               }`}
             >
-              <ShieldCheck className="h-3 w-3 text-brandGreen shrink-0" strokeWidth={1.75} />
-              {compact ? 'KnosPay' : 'Nên dùng KnosPay'}
+              {compact ? 'Đã đặt' : 'Đã có người đặt'}
             </span>
-          )
-        )}
+          ) : (
+            <>
+              {isNew && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-md bg-overlayBg font-medium text-overlayInk backdrop-blur-sm ${
+                    compact ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-[11px]'
+                  }`}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-brandGreen shrink-0" aria-hidden="true" />
+                  Mới
+                </span>
+              )}
+              {Number(item.price) > 200000 && (
+                <span
+                  className={`inline-flex items-center gap-1 rounded-md bg-overlayBg font-medium text-overlayInk backdrop-blur-sm ${
+                    compact ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-[11px]'
+                  }`}
+                >
+                  <ShieldCheck className="h-3 w-3 text-brandGreen shrink-0" strokeWidth={1.75} />
+                  {compact ? 'KnosPay' : 'Nên dùng KnosPay'}
+                </span>
+              )}
+            </>
+          )}
+        </div>
 
         {isAuthenticated && onToggleFavorite && (
           <LikeButton
@@ -101,11 +133,14 @@ function ProductCard({ item, onSelect, onContact, isLiked = false, onToggleFavor
         <div className={compact ? 'space-y-1.5' : 'space-y-2'}>
           <div className="flex items-center justify-between gap-1.5 text-xs">
             <span
-              className={`rounded-md bg-surfaceAlt font-medium text-secondary truncate ${
-                compact ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-xs'
-              }`}
+              className={`inline-flex items-center gap-1 rounded-md font-medium truncate ${
+                pillar?.badgeClass || 'bg-surfaceAlt text-secondary'
+              } ${compact ? 'px-1.5 py-0.5 text-[11px]' : 'px-2 py-0.5 text-xs'}`}
             >
-              {TYPE_LABELS[item.type] || item.category}
+              {PillarIcon && (
+                <PillarIcon className={compact ? 'h-3 w-3 shrink-0' : 'h-3.5 w-3.5 shrink-0'} strokeWidth={1.75} />
+              )}
+              <span className="truncate">{pillar?.label || item.category}</span>
             </span>
             <div className="flex items-center gap-1.5 text-muted shrink-0">
               {item.avgRating > 0 && (

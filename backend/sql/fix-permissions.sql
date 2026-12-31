@@ -30,9 +30,9 @@ BEGIN
     'unico_state'
   ]
   LOOP
-    IF to_regclass('public.' \vert{}\vert{} tbl) IS NOT NULL THEN
-      EXECUTE format('ALTER TABLE public.\%I NO FORCE ROW LEVEL SECURITY;', tbl);
-      EXECUTE format('GRANT ALL PRIVILEGES ON TABLE public.\%I TO postgres, service_role;', tbl);
+    IF to_regclass('public.' || tbl) IS NOT NULL THEN
+      EXECUTE format('ALTER TABLE public.%I NO FORCE ROW LEVEL SECURITY;', tbl);
+      EXECUTE format('GRANT ALL PRIVILEGES ON TABLE public.%I TO postgres, service_role;', tbl);
     END IF;
   END LOOP;
 END$$;

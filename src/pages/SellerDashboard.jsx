@@ -86,21 +86,30 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
 
   const myMessageThreads = useMemo(() => {
     if (!isVerifiedSeller) return [];
-    return myListings
-      .map((lst) => ({
-        listing: lst,
-        thread: messages.filter((m) => m.listingId === lst.id)
-      }))
-      .filter((entry) => entry.thread.length > 0 || Boolean(replyTextByListing[entry.listing.id]));
+    const listingMap = new Map(myListings.map((lst) => [lst.id, lst]));
+    const threadMap = new Map();
+    for (const m of messages) {
+      const lst = listingMap.get(m.listingId);
+      if (!lst) continue;
+      const buyerKey = m.buyerId || (m.senderRole !== 'seller' ? m.senderId : '') || 'general';
+      const threadKey = `${lst.id}::${buyerKey}`;
+      if (!threadMap.has(threadKey)) {
+        threadMap.set(threadKey, {
+          threadKey,
+          listing: lst,
+          buyerId: buyerKey !== 'general' ? buyerKey : '',
+          buyerLabel: m.senderRole !== 'seller' ? (m.senderName || 'Người mua') : '',
+          thread: []
+        });
+      }
+      const entry = threadMap.get(threadKey);
+      if (!entry.buyerLabel && m.senderRole !== 'seller' && m.senderName) { entry.buyerLabel = m.senderName; }
+      entry.thread.push(m);
+    }
+    return Array.from(threadMap.values()).filter(
+      (entry) => entry.thread.length > 0 || Boolean(replyTextByListing[entry.threadKey])
+    );
   }, [isVerifiedSeller, myListings, messages, replyTextByListing]);
-
-  const totalSoldRevenue = myOrders
-    .filter((o) => o.status ==='completed'|| o.status ==='paid')
-    .reduce((sum, o) => sum + Number(o.subtotal || o.totalAmount || 0), 0);
-
-  const knosPayHoldingAmount = myOrders
-    .filter((o) => o.paymentMode ==='knospay_escrow'&& (o.status ==='escrow_holding'|| o.status ==='delivered'))
-    .reduce((sum, o) => sum + Number(o.subtotal || o.totalAmount || 0), 0);
 
   const platformKnosPayRevenue = myOrders
     .filter((o) => o.paymentMode === 'knospay_escrow' && o.status === 'completed')
@@ -135,22 +144,22 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
     }
   }
 
-  async function sendSellerReply(listing) {
-    const text = (replyTextByListing[listing.id] ||'').trim();
+  async function sendSellerReply(listing, threadKey, buyerId) {
+    const text = (replyTextByListing[threadKey] || '').trim();
     if (!text || busyKey) return;
-    const key =`reply-${listing.id}`;
+    const key = `reply-${threadKey}`;
     setBusyKey(key);
     try {
       await handleSendMessage({
         listingId: listing.id,
         listingTitle: listing.title,
-        senderRole: 'seller',
+        ...(buyerId ? { buyerId } : {}),
         text
       });
-      setReplyTextByListing((prev) => ({ ...prev, [listing.id]: ''}));
+      setReplyTextByListing((prev) => ({ ...prev, [threadKey]: '' }));
       onNotify('Đã phản hồi tin nhắn của người mua');
     } catch (err) {
-      onNotify(err.message ||'Lỗi gửi phản hồi');
+      onNotify(err.message || 'Lỗi gửi phản hồi');
     } finally {
       setBusyKey('');
     }
@@ -257,7 +266,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                   >
                     <span>{tab.label}</span>
                     <span
-                      className={`rounded-full px-1.5 py-0.2 font-mono text-[11px] tabular-nums ${
+                      className={`rounded-full px-1.5 py-0.5 font-mono text-[11px] tabular-nums ${
                         active ? 'bg-canvas/20 text-canvas' : 'bg-surface text-muted'
                       }`}
                     >
@@ -483,9 +492,16 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                       <p className="text-xs text-muted py-3">Chưa có câu hỏi nào trên các tin đăng của bạn</p>
                     ) : (
                       <div className="space-y-3 max-h-[340px] overflow-y-auto pr-1 text-xs">
-                        {myMessageThreads.map(({ listing: lst, thread }) => (
-                          <div key={lst.id} className="rounded-lg bg-surfaceAlt/60 p-3 space-y-2">
-                            <div className="font-medium text-ink truncate">{lst.title}</div>
+                        {myMessageThreads.map(({ threadKey, listing: lst, buyerId, buyerLabel, thread }) => (
+                          <div key={threadKey} className="rounded-lg bg-surfaceAlt/60 p-3 space-y-2">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="font-medium text-ink truncate">{lst.title}</div>
+                              {buyerLabel && (
+                                <span className="shrink-0 text-[11px] text-muted truncate max-w-[140px]">
+                                  {buyerLabel}
+                                </span>
+                              )}
+                            </div>
                             <div className="space-y-1.5">
                               {thread.map((m) => (
                                 <div key={m.id} className="rounded-md bg-surface p-2 text-xs">
@@ -497,23 +513,23 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                             <form
                               onSubmit={(e) => {
                                 e.preventDefault();
-                                sendSellerReply(lst);
+                                sendSellerReply(lst, threadKey, buyerId);
                               }}
                               className="flex gap-2"
                             >
                               <input
-                                value={replyTextByListing[lst.id] ||''}
-                                onChange={(e) => setReplyTextByListing((p) => ({ ...p, [lst.id]: e.target.value }))}
+                                value={replyTextByListing[threadKey] || ''}
+                                onChange={(e) => setReplyTextByListing((p) => ({ ...p, [threadKey]: e.target.value }))}
                                 placeholder="Trả lời người mua"
                                 className="h-9 sm:h-8 flex-1 rounded-lg bg-surface px-3 text-xs text-ink placeholder:text-muted"
                               />
                               <button
                                 type="submit"
-                                disabled={busyKey ===`reply-${lst.id}`}
+                                disabled={busyKey === `reply-${threadKey}`}
                                 className="inline-flex h-9 sm:h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-medium text-white hover:bg-accentHover dark:bg-ink dark:text-canvas disabled:opacity-50"
                               >
                                 <Send className="h-3.5 w-3.5" strokeWidth={1.5} />
-                                {busyKey ===`reply-${lst.id}`? 'Đang gửi' : 'Gửi'}
+                                {busyKey === `reply-${threadKey}` ? 'Đang gửi' : 'Gửi'}
                               </button>
                             </form>
                           </div>
@@ -566,7 +582,7 @@ export default function SellerDashboard({ onOpenSell, onEditListing, onOpenAuth,
                   </Link>
                   {ord.items?.[0]?.id && (
                     <Link
-                      to={`/messages?listingId=${encodeURIComponent(ord.items[0].id)}`}
+                      to={`/messages?listingId=${encodeURIComponent(ord.items[0].id)}${ord.buyerId ? `&buyerId=${encodeURIComponent(ord.buyerId)}` : ''}`}
                       className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-surface px-3 font-medium text-secondary hover:text-ink"
                     >
                       Trao đổi trong Hộp thư

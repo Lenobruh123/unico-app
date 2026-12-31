@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { getSchoolTheme } from '../data/schoolThemes';
 
 export default function SchoolLogoBadge({ school, size = 'sm', className = '' }) {
   const [imgFailed, setImgFailed] = useState(false);
   const theme = getSchoolTheme(school);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [theme?.logo]);
 
   const sizeClass =
     size === 'xs'

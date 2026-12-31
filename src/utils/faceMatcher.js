@@ -6,7 +6,10 @@ let modelsLoadPromise = null;
 
 async function getFaceApi() {
   if (!faceApiModulePromise) {
-    faceApiModulePromise = import('@vladmandic/face-api');
+    faceApiModulePromise = import('@vladmandic/face-api').catch((err) => {
+      faceApiModulePromise = null;
+      throw err;
+    });
   }
   return faceApiModulePromise;
 }

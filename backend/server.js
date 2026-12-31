@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -327,6 +328,101 @@ function isAdminUser(user) {
   return Boolean(user && (user.isAdmin || user.role === 'admin' || String(user.role || '').toLowerCase().includes('quản trị')));
 }
 
+function sanitizeUserRole(rawRole, fallback = 'Học sinh THPT') {
+  const clean = String(rawRole || '').trim().slice(0, 60);
+  if (!clean) return fallback;
+  if (/admin|quản\s*trị/i.test(clean)) return fallback;
+  return clean;
+}
+
+const EDU_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.edu(\.[a-z]{2})?$/i;
+const EDU_OTP_TTL_MS = 5 * 60 * 1000;
+const EDU_OTP_COOLDOWN_MS = IS_LOCAL_TURBO_MODE ? 0 : 30 * 1000;
+const EDU_OTP_MAX_ATTEMPTS = 5;
+const eduOtpStore = new Map();
+
+const eduOtpCleanup = setInterval(() => {
+  const now = Date.now();
+  for (const [k, v] of eduOtpStore.entries()) {
+    if (v.expiresAt <= now) eduOtpStore.delete(k);
+  }
+}, 60 * 1000);
+eduOtpCleanup.unref?.();
+
+function hashOtpCode(code, salt) {
+  return crypto.createHmac('sha256', salt).update(String(code)).digest('hex');
+}
+
+function verifyOtpCode(inputCode, record) {
+  if (!record || !record.codeHash || !record.salt) return false;
+  try {
+    const candidate = Buffer.from(hashOtpCode(String(inputCode || '').trim(), record.salt), 'hex');
+    const expected = Buffer.from(record.codeHash, 'hex');
+    if (candidate.length !== expected.length) return false;
+    return crypto.timingSafeEqual(candidate, expected);
+  } catch {
+    return false;
+  }
+}
+
+async function deliverEduOtpEmail({ toEmail, code, userName }) {
+  const resendKey = String(process.env.RESEND_API_KEY || '').trim();
+  const fromEmail = String(process.env.OTP_FROM_EMAIL || 'UniCo eKYC <onboarding@resend.dev>').trim();
+  if (!resendKey) {
+    return { delivered: false, demoMode: true, provider: 'demo' };
+  }
+  try {
+    const resp = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${resendKey}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        from: fromEmail,
+        to: [toEmail],
+        subject: `[UniCo] Mã xác thực HSSV của bạn là ${code}`,
+        html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #eee;border-radius:12px"><h2 style="margin:0 0 12px;color:#14141A">Xác thực tài khoản HSSV UniCo</h2><p style="color:#4A4A5A;font-size:14px;line-height:1.6">Xin chào <strong>${escapeHtml(userName || 'bạn')}</strong>,</p><p style="color:#4A4A5A;font-size:14px;line-height:1.6">Mã OTP 6 chữ số để xác thực email học đường <strong>${escapeHtml(toEmail)}</strong> của bạn là:</p><div style="font-size:28px;font-weight:700;letter-spacing:6px;text-align:center;padding:16px;background:#F7F7FA;border-radius:10px;color:#E05252;margin:16px 0">${escapeHtml(code)}</div><p style="color:#6A6A7D;font-size:12px">Mã có hiệu lực trong 5 phút. Không chia sẻ mã này cho bất kỳ ai.</p></div>`
+      })
+    });
+    if (!resp.ok) {
+      const errText = await resp.text().catch(() => '');
+      console.warn('[UniCo OTP] Resend API trả lỗi, fallback Demo OTP:', resp.status, errText.slice(0, 200));
+      return { delivered: false, demoMode: true, provider: 'demo-fallback' };
+    }
+    return { delivered: true, demoMode: false, provider: 'resend' };
+  } catch (err) {
+    console.warn('[UniCo OTP] Không gọi được Resend API, fallback Demo OTP:', err.message);
+    return { delivered: false, demoMode: true, provider: 'demo-fallback' };
+  }
+}
+
+function escapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function timingSafeStringEqual(a, b) {
+  const hashA = crypto.createHash('sha256').update(String(a ?? '')).digest();
+  const hashB = crypto.createHash('sha256').update(String(b ?? '')).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
+
+function isSafeImageUrl(url) {
+  const s = String(url || '').trim();
+  if (!s) return false;
+  const lower = s.toLowerCase();
+  return (s.startsWith('/') && !s.startsWith('//')) || s.startsWith('./') || lower.startsWith('https://') || lower.startsWith('http://');
+}
+
+function makeLocalId(prefix) {
+  return `${prefix}-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+}
+
 function filterOrdersForUser(orders, authUser) {
   if (!authUser) return [];
   if (isAdminUser(authUser)) return orders;
@@ -545,30 +641,31 @@ app.post('/api/auth/register', authRateLimiter, async (req, res, next) => {
     }
 
     const passwordHash = hashPassword(rawPassword);
-    const isEduEmail = /^[^\s@]+@[^\s@]+\.edu(\.[a-z]{2})?$/i.test(cleanContact);
+    const safeRole = sanitizeUserRole(role, 'Học sinh THPT');
+    const isEduEmail = EDU_EMAIL_REGEX.test(cleanContact);
     let createdUser;
 
     if (isSupabaseEnabled()) {
       createdUser = await registerUserRelational({
         name: cleanName,
-        role: String(role || 'Học sinh THPT').trim(),
+        role: safeRole,
         school: cleanSchool,
         contact: cleanContact,
         passwordHash,
-        verified: isEduEmail,
-        verifiedMethod: isEduEmail ? 'edu_email' : 'none'
+        verified: false,
+        verifiedMethod: 'none'
       });
       invalidateStateCache();
     } else {
       createdUser = {
-        id: `u-${Date.now()}`,
+        id: makeLocalId('u'),
         name: cleanName,
-        role: String(role || 'Học sinh THPT').trim(),
+        role: safeRole,
         school: cleanSchool,
         contact: cleanContact,
         isAdmin: false,
-        verified: isEduEmail,
-        verifiedMethod: isEduEmail ? 'edu_email' : 'none',
+        verified: false,
+        verifiedMethod: 'none',
         _passwordHash: passwordHash,
         createdAt: new Date().toISOString()
       };
@@ -581,8 +678,9 @@ app.post('/api/auth/register', authRateLimiter, async (req, res, next) => {
     return res.status(201).json({
       token,
       user: publicUser,
+      requiresEduOtp: isEduEmail,
       message: isEduEmail
-        ? `Chào mừng ${cleanName}! Email .edu đã được xác thực HSSV tự động.`
+        ? `Đã tạo tài khoản cho ${cleanName}. Vui lòng nhập mã OTP gửi tới ${cleanContact} để mở khóa tích xanh HSSV.`
         : `Đã tạo tài khoản cho ${cleanName}. Bạn có thể xác thực HSSV trong Hồ sơ để mở khóa đăng bán.`
     });
   } catch (err) {
@@ -604,7 +702,7 @@ app.post('/api/auth/login', authRateLimiter, async (req, res, next) => {
     const adminPassword = String(process.env.ADMIN_PASSWORD || '');
     const db = await loadState();
 
-    if (adminEmail && adminPassword && needle === adminEmail && rawPassword === adminPassword) {
+    if (adminEmail && adminPassword && needle === adminEmail && timingSafeStringEqual(rawPassword, adminPassword)) {
       let adminUser = (db.users || []).find(
         (u) => String(u.contact || '').trim().toLowerCase() === adminEmail
       );
@@ -694,13 +792,16 @@ app.patch('/api/auth/me', requireAuth, writeRateLimiter, async (req, res, next) 
       ...current,
       name: cleanName !== undefined ? cleanName : current.name,
       school: cleanSchool !== undefined ? cleanSchool : current.school,
-      role: current.isAdmin ? current.role : (cleanRole !== undefined && cleanRole ? cleanRole : current.role)
+      role: current.isAdmin
+        ? current.role
+        : (cleanRole !== undefined && cleanRole ? sanitizeUserRole(cleanRole, current.role || 'Học sinh THPT') : current.role)
     };
 
     if (isSupabaseEnabled()) {
       await updateUserProfileRelational(current.id, {
         name: nextUser.name,
-        school: nextUser.school
+        school: nextUser.school,
+        role: nextUser.isAdmin ? undefined : nextUser.role
       });
       invalidateStateCache();
     } else {
@@ -780,6 +881,9 @@ app.patch('/api/admin/users/:id/verify', requireAuth, requireAdmin, writeRateLim
     const idx = (db.users || []).findIndex((u) => isSameUserId(u.id, targetId));
     if (idx === -1) {
       return res.status(404).json({ error: 'Không tìm thấy tài khoản người dùng.' });
+    }
+    if (!nextVerified && (isSameUserId(db.users[idx].id, req.authUser.id) || isAdminUser(db.users[idx]))) {
+      return res.status(400).json({ error: 'Không thể thu hồi xác thực của tài khoản Quản trị viên.' });
     }
     let updated;
     if (isSupabaseEnabled()) {
@@ -960,14 +1064,19 @@ app.post('/api/listings', requireAuth, writeRateLimiter, uploadListingImages, as
       if (persisted?.url) uploadedList.push({ url: persisted.url, path: persisted.path || null });
     }
     const fallbackImg = '/products/prod-01.jpg';
+    const requestedImageUrl = String(body.imageUrl || '').trim();
+    const safeFallbackUrl = isSafeImageUrl(requestedImageUrl) ? requestedImageUrl : fallbackImg;
     const finalImages = uploadedList.length > 0
       ? uploadedList
-      : [{ url: String(body.imageUrl || '').trim() || fallbackImg, path: null }];
+      : [{ url: safeFallbackUrl, path: null }];
     const finalImageUrl = finalImages[0].url;
     const sellerUuid = actorUser?.id || actorId || toUuid('user', body.sellerId || 'unico-system-seller');
+    const resolvedSellerName = isAdminUser(actorUser)
+      ? String(body.sellerName || actorUser?.name || 'Thành viên UniCo').trim()
+      : String(actorUser?.name || 'Thành viên UniCo').trim();
 
     const newListing = {
-      id: `lst-${Date.now()}`,
+      id: makeLocalId('lst'),
       title,
       category: String(body.category || (type === 'service' ? 'Dịch vụ HSSV' : type === 'diy' ? 'Hoa Len & DIY' : 'Đồ 2hand')).trim(),
       type,
@@ -976,7 +1085,7 @@ app.post('/api/listings', requireAuth, writeRateLimiter, uploadListingImages, as
       school: String(body.school || actorUser?.school || 'Trường HSSV').trim(),
       location: String(body.location || 'Giao tại cổng trường').trim(),
       condition: String(body.condition || (type === 'service' ? 'Nhận lịch linh hoạt' : type === 'diy' ? 'Làm thủ công mới 100%' : 'Mới 95%')).trim(),
-      sellerName: String(body.sellerName || actorUser?.name || 'Thành viên UniCo').trim(),
+      sellerName: resolvedSellerName,
       sellerId: sellerUuid,
       verifiedSeller: true,
       featured: false,
@@ -1073,7 +1182,8 @@ app.patch('/api/listings/:id', requireAuth, writeRateLimiter, uploadListingImage
               if (!rawUrl) return null;
               const cleanRaw = String(rawUrl).trim();
               const matched = previousImages.find((p) => p.url === cleanRaw || `./${p.url.replace(/^\/+/, '')}` === cleanRaw || p.url.endsWith(cleanRaw.replace(/^\./, '')));
-              return matched || { url: cleanRaw, path: null };
+              if (matched) return matched;
+              return isSafeImageUrl(cleanRaw) ? { url: cleanRaw, path: null } : null;
             })
             .filter(Boolean);
         }
@@ -1191,7 +1301,9 @@ app.post('/api/auth/verify-student', requireAuth, authRateLimiter, upload.single
     const body = req.body || {};
     const authUser = req.authUser;
     const name = String(body.name || authUser.name || '').trim() || 'Thành viên HSSV';
-    const role = String(body.role || authUser.role || 'Học sinh THPT').trim();
+    const role = authUser.isAdmin
+      ? authUser.role
+      : sanitizeUserRole(body.role, sanitizeUserRole(authUser.role, 'Học sinh THPT'));
     const school = String(body.school || '').trim();
     const contact = String(body.contact || '').trim();
     const faceMatched = body.faceMatched === 'true' || body.faceMatched === true;
@@ -1204,12 +1316,28 @@ app.post('/api/auth/verify-student', requireAuth, authRateLimiter, upload.single
       return res.status(400).json({ error: 'Vui lòng nhập tên trường và email .edu hoặc SĐT/liên hệ.' });
     }
 
-    const isEduEmail = /^[^\s@]+@[^\s@]+\.edu(\.[a-z]{2})?$/i.test(contact);
+    const requestedMethod = String(body.verifiedMethod || '').trim();
+    if (requestedMethod === 'edu_email') {
+      return res.status(400).json({
+        error: 'Xác thực email .edu / .edu.vn yêu cầu mã OTP 6 chữ số. Vui lòng bấm Gửi mã OTP trước.'
+      });
+    }
     const hasCardAndFace = Boolean(req.file) && faceMatched;
-    const verified = isEduEmail || hasCardAndFace;
-    const verifiedMethod = isEduEmail ? 'edu_email' : (hasCardAndFace ? 'card_and_face' : 'pending_review');
+    const wasAlreadyVerified = Boolean(authUser?.verified);
+    const verified = wasAlreadyVerified || hasCardAndFace;
+    const verifiedMethod = hasCardAndFace
+      ? 'card_and_face'
+      : (wasAlreadyVerified ? (authUser.verifiedMethod || 'edu_email') : 'pending_review');
 
     const rawUserId = authUser._uuid || authUser.id;
+    const currentState = await loadState();
+    const contactNeedle = contact.toLowerCase();
+    const contactOwner = (currentState.users || []).find(
+      (u) => String(u.contact || '').trim().toLowerCase() === contactNeedle && !isSameUserId(u.id, rawUserId)
+    );
+    if (contactOwner) {
+      return res.status(409).json({ error: 'Email hoặc số điện thoại này đã được sử dụng bởi tài khoản khác.' });
+    }
     const ownerUuid = toUuid('user', rawUserId);
     const cardUpload = req.file ? await persistStudentCardImage(req.file, ownerUuid) : { path: null, localUrl: null };
 
@@ -1259,6 +1387,159 @@ app.post('/api/auth/verify-student', requireAuth, authRateLimiter, upload.single
   }
 });
 
+app.post('/api/auth/edu-otp/send', requireAuth, authRateLimiter, async (req, res, next) => {
+  try {
+    const authUser = req.authUser;
+    const rawEmail = String(req.body?.email || authUser.contact || '').trim();
+    const cleanEmail = rawEmail.toLowerCase();
+    if (!EDU_EMAIL_REGEX.test(cleanEmail)) {
+      return res.status(400).json({ error: 'Vui lòng nhập email học đường hợp lệ có đuôi .edu hoặc .edu.vn.' });
+    }
+
+    const storeKey = `${authUser.id}:${cleanEmail}`;
+    const existing = eduOtpStore.get(storeKey);
+    const now = Date.now();
+    if (existing && EDU_OTP_COOLDOWN_MS > 0 && now - existing.sentAt < EDU_OTP_COOLDOWN_MS) {
+      const waitSec = Math.ceil((EDU_OTP_COOLDOWN_MS - (now - existing.sentAt)) / 1000);
+      return res.status(429).json({
+        error: `Vui lòng chờ ${waitSec} giây trước khi gửi lại mã OTP.`,
+        retryAfterSeconds: waitSec
+      });
+    }
+
+    const code = String(crypto.randomInt(100000, 1000000));
+    const salt = crypto.randomBytes(16).toString('hex');
+    eduOtpStore.set(storeKey, {
+      codeHash: hashOtpCode(code, salt),
+      salt,
+      email: cleanEmail,
+      userId: authUser.id,
+      sentAt: now,
+      expiresAt: now + EDU_OTP_TTL_MS,
+      attempts: 0
+    });
+
+    const delivery = await deliverEduOtpEmail({
+      toEmail: cleanEmail,
+      code,
+      userName: authUser.name
+    });
+
+    return res.json({
+      ok: true,
+      email: cleanEmail,
+      expiresInSeconds: Math.round(EDU_OTP_TTL_MS / 1000),
+      cooldownSeconds: Math.round(EDU_OTP_COOLDOWN_MS / 1000),
+      demoMode: delivery.demoMode,
+      ...(delivery.demoMode ? { demoOtp: code } : {}),
+      message: delivery.demoMode
+        ? `Đã tạo mã OTP 6 số cho ${cleanEmail} (Chế độ Demo OTP — hiệu lực 5 phút).`
+        : `Đã gửi mã OTP 6 số tới ${cleanEmail}. Vui lòng kiểm tra hộp thư (kể cả mục Spam).`
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+app.post('/api/auth/edu-otp/verify', requireAuth, authRateLimiter, async (req, res, next) => {
+  try {
+    const authUser = req.authUser;
+    const cleanEmail = String(req.body?.email || authUser.contact || '').trim().toLowerCase();
+    const cleanCode = String(req.body?.code || '').trim();
+    if (!EDU_EMAIL_REGEX.test(cleanEmail)) {
+      return res.status(400).json({ error: 'Email học đường không hợp lệ.' });
+    }
+    if (!/^\d{6}$/.test(cleanCode)) {
+      return res.status(400).json({ error: 'Vui lòng nhập đúng mã OTP gồm 6 chữ số.' });
+    }
+
+    const storeKey = `${authUser.id}:${cleanEmail}`;
+    const record = eduOtpStore.get(storeKey);
+    if (!record) {
+      return res.status(400).json({ error: 'Chưa có mã OTP hoặc mã đã được sử dụng. Vui lòng bấm Gửi mã OTP mới.' });
+    }
+    if (Date.now() > record.expiresAt) {
+      eduOtpStore.delete(storeKey);
+      return res.status(400).json({ error: 'Mã OTP đã hết hạn (quá 5 phút). Vui lòng gửi lại mã mới.' });
+    }
+    if (record.attempts >= EDU_OTP_MAX_ATTEMPTS) {
+      eduOtpStore.delete(storeKey);
+      return res.status(429).json({ error: 'Bạn đã nhập sai quá 5 lần. Vui lòng gửi lại mã OTP mới.' });
+    }
+
+    if (!verifyOtpCode(cleanCode, record)) {
+      record.attempts += 1;
+      const remaining = Math.max(0, EDU_OTP_MAX_ATTEMPTS - record.attempts);
+      if (remaining === 0) eduOtpStore.delete(storeKey);
+      return res.status(400).json({
+        error: remaining > 0
+          ? `Mã OTP không chính xác (còn ${remaining} lần thử).`
+          : 'Bạn đã nhập sai quá 5 lần. Vui lòng gửi lại mã OTP mới.'
+      });
+    }
+
+    eduOtpStore.delete(storeKey);
+    const name = String(req.body?.name || authUser.name || '').trim() || 'Thành viên HSSV';
+    const role = authUser.isAdmin
+      ? authUser.role
+      : sanitizeUserRole(req.body?.role, sanitizeUserRole(authUser.role, 'Học sinh THPT'));
+    const school = String(req.body?.school || authUser.school || '').trim() || 'Trường HSSV';
+    const rawUserId = authUser._uuid || authUser.id;
+    const ownerUuid = toUuid('user', rawUserId);
+
+    let user;
+    if (isSupabaseEnabled()) {
+      user = await recordStudentVerification({
+        userId: ownerUuid,
+        name,
+        role,
+        school,
+        contact: cleanEmail,
+        cardPath: null,
+        verified: true,
+        verifiedMethod: 'edu_email',
+        faceSimilarity: null
+      });
+      invalidateStateCache();
+    } else {
+      const db = await loadState();
+      const duplicateOwner = (db.users || []).find(
+        (u) => String(u.contact || '').trim().toLowerCase() === cleanEmail && !isSameUserId(u.id, rawUserId)
+      );
+      if (duplicateOwner) {
+        return res.status(409).json({ error: 'Email học đường này đã được liên kết với một tài khoản khác.' });
+      }
+      const existingIdx = db.users.findIndex((u) => isSameUserId(u.id, rawUserId));
+      const prevUser = existingIdx !== -1 ? db.users[existingIdx] : null;
+      user = {
+        ...(prevUser || {}),
+        id: prevUser?.id || rawUserId,
+        name,
+        role,
+        school,
+        contact: cleanEmail,
+        verifiedMethod: 'edu_email',
+        verified: true,
+        createdAt: prevUser?.createdAt || new Date().toISOString()
+      };
+      if (existingIdx !== -1) db.users[existingIdx] = user;
+      else db.users.push(user);
+      writeLocalFallbackDb(db);
+    }
+
+    const publicUser = sanitizeUser(user);
+    const token = signSessionToken(publicUser);
+    return res.json({
+      ok: true,
+      user: publicUser,
+      token,
+      message: `Xác thực OTP thành công cho ${cleanEmail}! Bạn đã mở khóa tích xanh HSSV.`
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 app.get('/api/orders', requireAuth, async (req, res, next) => {
   try {
     const db = await loadState();
@@ -1293,6 +1574,7 @@ app.post('/api/orders', requireAuth, writeRateLimiter, async (req, res, next) =>
     const buyerSchool = actorUser.school || 'Chưa cập nhật trường';
 
     const aggregatedQty = new Map();
+    const offerIdByItem = new Map();
     for (const cartItem of items) {
       const itemId = String(cartItem?.id || '').trim();
       const rawQty = cartItem?.qty === undefined || cartItem?.qty === null || cartItem?.qty === '' ? 1 : Number(cartItem.qty);
@@ -1301,6 +1583,8 @@ app.post('/api/orders', requireAuth, writeRateLimiter, async (req, res, next) =>
       }
       const qty = Math.min(99, Math.floor(rawQty));
       aggregatedQty.set(itemId, (aggregatedQty.get(itemId) || 0) + qty);
+      const offerMsgId = String(cartItem?.offerMessageId || '').trim();
+      if (offerMsgId) offerIdByItem.set(itemId, offerMsgId);
     }
 
     const verifiedItems = [];
@@ -1321,12 +1605,58 @@ app.post('/api/orders', requireAuth, writeRateLimiter, async (req, res, next) =>
           return res.status(400).json({ error: `Món 2hand "${found.title}" chỉ còn ${avail} sản phẩm.` });
         }
       }
+
+      let effectivePrice = Number(found.price);
+      let negotiatedOfferId = null;
+      const requestedOfferId = offerIdByItem.get(itemId);
+      if (requestedOfferId) {
+        const offerMsg = (db.messages || []).find((m) => m.id === requestedOfferId);
+        const sameListing = Boolean(
+          offerMsg && (offerMsg.listingId === found.id || (found._uuid && offerMsg.listingId === found._uuid))
+        );
+        const fromSeller = Boolean(
+          offerMsg &&
+          offerMsg.senderRole === 'seller' &&
+          (!offerMsg.senderId || !found.sellerId || isSameUserId(offerMsg.senderId, found.sellerId))
+        );
+        const forThisBuyer = Boolean(
+          offerMsg && (!offerMsg.buyerId || isSameUserId(offerMsg.buyerId, effectiveBuyerId))
+        );
+        let parsedOfferPrice = null;
+        if (offerMsg && typeof offerMsg.text === 'string') {
+          const prefix = offerMsg.text.startsWith('__UNICO_OFFER_ACCEPTED__|')
+            ? '__UNICO_OFFER_ACCEPTED__|'
+            : offerMsg.text.startsWith('__UNICO_OFFER__|')
+              ? '__UNICO_OFFER__|'
+              : null;
+          if (prefix) {
+            try {
+              const parsed = JSON.parse(offerMsg.text.slice(prefix.length));
+              const p = Math.round(Number(parsed?.price));
+              if (Number.isFinite(p) && p >= 1000 && p <= 100000000) {
+                parsedOfferPrice = p;
+              }
+            } catch {
+              parsedOfferPrice = null;
+            }
+          }
+        }
+        if (!sameListing || !fromSeller || !forThisBuyer || !parsedOfferPrice) {
+          return res.status(400).json({
+            error: 'Thẻ chốt giá không hợp lệ hoặc chưa được người bán xác nhận cho cuộc trò chuyện này.'
+          });
+        }
+        effectivePrice = parsedOfferPrice;
+        negotiatedOfferId = offerMsg.id;
+      }
+
       verifiedItems.push({
         id: found.id,
         _uuid: found._uuid,
         title: found.title,
         type: found.type,
-        price: Number(found.price),
+        price: effectivePrice,
+        ...(negotiatedOfferId ? { originalPrice: Number(found.price), negotiatedOfferId } : {}),
         school: found.school,
         sellerId: found.sellerId || toUuid('user', 'unico-system-seller'),
         sellerName: found.sellerName,
@@ -1343,8 +1673,10 @@ app.post('/api/orders', requireAuth, writeRateLimiter, async (req, res, next) =>
     }
 
     const safePaymentMode = paymentMode === 'direct' ? 'direct' : 'knospay_escrow';
+    const allowedPaymentMethods = ['VietQR', 'MoMo', 'ZaloPay', 'Campus COD'];
+    const normalizedMethod = allowedPaymentMethods.includes(paymentMethod) ? paymentMethod : 'VietQR';
     const effectiveMethod =
-      safePaymentMode === 'knospay_escrow' && paymentMethod === 'Campus COD' ? 'VietQR' : paymentMethod;
+      safePaymentMode === 'knospay_escrow' && normalizedMethod === 'Campus COD' ? 'VietQR' : normalizedMethod;
 
     const knosPayFee =
       safePaymentMode === 'knospay_escrow'
@@ -1476,6 +1808,7 @@ app.post('/api/orders/:id/confirm-payment', requireAuth, writeRateLimiter, async
 
     if (isSupabaseEnabled()) {
       await updateOrderRelational(ord);
+      invalidateStateCache();
     } else {
       db.orders[idx] = ord;
       writeLocalFallbackDb(db);
@@ -1541,7 +1874,7 @@ app.patch('/api/orders/:id/status', requireAuth, writeRateLimiter, async (req, r
     }
 
     if (status === 'delivered') {
-      if (actorRole !== 'seller' || (ord.sellerIds?.length && !isOrderSeller)) {
+      if (actorRole !== 'seller' || !isOrderSeller) {
         return res.status(403).json({ error: 'Chỉ người bán của đơn hàng này mới có quyền báo đã bàn giao.' });
       }
     }
@@ -1562,10 +1895,16 @@ app.patch('/api/orders/:id/status', requireAuth, writeRateLimiter, async (req, r
         if (actorRole !== 'buyer' && actorRole !== 'arbiter') {
           return res.status(403).json({ error: 'Vai trò không có quyền giải ngân KnosPay.' });
         }
-      } else if (actorRole === 'buyer' && !isOrderBuyer) {
-        return res.status(403).json({ error: 'Chỉ người mua của đơn hàng này mới có quyền xác nhận hoàn tất.' });
-      } else if (actorRole === 'seller' && ord.sellerIds?.length && !isOrderSeller) {
-        return res.status(403).json({ error: 'Chỉ người bán của đơn hàng này mới có quyền xác nhận hoàn tất.' });
+      } else if (actorRole === 'buyer') {
+        if (!isOrderBuyer) {
+          return res.status(403).json({ error: 'Chỉ người mua của đơn hàng này mới có quyền xác nhận hoàn tất.' });
+        }
+      } else if (actorRole === 'seller') {
+        if (!isOrderSeller) {
+          return res.status(403).json({ error: 'Chỉ người bán của đơn hàng này mới có quyền xác nhận hoàn tất.' });
+        }
+      } else if (actorRole !== 'arbiter') {
+        return res.status(403).json({ error: 'Vai trò không có quyền xác nhận hoàn tất đơn hàng.' });
       }
     }
 
@@ -1594,7 +1933,7 @@ app.patch('/api/orders/:id/status', requireAuth, writeRateLimiter, async (req, r
           return res.status(400).json({ error: 'Đơn KnosPay đã nộp tiền không thể tự hủy — vui lòng mở yêu cầu KnosPay đối chiếu.' });
         }
       } else if (actorRole === 'seller') {
-        if (ord.sellerIds?.length && !isOrderSeller) {
+        if (!isOrderSeller) {
           return res.status(403).json({ error: 'Chỉ người bán của đơn hàng này mới có quyền hủy đơn.' });
         }
       } else if (actorRole !== 'arbiter') {
@@ -1675,6 +2014,7 @@ app.patch('/api/orders/:id/status', requireAuth, writeRateLimiter, async (req, r
 
     if (isSupabaseEnabled()) {
       await updateOrderRelational(ord);
+      invalidateStateCache();
     } else {
       db.orders[idx] = ord;
       writeLocalFallbackDb(db);
@@ -1705,7 +2045,7 @@ app.get('/api/messages', requireAuth, async (req, res, next) => {
 app.post('/api/messages', requireAuth, writeRateLimiter, async (req, res, next) => {
   try {
     const authUser = req.authUser;
-    const { listingId, listingTitle = '', text = '' } = req.body || {};
+    const { listingId, listingTitle = '', text = '', buyerId: requestedBuyerId = '' } = req.body || {};
     if (!listingId || !String(text).trim()) {
       return res.status(400).json({ error: 'Vui lòng nhập nội dung tin nhắn.' });
     }
@@ -1717,11 +2057,17 @@ app.post('/api/messages', requireAuth, writeRateLimiter, async (req, res, next) 
       ? `${authUser.name} (${authUser.school})`
       : (authUser.name || 'Thành viên UniCo');
     const cleanText = String(text).trim();
+    if (cleanText.length > 2000) {
+      return res.status(400).json({ error: 'Nội dung tin nhắn quá dài (tối đa 2.000 ký tự).' });
+    }
     const sellerId = listing?.sellerId || (isListingSeller ? authUser.id : 'unico-system-seller');
-    const existingBuyerMsg = db.messages.find(
-      (m) => m.listingId === (listing?.id || listingId) && m.buyerId && !isSameUserId(m.buyerId, sellerId)
-    );
-    const buyerId = isListingSeller ? (existingBuyerMsg?.buyerId || authUser.id) : authUser.id;
+    const cleanTargetBuyer = String(requestedBuyerId || '').trim();
+    const latestBuyerMsg = [...db.messages]
+      .reverse()
+      .find((m) => m.listingId === (listing?.id || listingId) && m.buyerId && !isSameUserId(m.buyerId, sellerId));
+    const buyerId = isListingSeller
+      ? ((cleanTargetBuyer && !isSameUserId(cleanTargetBuyer, sellerId)) ? cleanTargetBuyer : (latestBuyerMsg?.buyerId || authUser.id))
+      : authUser.id;
 
     let msg;
     if (isSupabaseEnabled()) {
@@ -1754,7 +2100,7 @@ app.post('/api/messages', requireAuth, writeRateLimiter, async (req, res, next) 
       }
     } else {
       msg = {
-        id: `msg-${Date.now()}`,
+        id: makeLocalId('msg'),
         listingId: listing?.id || listingId,
         listingTitle: listingTitle || listing?.title || 'Tin đăng UniCo',
         senderId: authUser.id,
@@ -1811,20 +2157,34 @@ app.post('/api/reviews', requireAuth, writeRateLimiter, async (req, res, next) =
       if (order.status !== 'completed') {
         return res.status(400).json({ error: 'Chỉ có thể đánh giá sau khi đơn hàng đã hoàn tất.' });
       }
+      const resolvedListingId = listing?.id || listingId;
       const orderItemIds = (order.items || []).map((i) => i.id);
-      if (!orderItemIds.includes(listingId)) {
+      if (!orderItemIds.includes(resolvedListingId)) {
         return res.status(400).json({ error: 'Sản phẩm/dịch vụ không thuộc đơn hàng này.' });
       }
       const reviewedIds = Array.isArray(order.reviewedItemIds) ? order.reviewedItemIds : [];
-      if (reviewedIds.includes(listingId)) {
+      if (reviewedIds.includes(resolvedListingId)) {
         return res.status(400).json({ error: 'Bạn đã đánh giá sản phẩm/dịch vụ này trong đơn hàng.' });
       }
-      order.reviewedItemIds = [...reviewedIds, listingId];
+      order.reviewedItemIds = [...reviewedIds, resolvedListingId];
       order.reviewed = orderItemIds.length > 0 && orderItemIds.every((id) => order.reviewedItemIds.includes(id));
     } else if (!listing) {
       return res.status(404).json({ error: 'Không tìm thấy tin đăng để đánh giá.' });
     } else if (listing.sellerId && isSameUserId(listing.sellerId, authUser.id)) {
       return res.status(403).json({ error: 'Bạn không thể tự đánh giá tin đăng của chính mình.' });
+    } else {
+      const targetLid = listing.id || listingId;
+      const alreadyReviewedDirect = (db.reviews || []).some(
+        (r) =>
+          r.listingId === targetLid &&
+          !r.orderId &&
+          ((r.reviewerId && isSameUserId(r.reviewerId, authUser.id)) ||
+            (!r.reviewerId &&
+              String(r.reviewerName || '').trim().toLowerCase() === String(authUser.name || '').trim().toLowerCase()))
+      );
+      if (alreadyReviewedDirect) {
+        return res.status(400).json({ error: 'Bạn đã đánh giá trực tiếp tin đăng này rồi.' });
+      }
     }
 
     const cleanName = String(authUser.name || 'Thành viên UniCo').trim();
@@ -1851,6 +2211,7 @@ app.post('/api/reviews', requireAuth, writeRateLimiter, async (req, res, next) =
         id: saved.id,
         listingId: listing?.id || listingId,
         orderId: order?.id || orderId,
+        reviewerId: authUser.id,
         reviewerName: cleanName,
         reviewerSchool: cleanSchool,
         rating: safeRating,
@@ -1863,9 +2224,10 @@ app.post('/api/reviews', requireAuth, writeRateLimiter, async (req, res, next) =
         db.orders[orderIdx] = order;
       }
       review = {
-        id: `rev-${Date.now()}`,
-        listingId,
+        id: makeLocalId('rev'),
+        listingId: listing?.id || listingId,
         orderId,
+        reviewerId: authUser.id,
         reviewerName: cleanName,
         reviewerSchool: cleanSchool,
         rating: safeRating,
@@ -1886,6 +2248,15 @@ app.post('/api/reviews', requireAuth, writeRateLimiter, async (req, res, next) =
 app.use((err, _req, res, _next) => {
   if (err && err.code === 'LIMIT_FILE_SIZE') {
     return res.status(400).json({ error: 'Ảnh tải lên vượt quá giới hạn 5MB.' });
+  }
+  if (err && err.code === 'LIMIT_UNEXPECTED_FILE') {
+    return res.status(400).json({ error: 'Tệp tải lên vượt quá số lượng hoặc sai tên trường cho phép.' });
+  }
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Dữ liệu JSON gửi lên không hợp lệ.' });
+  }
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({ error: 'Dung lượng yêu cầu vượt quá giới hạn cho phép.' });
   }
   const statusCode = Number(err?.statusCode || err?.status) || 500;
   return res.status(statusCode).json({ error: err?.message || 'Lỗi máy chủ nội bộ.' });
