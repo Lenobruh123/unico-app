@@ -101,6 +101,90 @@ const SCHOOL_THEMES = {
     gradient: 'linear-gradient(135deg, #0D5580 0%, #0A466B 55%, #073452 100%)',
     accent: '#0D5580'
   },
+  'British University Vietnam (BUV)': {
+    logo: './schools/buv.svg',
+    shortCode: 'BUV',
+    gradient: 'linear-gradient(135deg, #B91C1C 0%, #991B1B 55%, #1E3A8A 100%)',
+    accent: '#B91C1C'
+  },
+  'Học viện Báo chí & Tuyên truyền': {
+    logo: './schools/ajc.jpg',
+    shortCode: 'AJC',
+    gradient: 'linear-gradient(135deg, #B91C1C 0%, #DC2626 55%, #991B1B 100%)',
+    accent: '#B91C1C'
+  },
+  'Học viện Ngân hàng': {
+    logo: './schools/hvnh.png',
+    shortCode: 'HVNH',
+    gradient: 'linear-gradient(135deg, #004B8D 0%, #0369A1 55%, #1E3A8A 100%)',
+    accent: '#004B8D'
+  },
+  'Học viện Nông nghiệp Việt Nam': {
+    logo: './schools/vnua.jpg',
+    shortCode: 'VNUA',
+    gradient: 'linear-gradient(135deg, #15803D 0%, #16A34A 55%, #166534 100%)',
+    accent: '#15803D'
+  },
+  'Học viện Tài chính': {
+    logo: './schools/hvtc.png',
+    shortCode: 'HVTC',
+    gradient: 'linear-gradient(135deg, #1D4ED8 0%, #1E40AF 55%, #0F766E 100%)',
+    accent: '#1D4ED8'
+  },
+  'Học viện Âm nhạc Quốc gia Việt Nam': {
+    logo: './schools/vnam.svg',
+    shortCode: 'VNAM',
+    gradient: 'linear-gradient(135deg, #92400E 0%, #B45309 55%, #78350F 100%)',
+    accent: '#B45309'
+  },
+  'ĐH Công nghiệp Hà Nội': {
+    logo: './schools/haui.png',
+    shortCode: 'HaUI',
+    gradient: 'linear-gradient(135deg, #004B8D 0%, #0284C7 55%, #1E3A8A 100%)',
+    accent: '#004B8D'
+  },
+  'ĐH Kiến trúc Hà Nội': {
+    logo: './schools/hau.png',
+    shortCode: 'HAU',
+    gradient: 'linear-gradient(135deg, #B91C1C 0%, #991B1B 55%, #475569 100%)',
+    accent: '#B91C1C'
+  },
+  'ĐH Sư phạm Hà Nội': {
+    logo: './schools/hnue.png',
+    shortCode: 'HNUE',
+    gradient: 'linear-gradient(135deg, #1D4ED8 0%, #2563EB 55%, #1E3A8A 100%)',
+    accent: '#1D4ED8'
+  },
+  'ĐH Thương mại': {
+    logo: './schools/tmu.jpg',
+    shortCode: 'TMU',
+    gradient: 'linear-gradient(135deg, #003B73 0%, #1D4ED8 55%, #0F295C 100%)',
+    accent: '#003B73'
+  },
+  'ĐH Thủy Lợi': {
+    logo: './schools/tlu.webp',
+    shortCode: 'TLU',
+    gradient: 'linear-gradient(135deg, #0284C7 0%, #0369A1 55%, #1E3A8A 100%)',
+    accent: '#0284C7'
+  },
+  'ĐH Văn hóa Hà Nội': {
+    logo: './schools/huc.png',
+    shortCode: 'HUC',
+    gradient: 'linear-gradient(135deg, #1E3A8A 0%, #0369A1 55%, #0F766E 100%)',
+    accent: '#1E3A8A'
+  },
+  'ĐH Xây dựng Hà Nội': {
+    logo: './schools/huce.png',
+    shortCode: 'HUCE',
+    gradient: 'linear-gradient(135deg, #003B73 0%, #0284C7 55%, #1E3A8A 100%)',
+    accent: '#003B73'
+  },
+  'Ban Điều Hành UniCo': {
+    logo: './favicon.svg',
+    shortCode: 'UNICO',
+    gradient: 'linear-gradient(135deg, #FBB040 0%, #F57B7B 55%, #8CD64F 100%)',
+    accent: '#F57B7B'
+  },
   'THPT Xuân Khanh': {
     logo: './schools/xuankhanh.svg',
     shortCode: 'XK',
